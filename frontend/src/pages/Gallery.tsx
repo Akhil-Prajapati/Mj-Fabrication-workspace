@@ -21,7 +21,8 @@ import {
   UndoToast,
 } from "@/components/motion/IndustrialMotion";
 import { SteelCADViewer } from "@/components/motion/SteelCADViewer";
-import { ChromaGrid, GlareHover, SplitText } from "@/components/reactbits";
+import { ChromaGrid, GlareHover } from "@/components/reactbits";
+import { GsapPageBanner } from "@/components/motion/GsapPageBanner";
 
 const CATEGORIES = [
   "All",
@@ -108,32 +109,18 @@ const Gallery = () => {
       <Header />
 
       <main>
-        {/* Hero */}
-        <section className="relative bg-[#0F172A] text-white overflow-hidden">
-          <img
-            src="/assets/projects/mj-steel-door-frame.webp"
-            alt="Custom steel double door frame and security grill entryway by MJ Fabrication"
-            width={1168}
-            height={880}
-            loading="eager"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/40" />
-
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-28">
-            <div className="max-w-3xl space-y-5">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold">
-                1,500+ Completed Projects Since 2003
-              </span>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                <SplitText text="Our Completed Work" mode="mount" delay={0.05} />
-              </h1>
-              <p className="text-base sm:text-lg text-[#E2E8F0] leading-relaxed">
-                Tap the bookmark icon on any photo you like, then send your saved ideas to us on WhatsApp for a quick estimate.
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* GSAP Center-Aperture Banner */}
+        <GsapPageBanner
+          imageSrc="/assets/projects/mj-steel-door-frame.webp"
+          imageAlt="Custom steel double door frame and security grill entryway by MJ Fabrication"
+          imageWidth={1168}
+          imageHeight={880}
+          imageOpacityClass="opacity-35"
+          badge="1,500+ Completed Projects Since 2003"
+          title="Our Completed Work"
+          description="Tap the bookmark icon on any photo you like, then send your saved ideas to us on WhatsApp for a quick estimate."
+          preset="aperture-center"
+        />
 
         {/* Animated 3D Models & Mimic Worker Showcase inside Our Work */}
         <section className="py-16 lg:py-20 bg-[#F4F7FC] border-b border-[#DDE5F0]">

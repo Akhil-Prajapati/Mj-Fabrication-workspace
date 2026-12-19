@@ -14,7 +14,8 @@ import {
   MagneticButton,
   SlidingTabs,
 } from "@/components/motion/IndustrialMotion";
-import { GlareHover, SplitText } from "@/components/reactbits";
+import { GlareHover } from "@/components/reactbits";
+import { GsapPageBanner } from "@/components/motion/GsapPageBanner";
 
 const Services = () => {
   const [filter, setFilter] = useState("all");
@@ -68,32 +69,18 @@ const Services = () => {
       <Header />
 
       <main>
-        {/* Hero */}
-        <section className="relative bg-[#0F172A] text-white overflow-hidden">
-          <img
-            src="/assets/hero/mj-entrance-canopies.webp"
-            alt="Heavy bolted matte-charcoal steel entrance canopy with translucent polycarbonate panels by MJ Fabrication"
-            width={1344}
-            height={756}
-            loading="eager"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/40" />
-
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-28">
-            <div className="max-w-3xl space-y-5">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold">
-                Complete Steelwork Under One Roof
-              </span>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                <SplitText text="Our Fabrication Services" mode="mount" delay={0.05} />
-              </h1>
-              <p className="text-base sm:text-lg text-[#E2E8F0] leading-relaxed">
-                From everyday sheds, parking shades, grills, doors, railings, and warehouse racks to custom welded work — fabricated in Nava Naroda with full local Ahmedabad vendor support for coating, bending, and laser-cut designs.
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* GSAP Diagonal-Bevel Banner */}
+        <GsapPageBanner
+          imageSrc="/assets/hero/mj-entrance-canopies.webp"
+          imageAlt="Heavy bolted matte-charcoal steel entrance canopy with translucent polycarbonate panels by MJ Fabrication"
+          imageWidth={1344}
+          imageHeight={756}
+          imageOpacityClass="opacity-40"
+          badge="Complete Steelwork Under One Roof"
+          title="Our Fabrication Services"
+          description="From everyday sheds, parking shades, grills, doors, railings, and warehouse racks to custom welded work — fabricated in Nava Naroda with full local Ahmedabad vendor support for coating, bending, and laser-cut designs."
+          preset="bevel-diagonal"
+        />
 
         {/* Filter Bar — wraps cleanly with zero horizontal scrollbar */}
         <section className="py-4 bg-white/95 backdrop-blur-md border-b border-[#DDE5F0] lg:sticky lg:top-[78px] z-30">

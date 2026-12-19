@@ -12,7 +12,8 @@ import {
   EASE_OUT,
   MagneticButton,
 } from "@/components/motion/IndustrialMotion";
-import { AnimatedContent, SplitText, TiltedCard } from "@/components/reactbits";
+import { AnimatedContent, TiltedCard } from "@/components/reactbits";
+import { GsapPageBanner } from "@/components/motion/GsapPageBanner";
 
 const About = () => {
   const aboutJsonLd = [
@@ -44,32 +45,18 @@ const About = () => {
       <Header />
 
       <main>
-        {/* Clean Daylight-Blue Page Hero */}
-        <section className="relative bg-[#0F172A] text-white overflow-hidden">
-          <img
-            src="/assets/hero/mj-balcony-railings.webp"
-            alt="Multi-floor matte-charcoal steel balcony safety railings by MJ Fabrication"
-            width={1344}
-            height={756}
-            loading="eager"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/40" />
-
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-28">
-            <div className="max-w-3xl space-y-5">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold">
-                Established {COMPANY.established} · Nava Naroda, Ahmedabad
-              </span>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                <SplitText text="20+ Years of Honest, Strong Steelwork" mode="mount" delay={0.05} />
-              </h1>
-              <p className="text-base sm:text-lg text-[#E2E8F0] leading-relaxed">
-                From government &amp; factory sheds to complete building doors, window grills, heavy railings, and warehouse racks — we deliver reliable work you can trust for decades.
-              </p>
-            </div>
-          </div>
-        </section>
+        {/* GSAP Vertical-Shutter Banner */}
+        <GsapPageBanner
+          imageSrc="/assets/hero/mj-balcony-railings.webp"
+          imageAlt="Multi-floor matte-charcoal steel balcony safety railings by MJ Fabrication"
+          imageWidth={1344}
+          imageHeight={756}
+          imageOpacityClass="opacity-35"
+          badge={`Established ${COMPANY.established} · Nava Naroda, Ahmedabad`}
+          title="20+ Years of Honest, Strong Steelwork"
+          description="From government & factory sheds to complete building doors, window grills, heavy railings, and warehouse racks — we deliver reliable work you can trust for decades."
+          preset="shutter-vertical"
+        />
 
         {/* Our Story */}
         <section className="py-20 lg:py-28 bg-white">

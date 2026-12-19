@@ -1,6 +1,13 @@
+import { useLayoutEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Hammer, Handshake, ShieldCheck, Truck } from "lucide-react";
 import { VENDOR_SUPPORT_PILLARS } from "@/data/companyData";
+import {
+  ensureGsapRegistered,
+  gsap,
+  GSAP_EASE,
+  GSAP_MEDIA,
+} from "@/lib/gsapSetup";
 import {
   EASE_OUT,
   RevealHeading,
@@ -18,6 +25,34 @@ const MachineryInfrastructure = ({
   topColor?: string;
   bottomColor?: string;
 }) => {
+  const reticleRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    ensureGsapRegistered();
+    const el = reticleRef.current;
+    if (!el) return;
+    const mm = gsap.matchMedia();
+    mm.add(GSAP_MEDIA.motionOk, () => {
+      gsap.fromTo(
+        el.children,
+        { scale: 0.55, opacity: 0 },
+        {
+          scale: 1,
+          opacity: 1,
+          duration: 0.55,
+          stagger: 0.06,
+          ease: GSAP_EASE.draft,
+          scrollTrigger: {
+            trigger: el,
+            start: "top 85%",
+            once: true,
+          },
+        }
+      );
+    });
+    return () => mm.revert();
+  }, []);
+
   return (
     <section className="relative bg-[#0F172A] text-white overflow-x-clip">
       <Noise opacity={0.045} />
@@ -58,8 +93,12 @@ const MachineryInfrastructure = ({
                   loading="lazy"
                   className="w-full h-64 sm:h-72 object-cover"
                 />
-                {/* Crisp aspect-ratio-independent corner reticle brackets */}
-                <div aria-hidden="true" className="pointer-events-none absolute inset-4">
+                {/* Crisp aspect-ratio-independent corner reticle brackets animated by GSAP */}
+                <div
+                  ref={reticleRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-4"
+                >
                   <span className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-[#FDBA74] rounded-tl-sm" />
                   <span className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-[#FDBA74] rounded-tr-sm" />
                   <span className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-[#FDBA74] rounded-bl-sm" />
