@@ -8,6 +8,7 @@ import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
 import { RFQScopeBuilder } from "@/components/home/RFQScopeBuilder";
 import SEO from "@/components/SEO";
 import { COMPANY, CORE_SERVICES } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import {
   EASE_OUT,
   MagneticButton,
@@ -23,12 +24,46 @@ const Services = () => {
       ? CORE_SERVICES
       : CORE_SERVICES.filter((s) => s.id === filter);
 
+  const servicesJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://mjfabrication.in/" },
+        { "@type": "ListItem", position: 2, name: "Services", item: "https://mjfabrication.in/services" },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "Fabrication Services in Ahmedabad & Gujarat | MJ Fabrication",
+      url: "https://mjfabrication.in/services",
+      about: { "@id": "https://mjfabrication.in/#business" },
+      mainEntity: {
+        "@type": "OfferCatalog",
+        name: "Steel Fabrication Services",
+        itemListElement: CORE_SERVICES.map((s) => ({
+          "@type": "Offer",
+          url: `https://mjfabrication.in/services#${s.id}`,
+          itemOffered: {
+            "@type": "Service",
+            name: s.title,
+            description: s.summary,
+            provider: { "@id": "https://mjfabrication.in/#business" },
+            areaServed: ["Ahmedabad", "Gandhinagar", "Gujarat"],
+          },
+        })),
+      },
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Services | Petrol Pump & Parking Shades, Farm Gazebos, AMC/GMC & School Work | MJ Fabrication"
-        description="Industrial & government sheds, petrol pump canopy shades, parking shades, farmhouse gazebos, AMC/GMC municipal & school steelwork, doors, window grills, railings, staircases & storage racks in Ahmedabad & Gujarat."
+        title="Fabrication Services in Ahmedabad & Gujarat | MJ Fabrication"
+        description="Explore sheds, petrol pump & parking shades, gazebos, AMC/GMC & school steelwork, window grills, doors, railings & warehouse racks in Ahmedabad & Gujarat."
         canonicalUrl="https://mjfabrication.in/services"
+        jsonLd={servicesJsonLd}
       />
       <Header />
 
@@ -36,9 +71,12 @@ const Services = () => {
         {/* Hero */}
         <section className="relative bg-[#0F172A] text-white overflow-hidden">
           <img
-            src="/images/entrance-canopies.webp"
-            alt="Custom steel door, window and terrace canopies by MJ Fabrication"
-            className="absolute inset-0 w-full h-full object-cover opacity-40"
+            src="/assets/hero/mj-entrance-canopies.webp"
+            alt="Heavy bolted matte-charcoal steel entrance canopy with translucent polycarbonate panels by MJ Fabrication"
+            width={1344}
+            height={756}
+            loading="eager"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/40" />
 
@@ -84,12 +122,13 @@ const Services = () => {
               return (
                 <motion.article
                   key={service.id}
+                  id={service.id}
                   layout
                   initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: "some" }}
                   transition={{ duration: 0.45, ease: EASE_OUT }}
-                  className="bg-[#F4F7FC] border border-[#DDE5F0] rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+                  className="bg-[#F4F7FC] border border-[#DDE5F0] rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 scroll-mt-36"
                 >
                   <GlareHover
                     className={`lg:col-span-5 h-64 sm:h-80 lg:h-full lg:min-h-[320px] ${
@@ -207,6 +246,7 @@ const Services = () => {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackEvent("click_whatsapp", { source: "services_cta" })}
                   className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#15803D] hover:bg-[#116932] text-white font-bold text-sm shadow-md"
                 >
                   <MessageCircle className="w-4 h-4" />
@@ -215,6 +255,7 @@ const Services = () => {
               </MagneticButton>
               <a
                 href={COMPANY.buildMailtoUrl("Quote Request - MJ Fabrication")}
+                onClick={() => trackEvent("click_email", { source: "services_cta" })}
                 className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white text-[#1558B0] hover:bg-[#EAF2FD] font-bold text-sm shadow-md"
               >
                 <Mail className="w-4 h-4" />

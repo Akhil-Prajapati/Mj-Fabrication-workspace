@@ -3,9 +3,12 @@ import { SplitText } from "@/components/reactbits";
 const ContactHero = () => (
   <section className="relative bg-[#0F172A] text-white overflow-hidden">
     <img
-      src="/images/geometric-compound-gate.webp"
+      src="/assets/projects/mj-geometric-compound-gate.webp"
       alt="Custom welded steel compound gate by MJ Fabrication, Ahmedabad"
-      className="absolute inset-0 w-full h-full object-cover opacity-30"
+      width={1360}
+      height={768}
+      loading="eager"
+      className="absolute inset-0 w-full h-full object-cover object-center opacity-30"
     />
     <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/45" />
 

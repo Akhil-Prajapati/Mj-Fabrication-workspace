@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { COMPANY, SEO_FAQS } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import {
   EASE_OUT,
   MagneticButton,
@@ -101,6 +102,7 @@ export const FAQSection = () => {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackEvent("click_whatsapp", { source: "faq_banner" })}
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#15803D] hover:bg-[#116932] text-white font-bold text-sm shadow-sm transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />

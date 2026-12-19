@@ -15,12 +15,31 @@ import {
 import { AnimatedContent, SplitText, TiltedCard } from "@/components/reactbits";
 
 const About = () => {
+  const aboutJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://mjfabrication.in/" },
+        { "@type": "ListItem", position: 2, name: "About", item: "https://mjfabrication.in/about" },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "AboutPage",
+      name: "About MJ Fabrication | Nava Naroda, Ahmedabad Since 2003",
+      url: "https://mjfabrication.in/about",
+      about: { "@id": "https://mjfabrication.in/#business" },
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="About MJ Fabrication | 20+ Years Steel Fabrication in Ahmedabad & Gujarat"
-        description="Established in 2003 in Nava Naroda, Ahmedabad. MJ Fabrication builds industrial & government sheds, shades, window grills, steel doors, railings, storage racks, and custom steelwork backed by trusted local GIDC vendor partners."
+        title="About MJ Fabrication | Nava Naroda, Ahmedabad Since 2003"
+        description="Learn about MJ Fabrication in Nava Naroda, Ahmedabad (est. 2003): skilled steelwork, right-gauge checks & local GIDC partner support across Gujarat."
         canonicalUrl="https://mjfabrication.in/about"
+        jsonLd={aboutJsonLd}
       />
       <Header />
 
@@ -28,9 +47,12 @@ const About = () => {
         {/* Clean Daylight-Blue Page Hero */}
         <section className="relative bg-[#0F172A] text-white overflow-hidden">
           <img
-            src="/images/balcony-railings.webp"
-            alt="Custom balcony and staircase railings fabricated by MJ Fabrication"
-            className="absolute inset-0 w-full h-full object-cover opacity-35"
+            src="/assets/hero/mj-balcony-railings.webp"
+            alt="Multi-floor matte-charcoal steel balcony safety railings by MJ Fabrication"
+            width={1344}
+            height={756}
+            loading="eager"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/40" />
 
@@ -109,8 +131,11 @@ const About = () => {
                 <TiltedCard maxTilt={4.5} className="rounded-3xl">
                   <div className="rounded-3xl overflow-hidden shadow-lg border border-[#DDE5F0] aspect-[16/10]">
                     <img
-                      src="/images/farmhouse-gazebo-pergola.webp"
-                      alt="Modern steel farmhouse gazebo and pergola canopy fabrication"
+                      src="/assets/about/mj-farmhouse-gazebo.webp"
+                      alt="Matte-charcoal steel farmhouse gazebo and pergola canopy on stone patio"
+                      width={1152}
+                      height={864}
+                      loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   </div>

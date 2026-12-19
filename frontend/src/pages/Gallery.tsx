@@ -11,6 +11,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { COMPANY, PORTFOLIO_PROJECTS } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import {
   AnimatedCounter,
   MagneticButton,
@@ -78,12 +79,31 @@ const Gallery = () => {
     .map((p, i) => `${i + 1}. ${p.title} (${p.category})`)
     .join("\n");
 
+  const galleryJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://mjfabrication.in/" },
+        { "@type": "ListItem", position: 2, name: "Our Work", item: "https://mjfabrication.in/gallery" },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "Completed Steelwork Projects | MJ Fabrication Ahmedabad",
+      url: "https://mjfabrication.in/gallery",
+      about: { "@id": "https://mjfabrication.in/#business" },
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Our Work | Petrol Pump Shades, Gazebos, AMC/GMC, School & Sheds | MJ Fabrication"
-        description="Browse 27 distinct fabrication project photos — petrol pump canopies, parking shades, farmhouse gazebos, AMC/GMC & school steelwork, industrial sheds, doors, grills, railings, and storage racks across Ahmedabad & Gujarat."
+        title="Completed Steelwork Projects | MJ Fabrication Ahmedabad"
+        description="View 20 completed sheds, petrol pump canopies, farmhouse gazebos, campus walkway shades, railings, gates & storage racks in Ahmedabad & Gujarat."
         canonicalUrl="https://mjfabrication.in/gallery"
+        jsonLd={galleryJsonLd}
       />
       <Header />
 
@@ -91,9 +111,12 @@ const Gallery = () => {
         {/* Hero */}
         <section className="relative bg-[#0F172A] text-white overflow-hidden">
           <img
-            src="/images/steel-door-frame.webp"
+            src="/assets/projects/mj-steel-door-frame.webp"
             alt="Custom steel double door frame and security grill entryway by MJ Fabrication"
-            className="absolute inset-0 w-full h-full object-cover opacity-35"
+            width={1168}
+            height={880}
+            loading="eager"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/40" />
 
@@ -210,6 +233,9 @@ const Gallery = () => {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent("gallery_saved_share", { item_count: savedIds.length })
+                  }
                   className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#15803D] hover:bg-[#116932] text-white text-xs font-bold shadow-sm"
                 >
                   <MessageCircle className="w-4 h-4" />
@@ -369,6 +395,7 @@ const Gallery = () => {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackEvent("click_whatsapp", { source: "gallery_bottom" })}
                 className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-[#15803D] hover:bg-[#116932] text-white font-bold text-sm shadow-lg"
               >
                 <MessageCircle className="w-5 h-5" />

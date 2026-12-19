@@ -440,6 +440,7 @@ export const ExpandingActionButton: React.FC<{
     return (
       <motion.a
         href={href}
+        onClick={onClick}
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
         aria-label={ariaLabel || label}

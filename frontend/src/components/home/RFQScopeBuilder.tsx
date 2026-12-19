@@ -15,6 +15,7 @@ import {
   PROJECT_PICKER_ITEMS,
   type PickerItem,
 } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import {
   MagneticButton,
   SMOOTH_SPRING,
@@ -308,6 +309,9 @@ export const RFQScopeBuilder: React.FC = () => {
                   href={COMPANY.buildWhatsAppUrl(msg)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent("rfq_list_send", { item_count: selected.length })
+                  }
                   className={`inline-flex items-center gap-2 px-6 py-3.5 rounded-full font-bold text-sm shadow-sm transition-colors ${
                     selected.length === 0
                       ? "bg-[#15803D]/40 text-white pointer-events-none"

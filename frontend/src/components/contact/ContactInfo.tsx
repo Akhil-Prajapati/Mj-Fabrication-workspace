@@ -11,6 +11,7 @@ import {
   Check,
 } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import { TACTILE_SPRING } from "@/components/motion/IndustrialMotion";
 
 const ContactInfo = () => {
@@ -49,6 +50,7 @@ const ContactInfo = () => {
             <div className="text-xs font-bold text-[#64748B]">Phone &amp; WhatsApp</div>
             <a
               href={`tel:+${COMPANY.phoneRaw}`}
+              onClick={() => trackEvent("click_phone", { source: "contact_info" })}
               className="font-display text-2xl font-extrabold text-[#0F172A] hover:text-[#1558B0] block tabular-nums"
             >
               {COMPANY.phoneDisplay}
@@ -61,6 +63,7 @@ const ContactInfo = () => {
               )}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackEvent("click_whatsapp", { source: "contact_info" })}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#15803D] hover:bg-[#116932] text-white text-xs font-bold transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5" />
@@ -77,6 +80,7 @@ const ContactInfo = () => {
             <div className="text-xs font-bold text-[#64748B] mb-1">Email</div>
             <a
               href={`mailto:${COMPANY.email}`}
+              onClick={() => trackEvent("click_email", { source: "contact_info" })}
               className="text-base font-bold text-[#1558B0] hover:underline break-all"
             >
               {COMPANY.email}

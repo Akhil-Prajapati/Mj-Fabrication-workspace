@@ -18,6 +18,7 @@ import {
   Play,
 } from "lucide-react";
 import { COMPANY, HERO_SLIDES, QUICK_TRUST_STRIP } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import {
   EASE_OUT,
   MagneticButton,
@@ -79,6 +80,8 @@ const HeroCarousel = () => {
 
   const slide = HERO_SLIDES[index];
   const isWeldingSlide = slide.image.includes("welding");
+  const isRightWeightedSlide =
+    slide.image.includes("petrol-pump") || slide.image.includes("campus-walkway");
 
   return (
     <section
@@ -130,7 +133,16 @@ const HeroCarousel = () => {
                 src={slide.image}
                 alt=""
                 aria-hidden="true"
-                className="w-full h-full object-cover object-center"
+                width={1344}
+                height={756}
+                decoding={index === 0 ? "sync" : "async"}
+                className={`w-full h-full object-cover ${
+                  isWeldingSlide
+                    ? "object-[70%_center] lg:object-center"
+                    : isRightWeightedSlide
+                    ? "object-[64%_center] lg:object-center"
+                    : "object-center"
+                }`}
                 loading={index === 0 ? "eager" : "lazy"}
               />
             </motion.div>
@@ -163,8 +175,8 @@ const HeroCarousel = () => {
         {isWeldingSlide && !userPaused && !shouldReduce && (
           <WeldingSparksCanvas
             intensity={0.95}
-            originX={0.56}
-            originY={0.58}
+            originX={0.71}
+            originY={0.66}
             className="pointer-events-none absolute inset-0 w-full h-full z-10"
           />
         )}
@@ -233,6 +245,7 @@ const HeroCarousel = () => {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackEvent("click_whatsapp", { source: "hero" })}
                     className="inline-flex items-center gap-2 px-5 py-3 sm:px-6 sm:py-3.5 rounded-full bg-[#15803D] hover:bg-[#116932] text-white font-bold text-sm sm:text-base shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     <MessageCircle className="w-4 h-4" />

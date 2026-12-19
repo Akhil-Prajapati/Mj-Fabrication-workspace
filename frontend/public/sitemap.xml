@@ -8,16 +8,24 @@
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://mjfabrication.in/images/industrial-shed.webp</image:loc>
+      <image:loc>https://mjfabrication.in/assets/hero/mj-industrial-shed.webp</image:loc>
       <image:title>Industrial and Government Steel Shed in Ahmedabad, Gujarat</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://mjfabrication.in/images/campus-steelwork.webp</image:loc>
-      <image:title>Full Building Window Grills, Doors, Railings and Canopy in Gandhinagar &amp; Ahmedabad</image:title>
+      <image:loc>https://mjfabrication.in/assets/hero/mj-petrol-pump-canopy.webp</image:loc>
+      <image:title>Petrol Pump Canopy Steel Shade Fabrication in Gujarat</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://mjfabrication.in/images/staircase-railing.webp</image:loc>
-      <image:title>Steel Staircase and Safety Railings Gujarat</image:title>
+      <image:loc>https://mjfabrication.in/assets/hero/mj-campus-walkway-shade.webp</image:loc>
+      <image:title>AMC, GMC and School Walkway Canopy Shade in Ahmedabad and Gandhinagar</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/hero/mj-hero-welding.webp</image:loc>
+      <image:title>Structural Steel MIG Welding Workshop in Nava Naroda, Ahmedabad</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/about/mj-campus-steelwork.webp</image:loc>
+      <image:title>Full Building Window Grills, Doors, Railings and Canopy in Gandhinagar</image:title>
     </image:image>
   </url>
 
@@ -26,6 +34,18 @@
     <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/hero/mj-entrance-canopies.webp</image:loc>
+      <image:title>Welded Steel Entrance Canopy and Double Doors in Ahmedabad</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/services/mj-warehouse-pipe-racks.webp</image:loc>
+      <image:title>Heavy Warehouse Pipe and Steel Storage Racks in Ahmedabad GIDC</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/projects/mj-steel-main-gate.webp</image:loc>
+      <image:title>Steel I-Beam Portal Double Main Gate Fabrication in Ahmedabad</image:title>
+    </image:image>
   </url>
 
   <url>
@@ -33,6 +53,18 @@
     <lastmod>2026-12-19</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/projects/mj-balcony-railings-detail.webp</image:loc>
+      <image:title>Mild Steel Balcony Safety Railings in Ahmedabad, Gujarat</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/projects/mj-steel-door-frame.webp</image:loc>
+      <image:title>Custom Steel Double Door Frame and Security Grill Panels</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/projects/mj-geometric-compound-gate.webp</image:loc>
+      <image:title>Geometric Square-Bar Steel Compound Gate in Ahmedabad</image:title>
+    </image:image>
   </url>
 
   <url>
@@ -40,6 +72,14 @@
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/hero/mj-balcony-railings.webp</image:loc>
+      <image:title>Multi-Floor Tower Balcony Railings by MJ Fabrication</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/about/mj-farmhouse-gazebo.webp</image:loc>
+      <image:title>Powder-Coated Steel Farmhouse Gazebo and Pergola near Gandhinagar</image:title>
+    </image:image>
   </url>
 
   <url>

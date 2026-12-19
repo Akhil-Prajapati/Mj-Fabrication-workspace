@@ -3,52 +3,74 @@ import { useEffect } from "react";
 interface SEOProps {
   title?: string;
   description?: string;
-  keywords?: string;
   ogTitle?: string;
   ogDescription?: string;
   ogImage?: string;
+  ogType?: "website" | "article";
   canonicalUrl?: string;
+  noIndex?: boolean;
   jsonLd?: object | object[];
 }
 
+const DEFAULT_ROBOTS =
+  "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1";
+
 const SEO = ({
-  title = "MJ Fabrication | Industrial Sheds, Shades, Railings, Doors, Windows, Grills & Racks in Ahmedabad, Gandhinagar & Gujarat",
-  description = "MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad) builds industrial & government sheds, parking shades, doors, window grills, heavy railings, staircases, warehouse racks, and custom steelwork supported by trusted local Ahmedabad & Gujarat vendor partners.",
-  keywords = "fabrication Ahmedabad, industrial shed manufacturer Ahmedabad, parking shade fabrication Gujarat, steel railing Gandhinagar, MS door window grill Ahmedabad, industrial rack manufacturer Ahmedabad, government fabrication contractor Gujarat, builder site fabrication work Ahmedabad, Naroda GIDC fabrication, Vatva Odhav Kathwada steel work, GIFT City fabrication, local steel fabrication support Gujarat, MJ Fabrication",
+  title = "MJ Fabrication | Sheds, Shades & Steelwork in Ahmedabad",
+  description = "MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad): sheds, parking & petrol pump shades, gazebos, grills, doors, railings & racks across Gujarat.",
   ogTitle,
   ogDescription,
   ogImage = "https://mjfabrication.in/images/mj-fabrication-og.jpg",
+  ogType = "website",
   canonicalUrl = "https://mjfabrication.in/",
+  noIndex = false,
   jsonLd,
 }: SEOProps) => {
   useEffect(() => {
     document.title = title;
 
-    const setMeta = (selector: string, content: string) => {
-      const el = document.querySelector(selector);
-      if (el) el.setAttribute("content", content);
+    const upsertMeta = (
+      attr: "name" | "property",
+      key: string,
+      content: string
+    ) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement("meta");
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute("content", content);
     };
 
-    setMeta('meta[name="description"]', description);
-    setMeta('meta[name="keywords"]', keywords);
-    setMeta('meta[property="og:title"]', ogTitle || title);
-    setMeta('meta[property="og:description"]', ogDescription || description);
-    setMeta('meta[property="og:image"]', ogImage);
-    setMeta('meta[property="og:url"]', canonicalUrl);
-    setMeta('meta[name="twitter:title"]', ogTitle || title);
-    setMeta('meta[name="twitter:description"]', ogDescription || description);
-    setMeta('meta[name="twitter:image"]', ogImage);
+    const robotsValue = noIndex ? "noindex, nofollow" : DEFAULT_ROBOTS;
+    upsertMeta("name", "robots", robotsValue);
+    upsertMeta("name", "googlebot", noIndex ? "noindex, nofollow" : "index, follow");
+    upsertMeta("name", "bingbot", noIndex ? "noindex, nofollow" : "index, follow");
+    upsertMeta("name", "description", description);
+    upsertMeta("property", "og:type", ogType);
+    upsertMeta("property", "og:title", ogTitle || title);
+    upsertMeta("property", "og:description", ogDescription || description);
+    upsertMeta("property", "og:image", ogImage);
+    upsertMeta("property", "og:url", canonicalUrl);
+    upsertMeta("name", "twitter:url", canonicalUrl);
+    upsertMeta("name", "twitter:title", ogTitle || title);
+    upsertMeta("name", "twitter:description", ogDescription || description);
+    upsertMeta("name", "twitter:image", ogImage);
 
-    const canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (canonicalLink) {
-      canonicalLink.setAttribute("href", canonicalUrl);
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement("link");
+      canonicalLink.setAttribute("rel", "canonical");
+      document.head.appendChild(canonicalLink);
     }
+    canonicalLink.setAttribute("href", canonicalUrl);
 
     document
       .querySelectorAll('script[type="application/ld+json"][data-component="seo"]')
       .forEach((n) => n.remove());
 
-    if (jsonLd) {
+    if (jsonLd && !noIndex) {
       const items = Array.isArray(jsonLd) ? jsonLd : [jsonLd];
       items.forEach((obj) => {
         const script = document.createElement("script");
@@ -67,11 +89,12 @@ const SEO = ({
   }, [
     title,
     description,
-    keywords,
     ogTitle,
     ogDescription,
     ogImage,
+    ogType,
     canonicalUrl,
+    noIndex,
     jsonLd,
   ]);
 

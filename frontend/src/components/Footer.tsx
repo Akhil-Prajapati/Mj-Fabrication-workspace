@@ -3,6 +3,7 @@ import { Mail, MapPin, MessageCircle, Phone, Lock, Copy, Check } from "lucide-re
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { COMPANY } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import { TACTILE_SPRING } from "./motion/IndustrialMotion";
 
 const Footer = () => {
@@ -29,6 +30,8 @@ const Footer = () => {
               <img
                 src="/images/mj-logo-clean.webp"
                 alt="MJ Fabrication Logo"
+                width={381}
+                height={131}
                 className="h-8 w-auto shrink-0 object-contain brightness-110"
               />
               <div>
@@ -92,12 +95,13 @@ const Footer = () => {
           <div className="lg:col-span-2 xl:col-span-3 min-w-0">
             <h3 className="text-sm font-bold text-white mb-5">What We Make</h3>
             <ul className="space-y-3 text-sm text-[#CBD5E1]">
-              <li><Link to="/services" className="hover:text-[#60A5FA] transition-colors">Industrial &amp; Govt Sheds</Link></li>
-              <li><Link to="/services" className="hover:text-[#60A5FA] transition-colors">Parking &amp; Terrace Shades</Link></li>
-              <li><Link to="/services" className="hover:text-[#60A5FA] transition-colors">Doors, Windows &amp; Grills</Link></li>
-              <li><Link to="/services" className="hover:text-[#60A5FA] transition-colors">Heavy Railings &amp; Stairs</Link></li>
-              <li><Link to="/services" className="hover:text-[#60A5FA] transition-colors">Warehouse Storage Racks</Link></li>
-              <li><Link to="/services" className="hover:text-[#60A5FA] transition-colors">Custom Work &amp; Support</Link></li>
+              <li><Link to="/services#sheds-shades" className="hover:text-[#60A5FA] transition-colors">Industrial &amp; Govt Sheds</Link></li>
+              <li><Link to="/services#petrol-parking-gazebo" className="hover:text-[#60A5FA] transition-colors">Petrol Pump, Parking &amp; Gazebos</Link></li>
+              <li><Link to="/services#amc-gmc-school" className="hover:text-[#60A5FA] transition-colors">AMC, GMC &amp; School Work</Link></li>
+              <li><Link to="/services#doors-windows-grills" className="hover:text-[#60A5FA] transition-colors">Doors, Windows &amp; Grills</Link></li>
+              <li><Link to="/services#railings-staircases" className="hover:text-[#60A5FA] transition-colors">Heavy Railings &amp; Stairs</Link></li>
+              <li><Link to="/services#industrial-racks" className="hover:text-[#60A5FA] transition-colors">Warehouse Storage Racks</Link></li>
+              <li><Link to="/services#custom-production" className="hover:text-[#60A5FA] transition-colors">Custom Work &amp; Support</Link></li>
             </ul>
           </div>
 
@@ -111,6 +115,7 @@ const Footer = () => {
               )}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackEvent("click_whatsapp", { source: "footer" })}
               className="flex items-center gap-3 p-3.5 rounded-full bg-[#15803D]/20 hover:bg-[#15803D]/30 border border-[#22C55E]/30 transition-colors"
             >
               <MessageCircle className="w-5 h-5 text-[#4ADE80] shrink-0" />
@@ -124,6 +129,7 @@ const Footer = () => {
 
             <a
               href={`tel:+${COMPANY.phoneRaw}`}
+              onClick={() => trackEvent("click_phone", { source: "footer" })}
               className="flex items-center gap-3 text-sm text-[#CBD5E1] hover:text-white pt-1 tabular-nums"
             >
               <Phone className="w-4 h-4 text-[#60A5FA] shrink-0" />
@@ -132,6 +138,7 @@ const Footer = () => {
 
             <a
               href={`mailto:${COMPANY.email}`}
+              onClick={() => trackEvent("click_email", { source: "footer" })}
               className="flex items-center gap-3 text-sm text-[#CBD5E1] hover:text-white min-w-0"
             >
               <Mail className="w-4 h-4 text-[#60A5FA] shrink-0" />

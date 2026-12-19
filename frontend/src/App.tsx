@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -5,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import ScrollToTop from "@/components/ScrollToTop";
+import { initAnalytics, trackPageView } from "@/lib/analytics";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Services from "./pages/Services";
@@ -31,6 +33,19 @@ const PublicChatWidget = () => {
   return <ChatWidget />;
 };
 
+const RouteTracker = () => {
+  const location = useLocation();
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+  useEffect(() => {
+    if (!location.pathname.startsWith("/admin")) {
+      trackPageView(`${location.pathname}${location.search}`);
+    }
+  }, [location.pathname, location.search]);
+  return null;
+};
+
 const App = () => (
   <MotionConfig reducedMotion="user">
     <QueryClientProvider client={queryClient}>
@@ -39,6 +54,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
+          <RouteTracker />
           <Routes>
             {/* Public routes */}
             <Route path="/admin" element={<AdminLogin />} />

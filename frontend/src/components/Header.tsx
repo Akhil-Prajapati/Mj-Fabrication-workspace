@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, Phone } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import {
   ExpandingActionButton,
   MorphMenuIcon,
@@ -63,6 +64,8 @@ const Header = () => {
               transition={TACTILE_SPRING}
               src="/images/mj-logo-clean.webp"
               alt="MJ Fabrication Logo"
+              width={381}
+              height={131}
               className="h-7 sm:h-8 w-auto shrink-0 object-contain"
             />
             <div className="leading-tight border-l border-[#DDE5F0] pl-3.5">
@@ -106,6 +109,7 @@ const Header = () => {
           <div className="hidden lg:flex items-center gap-2 shrink-0">
             <ExpandingActionButton
               href={`tel:+${COMPANY.phoneRaw}`}
+              onClick={() => trackEvent("click_phone", { source: "header" })}
               icon={<Phone className="w-4 h-4" />}
               label={COMPANY.phoneDisplay}
               ariaLabel="Call MJ Fabrication"
@@ -116,6 +120,7 @@ const Header = () => {
                 "Hello MJ Fabrication, I would like a quote for fabrication work."
               )}
               external
+              onClick={() => trackEvent("click_whatsapp", { source: "header" })}
               icon={<MessageCircle className="w-4 h-4" />}
               label="WhatsApp"
               ariaLabel="Chat on WhatsApp"
@@ -187,6 +192,7 @@ const Header = () => {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackEvent("click_whatsapp", { source: "mobile_menu" })}
                   className="flex items-center justify-center gap-2 py-3 rounded-full bg-[#15803D] text-white font-semibold text-sm"
                 >
                   <MessageCircle className="w-4 h-4" />
@@ -194,6 +200,7 @@ const Header = () => {
                 </a>
                 <a
                   href={`tel:+${COMPANY.phoneRaw}`}
+                  onClick={() => trackEvent("click_phone", { source: "mobile_menu" })}
                   className="flex items-center justify-center gap-2 py-3 rounded-full bg-[#1558B0] text-white font-semibold text-sm"
                 >
                   <Phone className="w-4 h-4" />

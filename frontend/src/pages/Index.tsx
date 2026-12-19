@@ -12,48 +12,21 @@ import FAQSection from "@/components/home/FAQSection";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
-import { COMPANY, SEO_FAQS } from "@/data/companyData";
+import { SEO_FAQS } from "@/data/companyData";
 
 const Index = () => {
   const homeJsonLd = [
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      name: "MJ Fabrication - Industrial Sheds, Shades, Railings, Doors, Windows, Grills & Racks in Ahmedabad, Gandhinagar & Gujarat",
+      "@id": "https://mjfabrication.in/#webpage",
+      name: "MJ Fabrication | Sheds, Shades & Steelwork in Ahmedabad",
       description:
-        "MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad) builds industrial & government sheds, parking shades, doors, window grills, heavy railings, staircases, storage racks, and custom steelwork backed by trusted local Ahmedabad & Gujarat vendor partners.",
+        "MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad): sheds, parking & petrol pump shades, gazebos, grills, doors, railings & racks across Gujarat.",
       url: "https://mjfabrication.in/",
-      mainEntity: {
-        "@type": ["LocalBusiness", "ManufacturingBusiness"],
-        name: COMPANY.name,
-        telephone: `+${COMPANY.phoneRaw}`,
-        email: COMPANY.email,
-        foundingDate: COMPANY.established,
-        taxID: COMPANY.gstin,
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: `${COMPANY.address.line1}, ${COMPANY.address.line2}`,
-          addressLocality: COMPANY.address.city,
-          addressRegion: COMPANY.address.state,
-          postalCode: COMPANY.address.postalCode,
-          addressCountry: "IN",
-        },
-        geo: {
-          "@type": "GeoCoordinates",
-          latitude: String(COMPANY.coordinates.lat),
-          longitude: String(COMPANY.coordinates.lng),
-        },
-        areaServed: [
-          { "@type": "City", name: "Ahmedabad" },
-          { "@type": "City", name: "Gandhinagar" },
-          { "@type": "State", name: "Gujarat" },
-          { "@type": "Place", name: "GIFT City, Gandhinagar" },
-          { "@type": "Place", name: "Naroda, Odhav, Vatva, Kathwada, Sanand & Changodar GIDC" },
-          { "@type": "Country", name: "India" },
-          { "@type": "Place", name: "Europe" },
-          { "@type": "Place", name: "Gulf and Middle East" },
-        ],
-      },
+      inLanguage: "en-IN",
+      isPartOf: { "@id": "https://mjfabrication.in/#website" },
+      about: { "@id": "https://mjfabrication.in/#business" },
     },
     {
       "@context": "https://schema.org",
@@ -68,7 +41,12 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      <SEO jsonLd={homeJsonLd} />
+      <SEO
+        title="MJ Fabrication | Sheds, Shades & Steelwork in Ahmedabad"
+        description="MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad): sheds, parking & petrol pump shades, gazebos, grills, doors, railings & racks across Gujarat."
+        canonicalUrl="https://mjfabrication.in/"
+        jsonLd={homeJsonLd}
+      />
       <Header />
       <main>
         <HeroCarousel />

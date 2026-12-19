@@ -17,7 +17,7 @@ const SHED_TYPES = [
   {
     id: "factory",
     label: "Factory Shed",
-    image: "/images/blue-steel-shed.webp",
+    image: "/assets/services/mj-blue-steel-shed.webp",
     title: "Industrial & Government Sheds",
     desc: "Wide open-span steel trusses built for factories, warehouses, and government depots — strong columns, proper drainage, and durable color-coated sheets.",
     specs: ["IS-grade MS columns & trusses", "Clear span designed for your plot", "Full guttering & sheet fitting"],
@@ -25,7 +25,7 @@ const SHED_TYPES = [
   {
     id: "petrol",
     label: "Petrol Pump",
-    image: "/images/petrol-pump-shade.webp",
+    image: "/assets/hero/mj-petrol-pump-canopy.webp",
     title: "Petrol Pump Canopy Shades",
     desc: "Heavy cantilevered structural steel canopies for highway and city fuel stations — bolted columns, ceiling deck sheets, and fascia framing built for Gujarat winds.",
     specs: ["Wide column-free fueling bays", "Clean fascia & lighting frame support", "Anti-rust primer & weather enamel"],
@@ -33,7 +33,7 @@ const SHED_TYPES = [
   {
     id: "parking",
     label: "Parking Shade",
-    image: "/images/parking-polycarbonate-shade.webp",
+    image: "/assets/hero/mj-entrance-canopies.webp",
     title: "Parking & Campus Shades",
     desc: "Neat weather-protective steel frames with metal or polycarbonate roofing for offices, apartments, hospitals, schools, and commercial parking bays.",
     specs: ["Space-saving column layout", "Heat-reducing sheet options", "Primer + weather-proof enamel"],
@@ -41,7 +41,7 @@ const SHED_TYPES = [
   {
     id: "gazebo",
     label: "Farm Gazebo",
-    image: "/images/farmhouse-gazebo-pergola.webp",
+    image: "/assets/about/mj-farmhouse-gazebo.webp",
     title: "Farmhouse Gazebos & Pergolas",
     desc: "Stylish powder-coated steel gazebos, sit-out pavilions, and terrace pergolas tailored for farmhouses, bungalow gardens, resorts, and rooftop spaces.",
     specs: ["SHS/RHS box-pipe clean joints", "Side shade & pergola louver options", "Weather-sealed matte finish"],
@@ -260,8 +260,11 @@ export const ServiceStories = () => {
               className="w-[88%] rounded-3xl overflow-hidden shadow-xl border border-[#DDE5F0] aspect-[16/10] bg-white"
             >
               <img
-                src="/images/school-window-grills.webp"
+                src="/assets/gallery/mj-school-window-grills.webp"
                 alt="Multi-storey school and residential safety window grills"
+                width={1360}
+                height={768}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             </motion.div>
@@ -271,8 +274,11 @@ export const ServiceStories = () => {
               className="absolute bottom-0 right-0 w-[56%] sm:w-[48%] rounded-2xl overflow-hidden shadow-2xl border-4 border-[#F4F7FC] aspect-[16/10] bg-white"
             >
               <img
-                src="/images/steel-main-gate.webp"
+                src="/assets/projects/mj-steel-main-gate.webp"
                 alt="Heavy steel I-beam portal double main compound gate"
+                width={1360}
+                height={768}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             </motion.div>
@@ -292,8 +298,11 @@ export const ServiceStories = () => {
               {/* Live color-tinted staircase & railing preview */}
               <div className="relative aspect-[4/3] overflow-hidden bg-[#0F172A]">
                 <img
-                  src="/images/staircase-railing.webp"
-                  alt={`Steel staircase and safety railings preview in ${finish.name}`}
+                  src="/assets/projects/mj-balcony-railings-detail.webp"
+                  alt={`Heavy mild steel balcony and safety railings preview in ${finish.name}`}
+                  width={1280}
+                  height={720}
+                  loading="lazy"
                   className="w-full h-full object-cover transition-all duration-500"
                   style={{ filter: finish.filter }}
                 />
@@ -494,8 +503,11 @@ export const ServiceStories = () => {
           <div className="lg:col-span-6 relative min-h-[280px] overflow-hidden bg-[#0F172A]">
             <GlareHover className="w-full h-full">
               <img
-                src="/images/warehouse-pipe-racks.webp"
+                src="/assets/services/mj-warehouse-pipe-racks.webp"
                 alt="Heavy-duty warehouse MS pipe and hollow section storage racks"
+                width={1376}
+                height={768}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             </GlareHover>
@@ -518,8 +530,11 @@ export const ServiceStories = () => {
           <div className="bg-white border border-[#DDE5F0] rounded-3xl overflow-hidden shadow-sm flex flex-col">
             <GlareHover className="h-52">
               <img
-                src="/images/custom-steel-channels.webp"
+                src="/assets/services/mj-custom-steel-channels.webp"
                 alt="Custom fabricated steel channels and brackets on workbench beside blueprint"
+                width={1168}
+                height={880}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             </GlareHover>
@@ -545,8 +560,11 @@ export const ServiceStories = () => {
           <div className="bg-white border border-[#DDE5F0] rounded-3xl overflow-hidden shadow-sm flex flex-col">
             <GlareHover className="h-52">
               <img
-                src="/images/raw-material-steel.webp"
+                src="/assets/services/mj-raw-material-steel.webp"
                 alt="IS-standard steel pipe and section bundles stocked for sourcing"
+                width={1344}
+                height={756}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             </GlareHover>

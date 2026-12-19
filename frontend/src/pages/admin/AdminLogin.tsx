@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { login } from "@/api/fetcher";
+import SEO from "@/components/SEO";
 
 const AdminLogin = () => {
   const [credentials, setCredentials] = useState({
@@ -83,6 +84,12 @@ const AdminLogin = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center p-4">
+      <SEO
+        title="Admin Login | MJ Fabrication"
+        description="Restricted internal portal."
+        canonicalUrl="https://mjfabrication.in/admin"
+        noIndex
+      />
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex items-center justify-between mb-4">

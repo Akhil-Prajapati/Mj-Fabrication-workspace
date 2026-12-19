@@ -37,7 +37,7 @@ const DISPATCH_AREAS: DispatchArea[] = [
     subtitle: "Home Workshop · Ahmedabad",
     timing: "Same-day site visit",
     badge: "Workshop Base",
-    image: "/images/geometric-compound-gate.webp",
+    image: "/assets/projects/mj-geometric-compound-gate.webp",
     description:
       "Immediate measurements, quick delivery, and full local partner support across Naroda, Odhav, Kathwada, Vatva & Nikol.",
     areas: ["Nava Naroda", "Naroda GIDC", "Odhav", "Kathwada", "Vatva", "Nikol"],
@@ -48,7 +48,7 @@ const DISPATCH_AREAS: DispatchArea[] = [
     subtitle: "Campus & Govt Belt",
     timing: "Within 24 hrs",
     badge: "Fast Corridor",
-    image: "/images/campus-walkway-shade.webp",
+    image: "/assets/hero/mj-campus-walkway-shade.webp",
     description:
       "Complete AMC, GMC & school campus packages — walkway shades, window grills, doors, railings, entrance gates & farmhouse gazebos.",
     areas: ["Gandhinagar", "GIFT City", "Adalaj", "Kalol", "Dehgam"],
@@ -59,7 +59,7 @@ const DISPATCH_AREAS: DispatchArea[] = [
     subtitle: "West Ahmedabad Industrial",
     timing: "24–48 hrs",
     badge: "Industrial",
-    image: "/images/blue-steel-shed.webp",
+    image: "/assets/services/mj-blue-steel-shed.webp",
     description:
       "Factory sheds, petrol pump canopies, heavy warehouse racks, parking shades & sliding gates delivered ready to fit.",
     areas: ["Sanand GIDC", "Changodar", "Sarkhej", "Bavla", "Kadi"],
@@ -70,7 +70,7 @@ const DISPATCH_AREAS: DispatchArea[] = [
     subtitle: "Statewide & Overseas",
     timing: "Scheduled dispatch",
     badge: "Full Reach",
-    image: "/images/custom-steel-channels.webp",
+    image: "/assets/services/mj-custom-steel-channels.webp",
     description:
       "Safe packed dispatch to Surat, Vadodara, Rajkot, Mehsana & Bharuch — plus timber export crating for Gulf & Europe orders.",
     areas: ["Vadodara", "Rajkot", "Surat", "Bharuch", "India", "Gulf & Europe"],

@@ -15,6 +15,7 @@ import { toast } from "@/hooks/use-toast";
 import { fetcher } from "@/api/fetcher";
 import { MessageCircle, Mail, Send } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import {
   MagneticButton,
   TACTILE_SPRING,
@@ -114,7 +115,14 @@ const ContactForm = () => {
         }
       );
       if (showSuccessToast) {
-        if (result && !result.error && (result.id || result.data?.id || result.customerName)) {
+        const saved = Boolean(result && !result.error && (result.id || result.data?.id || result.customerName));
+        trackEvent("form_submit_inquiry", {
+          project_type: formData.projectType || "unspecified",
+          contact_method: formData.contactMethod,
+          budget_range: formData.budgetRange || "unspecified",
+          backend_saved: saved,
+        });
+        if (saved) {
           toast({
             title: "Request Received!",
             description: "Our team will call or message you shortly.",
@@ -149,6 +157,7 @@ const ContactForm = () => {
       `• *Work Type:* ${getProjectLabel()}\n` +
       `• *Details:* ${formData.description || "Please share approximate rate"}\n` +
       `• *Budget:* ${formData.budgetRange || "To discuss"}`;
+    trackEvent("click_whatsapp", { source: "contact_form" });
     window.open(COMPANY.buildWhatsAppUrl(message), "_blank", "noopener,noreferrer");
     if (!skipBackend) submitToBackend(false);
   };
@@ -171,6 +180,7 @@ const ContactForm = () => {
       `• Work Type: ${getProjectLabel()}\n` +
       `• Details:\n${formData.description || "Please contact me."}\n\n` +
       `Thank you,\n${formData.name}`;
+    trackEvent("click_email", { source: "contact_form" });
     window.open(
       COMPANY.buildMailtoUrl(`Quote Request: ${getProjectLabel()}`, body),
       "_self"

@@ -9,33 +9,29 @@ import SEO from "@/components/SEO";
 import { COMPANY } from "@/data/companyData";
 
 const Contact = () => {
-  const contactJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "ContactPage",
-    name: "Contact MJ Fabrication - Free Quote in Ahmedabad, Gandhinagar & Gujarat",
-    url: "https://mjfabrication.in/contact",
-    mainEntity: {
-      "@type": ["LocalBusiness", "ManufacturingBusiness"],
-      name: COMPANY.name,
-      telephone: `+${COMPANY.phoneRaw}`,
-      email: COMPANY.email,
-      taxID: COMPANY.gstin,
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: `${COMPANY.address.line1}, ${COMPANY.address.line2}`,
-        addressLocality: COMPANY.address.city,
-        addressRegion: COMPANY.address.state,
-        postalCode: COMPANY.address.postalCode,
-        addressCountry: "IN",
-      },
+  const contactJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://mjfabrication.in/" },
+        { "@type": "ListItem", position: 2, name: "Contact", item: "https://mjfabrication.in/contact" },
+      ],
     },
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "ContactPage",
+      name: "Contact MJ Fabrication | Free Quote in Ahmedabad & Gujarat",
+      url: "https://mjfabrication.in/contact",
+      mainEntity: { "@id": "https://mjfabrication.in/#business" },
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Contact MJ Fabrication | Get a Free Quote in Ahmedabad, Gandhinagar & Gujarat"
-        description="Call or WhatsApp MJ Fabrication (+91 97129 29748) for sheds, shades, window grills, doors, railings, racks & custom steelwork in Nava Naroda, Ahmedabad, Gujarat."
+        title="Contact MJ Fabrication | Free Quote in Ahmedabad & Gujarat"
+        description="Call or WhatsApp MJ Fabrication (+91 97129 29748) in Nava Naroda, Ahmedabad for sheds, shades, grills, doors, railings & rack quotes across Gujarat."
         canonicalUrl="https://mjfabrication.in/contact"
         jsonLd={contactJsonLd}
       />

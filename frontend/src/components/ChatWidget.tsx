@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Phone, MessageCircle, Mail, X } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import { SMOOTH_SPRING, TACTILE_SPRING } from "./motion/IndustrialMotion";
 
 const ChatWidget = () => {
@@ -48,6 +49,7 @@ const ChatWidget = () => {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackEvent("click_whatsapp", { source: "chat_widget" })}
                 className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#15803D] hover:bg-[#116932] text-white font-semibold text-sm transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
@@ -56,6 +58,7 @@ const ChatWidget = () => {
 
               <a
                 href={`tel:+${COMPANY.phoneRaw}`}
+                onClick={() => trackEvent("click_phone", { source: "chat_widget" })}
                 className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#EAF2FD] hover:bg-[#DBEAFE] text-[#1558B0] font-semibold text-sm transition-colors tabular-nums"
               >
                 <Phone className="w-4 h-4" />
@@ -66,6 +69,7 @@ const ChatWidget = () => {
                 href={COMPANY.buildMailtoUrl(
                   "Quote Request - MJ Fabrication"
                 )}
+                onClick={() => trackEvent("click_email", { source: "chat_widget" })}
                 className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#DDE5F0] hover:bg-[#F4F7FC] text-[#334155] font-medium text-xs transition-colors"
               >
                 <Mail className="w-4 h-4" />

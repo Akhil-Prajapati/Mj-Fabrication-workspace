@@ -18,12 +18,12 @@ import {
 const SIGNATURE_PANELS: AccordionGalleryItem[] = [
   {
     id: "parking-panel",
-    eyebrow: "Parking Shades",
-    title: "Car & Bike Parking Canopies",
+    eyebrow: "Entrance & Parking",
+    title: "Steel & Polycarbonate Canopies",
     description:
-      "Weather-resistant tubular steel frames topped with tinted polycarbonate or coated sheets for offices, societies, and homes.",
-    image: "/images/parking-polycarbonate-shade.webp",
-    alt: "Polycarbonate steel carport parking shade canopy",
+      "Heavy welded steel canopy frames with bolted brackets and tinted polycarbonate panels for offices, societies, and homes.",
+    image: "/assets/hero/mj-entrance-canopies.webp",
+    alt: "Heavy bolted matte-charcoal steel entrance canopy with translucent polycarbonate roof panels",
     location: "Ahmedabad",
     href: "/contact?scope=Parking%20Shade",
   },
@@ -33,8 +33,8 @@ const SIGNATURE_PANELS: AccordionGalleryItem[] = [
     title: "Farmhouse Gazebos & Pergolas",
     description:
       "Clean powder-coated steel sit-outs and terrace pergolas tailored for Gujarat farmhouses, bungalow gardens, and rooftops.",
-    image: "/images/farmhouse-gazebo-pergola.webp",
-    alt: "Powder-coated steel farmhouse gazebo and pergola structure",
+    image: "/assets/about/mj-farmhouse-gazebo.webp",
+    alt: "Powder-coated matte-charcoal steel farmhouse gazebo and pergola structure on stone patio",
     location: "Gandhinagar",
     href: "/contact?scope=Farmhouse%20Gazebo",
   },
@@ -44,37 +44,37 @@ const SIGNATURE_PANELS: AccordionGalleryItem[] = [
     title: "Walkway & Campus Canopies",
     description:
       "Sturdy cantilevered walkway shades, school assembly sheds, and public civic steelwork fitted by our safety-geared crew.",
-    image: "/images/campus-walkway-shade.webp",
-    alt: "AMC GMC school walkway steel shade canopy with workers",
+    image: "/assets/hero/mj-campus-walkway-shade.webp",
+    alt: "AMC GMC school walkway steel shade canopy with safety-geared installers",
     location: "Ahmedabad & Gandhinagar",
     href: "/contact?scope=AMC%2C%20GMC%20%26%20School%20Work",
   },
   {
     id: "stairs-panel",
-    eyebrow: "Heavy Staircases",
-    title: "Multi-Floor Steel Staircases",
+    eyebrow: "Safety Railings",
+    title: "Multi-Floor Balcony Railings",
     description:
-      "Heavy structural channel staircases spanning multiple floors with continuous safety railings for schools and factories.",
-    image: "/images/industrial-staircase.webp",
-    alt: "Multi-floor industrial steel staircase and safety railings",
-    location: "Vatva GIDC",
+      "Uniform matte-charcoal SHS safety railings welded clean and bolted flush across schools, apartments, and offices.",
+    image: "/assets/gallery/mj-corridor-railings.webp",
+    alt: "Uniform multi-storey apartment and campus matte-charcoal steel corridor safety railings",
+    location: "Chandkheda",
     href: "/contact?scope=Railings%20%26%20Staircases",
   },
   {
     id: "doors-panel",
-    eyebrow: "Security Doors",
-    title: "Heavy Architectural Steel Doors",
+    eyebrow: "Steel Doors & Frames",
+    title: "Architectural Door Frames & Grills",
     description:
-      "Solid welded main safety entrance doors with heavy hinges, custom trim details, and durable matte powder coating.",
-    image: "/images/heavy-steel-door.webp",
-    alt: "Heavy black and bronze welded steel entrance door",
-    location: "Ahmedabad",
+      "Solid welded main safety entrance frames and matching geometric grill panels built for bungalows and commercial sites.",
+    image: "/assets/projects/mj-steel-door-frame.webp",
+    alt: "Architectural double steel doorway frame with matching vertical security grill panels",
+    location: "Sanand Road",
     href: "/contact?scope=Doors%20%26%20Window%20Grills",
   },
 ];
 
-// Default "All" grid shows 6 distinct project photos not already visible above on the Home page
-const HOME_DEFAULT_IDS = [7, 8, 9, 14, 15, 16];
+// Default "All" grid shows 6 distinct, approved project photos not repeated in the panels above
+const HOME_DEFAULT_IDS = [4, 9, 10, 16, 15, 17];
 
 const CATEGORIES = [
   "All",

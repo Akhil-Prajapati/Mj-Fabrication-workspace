@@ -109,8 +109,11 @@ const AboutSummary = () => {
               className="rounded-3xl overflow-hidden shadow-xl border border-[#DDE5F0] aspect-[4/3] bg-[#EAF2FD]"
             >
               <img
-                src="/images/campus-steelwork.webp"
+                src="/assets/about/mj-campus-steelwork.webp"
                 alt="Completed 4-storey campus building grills, doors, railings and canopy"
+                width={1344}
+                height={756}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             </motion.div>
@@ -120,8 +123,11 @@ const AboutSummary = () => {
               className="absolute bottom-0 right-3 sm:right-6 w-40 sm:w-64 rounded-2xl overflow-hidden shadow-2xl border-4 border-white bg-white"
             >
               <img
-                src="/images/custom-welding-craft.webp"
-                alt="Skilled craftsman finishing custom stainless steel fabrication"
+                src="/assets/services/mj-custom-steel-channels.webp"
+                alt="Precision slotted mild steel channels and brackets on fabrication bench"
+                width={1168}
+                height={880}
+                loading="lazy"
                 className="w-full h-24 sm:h-40 object-cover"
               />
               <div className="px-3.5 py-2.5 bg-white flex items-center justify-between">

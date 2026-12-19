@@ -12,8 +12,8 @@ const CanopyScrollShowcase = () => {
     <section className="py-16 lg:py-24 bg-white overflow-x-clip">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollExpand
-          imageSrc="/images/petrol-pump-shade.webp"
-          imageAlt="Wide-span petrol pump steel canopy shade built with painted structural columns and ceiling decking"
+          imageSrc="/assets/hero/mj-petrol-pump-canopy.webp"
+          imageAlt="Wide-span daylight petrol pump steel canopy shade in Royal Steel Blue and white fascia with structural columns"
           aspectClassName="min-h-[430px] sm:min-h-[440px] lg:h-[520px]"
         >
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-6">

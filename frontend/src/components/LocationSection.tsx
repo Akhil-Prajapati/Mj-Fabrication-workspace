@@ -1,5 +1,6 @@
 import { MapPin, Phone, Mail, Clock, Navigation } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import { MagneticButton } from "./motion/IndustrialMotion";
 import { ReactBitsDispatchDeck } from "./motion/ReactBitsDispatchDeck";
 
@@ -64,6 +65,7 @@ const LocationSection = () => {
                     href={COMPANY.mapsDirectionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackEvent("click_directions", { source: "location_section" })}
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1558B0] hover:bg-[#0F448B] text-white text-sm font-bold shadow-sm transition-colors"
                   >
                     <Navigation className="w-4 h-4" />
@@ -76,6 +78,7 @@ const LocationSection = () => {
             <div className="bg-white border border-[#DDE5F0] rounded-2xl p-7 shadow-sm space-y-3.5 text-sm">
               <a
                 href={`tel:+${COMPANY.phoneRaw}`}
+                onClick={() => trackEvent("click_phone", { source: "location_section" })}
                 className="flex items-center gap-3 text-[#0F172A] font-semibold hover:text-[#1558B0] tabular-nums"
               >
                 <Phone className="w-4 h-4 text-[#1558B0]" />
@@ -83,6 +86,7 @@ const LocationSection = () => {
               </a>
               <a
                 href={`mailto:${COMPANY.email}`}
+                onClick={() => trackEvent("click_email", { source: "location_section" })}
                 className="flex items-center gap-3 text-[#475569] hover:text-[#1558B0]"
               >
                 <Mail className="w-4 h-4 text-[#1558B0]" />
