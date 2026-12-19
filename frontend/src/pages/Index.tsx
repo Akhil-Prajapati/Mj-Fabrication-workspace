@@ -1,10 +1,11 @@
 import HeroCarousel from "@/components/home/HeroCarousel";
 import AboutSummary from "@/components/home/AboutSummary";
-import ServicesGrid from "@/components/home/ServicesGrid";
+import { ServiceStories } from "@/components/home/ServiceStories";
+import CanopyScrollShowcase from "@/components/home/CanopyScrollShowcase";
+import ProcessSection from "@/components/home/ProcessSection";
+import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
 import ProjectsGallery from "@/components/home/ProjectsGallery";
 import { RFQScopeBuilder } from "@/components/home/RFQScopeBuilder";
-import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
-import ProcessSection from "@/components/home/ProcessSection";
 import GlobalReach from "@/components/home/GlobalReach";
 import CustomerReviews from "@/components/home/CustomerReviews";
 import FAQSection from "@/components/home/FAQSection";
@@ -72,11 +73,12 @@ const Index = () => {
       <main>
         <HeroCarousel />
         <AboutSummary />
-        <ServicesGrid />
+        <ServiceStories />
+        <CanopyScrollShowcase />
+        <ProcessSection />
+        <MachineryInfrastructure />
         <ProjectsGallery />
         <RFQScopeBuilder />
-        <MachineryInfrastructure />
-        <ProcessSection />
         <GlobalReach />
         <CustomerReviews />
         <FAQSection />

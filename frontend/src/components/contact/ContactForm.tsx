@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
@@ -34,16 +34,38 @@ const ContactForm = () => {
   });
   const [showCustomProjectType, setShowCustomProjectType] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const lastAppliedScopeRef = useRef<string | null>(null);
 
   useEffect(() => {
     const scope = searchParams.get("scope");
-    if (scope && !formData.description) {
-      setFormData((prev) => ({
-        ...prev,
-        description: `Work needed: ${scope}\n\nApproximate size / location: `,
-      }));
+    if (!scope || scope === lastAppliedScopeRef.current) return;
+    lastAppliedScopeRef.current = scope;
+
+    const lower = scope.toLowerCase();
+    let mappedType = "";
+    if (lower.includes("petrol") || lower.includes("parking") || lower.includes("gazebo") || lower.includes("canop")) {
+      mappedType = "petrol-parking-gazebo";
+    } else if (lower.includes("amc") || lower.includes("gmc") || lower.includes("school") || lower.includes("civic")) {
+      mappedType = "amc-gmc-school";
+    } else if (lower.includes("shed") || lower.includes("shade")) {
+      mappedType = "sheds-shades";
+    } else if (lower.includes("door") || lower.includes("grill") || lower.includes("window") || lower.includes("gate")) {
+      mappedType = "doors-windows-grills";
+    } else if (lower.includes("railing") || lower.includes("stair")) {
+      mappedType = "railings-staircases";
+    } else if (lower.includes("rack") || lower.includes("storage")) {
+      mappedType = "industrial-racks";
+    } else if (lower.includes("steel supply") || lower.includes("sourcing")) {
+      mappedType = "raw-material-supply";
+    } else if (lower.includes("custom")) {
+      mappedType = "custom-manufacturing";
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    setFormData((prev) => ({
+      ...prev,
+      projectType: mappedType || prev.projectType,
+      description: `Work needed: ${scope}\n\nApproximate size / location: `,
+    }));
   }, [searchParams]);
 
   const getProjectLabel = () => {
@@ -51,7 +73,9 @@ const ContactForm = () => {
       return formData.customProjectType;
     }
     const map: Record<string, string> = {
-      "sheds-shades": "Industrial / Govt Shed or Parking Shade",
+      "sheds-shades": "Industrial / Govt Shed",
+      "petrol-parking-gazebo": "Petrol Pump, Parking Shade or Farmhouse Gazebo",
+      "amc-gmc-school": "AMC, GMC Civic or School Campus Work",
       "doors-windows-grills": "Doors, Windows, Safety Grills or Gate",
       "railings-staircases": "Railings or Steel Staircase",
       "industrial-racks": "Warehouse / Industrial Storage Racks",
@@ -69,6 +93,7 @@ const ContactForm = () => {
           shouldEncrypt: false,
           shouldDecrypt: false,
           shouldShowLoader: false,
+          skipAuthRedirect: true,
         },
         {
           method: "POST",
@@ -88,18 +113,26 @@ const ContactForm = () => {
           },
         }
       );
-      if (showSuccessToast && (!result || !result.error)) {
-        toast({
-          title: "Request Received!",
-          description: "Our team will call or message you shortly.",
-        });
+      if (showSuccessToast) {
+        if (result && !result.error && (result.id || result.data?.id || result.customerName)) {
+          toast({
+            title: "Request Received!",
+            description: "Our team will call or message you shortly.",
+          });
+        } else {
+          toast({
+            title: "Online Save Unavailable",
+            description: "Please tap Send on WhatsApp or call +91 97129 29748 directly.",
+            variant: "destructive",
+          });
+        }
       }
     } catch {
       // Optional backend logging during direct WhatsApp / Email dispatch
     }
   };
 
-  const handleWhatsApp = () => {
+  const handleWhatsApp = (skipBackend = false) => {
     if (!formData.name.trim() || !formData.phone.trim()) {
       toast({
         title: "Name & Phone Needed",
@@ -116,11 +149,11 @@ const ContactForm = () => {
       `• *Work Type:* ${getProjectLabel()}\n` +
       `• *Details:* ${formData.description || "Please share approximate rate"}\n` +
       `• *Budget:* ${formData.budgetRange || "To discuss"}`;
-    window.open(COMPANY.buildWhatsAppUrl(message), "_blank");
-    submitToBackend(false);
+    window.open(COMPANY.buildWhatsAppUrl(message), "_blank", "noopener,noreferrer");
+    if (!skipBackend) submitToBackend(false);
   };
 
-  const handleEmail = () => {
+  const handleEmail = (skipBackend = false) => {
     if (!formData.name.trim()) {
       toast({
         title: "Name Needed",
@@ -142,7 +175,7 @@ const ContactForm = () => {
       COMPANY.buildMailtoUrl(`Quote Request: ${getProjectLabel()}`, body),
       "_self"
     );
-    submitToBackend(false);
+    if (!skipBackend) submitToBackend(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -167,9 +200,9 @@ const ContactForm = () => {
     try {
       await submitToBackend(true);
       if (formData.contactMethod === "whatsapp") {
-        handleWhatsApp();
+        handleWhatsApp(true);
       } else if (formData.contactMethod === "email") {
-        handleEmail();
+        handleEmail(true);
       }
       setFormData({
         name: "",
@@ -269,12 +302,18 @@ const ContactForm = () => {
             value={formData.projectType}
             onValueChange={(v) => update("projectType", v)}
           >
-            <SelectTrigger className="rounded-xl h-11">
+            <SelectTrigger id="projectType" aria-required="true" className="rounded-xl h-11">
               <SelectValue placeholder="Choose work type" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="sheds-shades">
-                Industrial / Government Shed or Shade
+                Industrial / Government Shed
+              </SelectItem>
+              <SelectItem value="petrol-parking-gazebo">
+                Petrol Pump, Parking Shade or Farmhouse Gazebo
+              </SelectItem>
+              <SelectItem value="amc-gmc-school">
+                AMC, GMC Civic or School Campus Work
               </SelectItem>
               <SelectItem value="doors-windows-grills">
                 Doors, Windows, Safety Grills or Main Gate
@@ -296,15 +335,20 @@ const ContactForm = () => {
           </Select>
 
           {showCustomProjectType && (
-            <Input
-              id="customProjectType"
-              type="text"
-              required
-              value={formData.customProjectType}
-              onChange={(e) => update("customProjectType", e.target.value)}
-              placeholder="Briefly describe your work"
-              className="mt-2.5 rounded-xl h-11"
-            />
+            <div className="space-y-1.5 mt-2.5">
+              <Label htmlFor="customProjectType" className="text-xs font-semibold text-[#0F172A]">
+                Describe Custom Work *
+              </Label>
+              <Input
+                id="customProjectType"
+                type="text"
+                required
+                value={formData.customProjectType}
+                onChange={(e) => update("customProjectType", e.target.value)}
+                placeholder="Briefly describe your work"
+                className="rounded-xl h-11"
+              />
+            </div>
           )}
         </div>
 
@@ -331,7 +375,7 @@ const ContactForm = () => {
               value={formData.budgetRange}
               onValueChange={(v) => update("budgetRange", v)}
             >
-              <SelectTrigger className="rounded-xl h-11">
+              <SelectTrigger id="budgetRange" className="rounded-xl h-11">
                 <SelectValue placeholder="Choose budget" />
               </SelectTrigger>
               <SelectContent>
@@ -352,7 +396,7 @@ const ContactForm = () => {
               value={formData.contactMethod}
               onValueChange={(v) => update("contactMethod", v)}
             >
-              <SelectTrigger className="rounded-xl h-11">
+              <SelectTrigger id="contactMethod" className="rounded-xl h-11">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -369,7 +413,7 @@ const ContactForm = () => {
             <MagneticButton className="w-full">
               <button
                 type="button"
-                onClick={handleWhatsApp}
+                onClick={() => handleWhatsApp(false)}
                 className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#15803D] hover:bg-[#116932] text-white font-bold text-sm shadow-sm transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
@@ -381,7 +425,7 @@ const ContactForm = () => {
               type="button"
               whileTap={{ scale: 0.96 }}
               transition={TACTILE_SPRING}
-              onClick={handleEmail}
+              onClick={() => handleEmail(false)}
               className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#1558B0] hover:bg-[#0F448B] text-white font-bold text-sm shadow-sm transition-colors"
             >
               <Mail className="w-4 h-4" />

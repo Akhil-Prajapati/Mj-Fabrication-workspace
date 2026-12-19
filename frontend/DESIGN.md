@@ -1,41 +1,54 @@
-# MJ Fabrication — Design System (`DESIGN.md`)
+# MJ Fabrication — Master Design System (`DESIGN.md`)
 
-> Aesthetic Direction: **Vibrant Daylight Architectural Steel (White · Royal Blue · Slate Black · Safety Orange)**
-> Clarity-first for normal non-IT buyers (builders, government officers, factory owners, homeowners) while retaining precision for industrial OEMs.
-> Grounded in **Law of Proximity** (`https://lawsofux.com/law-of-proximity/`).
+> **Identity:** Vibrant Daylight Architectural Steel + Immersive Industrial 3D Storytelling  
+> **Approved Palette:** White · Royal Steel Blue · Deep Slate Charcoal · Restrained Safety Orange  
+> **Single Source of Truth:** All sections, components, motion primitives, and 3D scenes follow this specification.
 
-## 1. Color Palette
-- **Pure White (Primary Canvas):** `#FFFFFF`
-- **Ice Cloud (Alternating Canvas):** `#F4F7FC`
-- **Sky Tint (Subtle Accent Surface):** `#EAF2FD`
-- **Cool Mist (Hairline Borders):** `#DDE5F0`
-- **Royal Steel Blue (Primary Brand):** `#1558B0` (hover `#0F448B`, bright highlight `#2B7AE4`)
-- **Deep Slate Black (Contrast Anchor / Footer / Headings):** `#0F172A`
-- **Safety Amber Orange (Restrained Focal Accent):** `#EA6A1A` (hover `#CF5810`, soft tint `#FFF3EB`)
-- **WhatsApp Emerald:** `#15803D` (hover `#116932`)
-- **Body Text:** `#0F172A` (headings), `#475569` (body/muted on light), `#CBD5E1` (muted on dark)
+## 1. Color Tokens
+| Role | Token | Hex | Usage |
+|---|---|---|---|
+| Primary Canvas | Pure White | `#FFFFFF` | Clean content bands, cards, header |
+| Soft Canvas | Ice Cloud | `#F4F7FC` | Alternating sections, drafting blueprint bands |
+| Subtle Tint | Sky Tint | `#EAF2FD` | Active nav pills, icon badges, gentle callouts |
+| Border | Cool Mist | `#DDE5F0` | Hairline dividers, card borders |
+| Primary Brand | Royal Steel Blue | `#1558B0` | Primary CTAs, active tabs, truss/rack accents |
+| Brand Hover | Deep Steel Blue | `#0F448B` | Button hover states |
+| Contrast Anchor | Deep Slate Charcoal | `#0F172A` | Hero scrim, local vendor story band, footer, headings |
+| Dark Surface | Slate Elevated | `#172033` | Elevated cards inside dark storytelling bands |
+| Focal Accent (Decorative) | Safety Orange | `#EA6A1A` | Welding spark glow, decorative dots, accent lines, 3D worker vest |
+| Focal Accent (Accessible Text/CTA) | Deep Safety Orange | `#C2410C` | Orange CTA buttons & pill text (`5.18:1` white-on-orange, `4.75:1` on `#FFF3EB`) |
+| Soft Accent | Amber Tint | `#FFF3EB` | Subtle highlight badge backgrounds |
+| Action Green | WhatsApp Emerald | `#15803D` | WhatsApp quick-quote CTAs |
+| Body Text | Slate Ink / Muted | `#0F172A` / `#475569` | High-contrast AA+ readability |
 
 ## 2. Typography
-- **Display & Headings:** `Plus Jakarta Sans` (600, 700, 800) — friendly, confident, sentence-case readability.
-- **Body & UI:** `Inter` (400, 500, 600) — clean scanning for non-IT visitors.
-- **Numerals:** `font-variant-numeric: tabular-nums` on counters and measurements.
+- **Display & Headings:** `Plus Jakarta Sans` (600, 700, 800) — tight tracking (`-0.02em`), line-height `1.06–1.18`.
+- **Body & UI:** `Inter` (400, 500, 600) — crisp reading measure (`max-w-2xl` / `max-w-3xl`), `tabular-nums` for metrics and measurements.
+- Sentence case everywhere for immediate clarity to non-IT buyers.
 
-## 3. Law of Proximity & Whitespace
-- Major sections separated by `py-20 lg:py-28` (`80px–112px`).
-- Section header blocks separated from content grids by `mb-14 lg:mb-16` (`56px–64px`).
-- Sibling cards spaced `gap-8` (`32px`); generous card padding `p-7`.
-- Related elements grouped tightly inside cards (title + short summary `space-y-2`), separated from secondary action (`mt-6 pt-5 border-t`).
-- Maximum 1–2 lines per card description on Home so goals are understood in 2 seconds.
+## 3. Spacing & Law of Proximity
+- **Section vertical rhythm:** `py-20 lg:py-28` (`80px–112px`).
+- **Header-to-content gap:** `mb-14 lg:mb-16` (`56px–64px`).
+- **Sibling grid gap:** `gap-8` (`32px`); card padding `p-7 lg:p-8`.
+- **Intra-group vs inter-group:** Title + 1–2 line summary grouped tightly (`space-y-2.5`); action row separated (`mt-6 pt-5 border-t`).
+- **Container:** `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8`.
 
-## 4. Core Business Order (What Visitors See First)
-1. **Sheds & Shades** (Industrial & Government sheds, parking/terrace shades, canopies)
-2. **Doors, Windows & Grills** (Builder & campus full-site steel doors, window frames, safety grills, main gates)
-3. **Railings & Staircases** (Balcony railings, heavy industrial handrails, steel staircases)
-4. **Industrial Racks** (Heavy-duty warehouse pallet racks, storage shelving, pipe racks)
-5. **Custom Production & Local Vendor Support** (in-house welding & fitting backed by trusted local Ahmedabad GIDC partners for steel sourcing, powder coating, galvanizing, bending, and CNC cutting)
+## 4. Radii & Elevation
+- Cards / Showcase panels: `rounded-2xl` / `rounded-3xl`, crisp `1px` border `#DDE5F0`, subtle resting shadow `shadow-sm`, gentle lift on hover.
+- Action buttons / Tabs / Pills: `rounded-full`.
+- Small icon containers: `rounded-xl`.
 
-## 5. Interactive 3D Scale Viewer (Human Mannequin Scale)
-Inspired by CC0 architectural mannequins (`https://mint.gg/free-3d-mannequin-models`), our interactive 3D viewer renders a 1.75 m articulated 3D scale mannequin standing beside each structure (Industrial Shed, Heavy Railing, Door & Window Grill, Warehouse Rack) so non-technical clients immediately understand real-world size, clearance, and build quality.
+## 5. Section Composition Variety Rules
+- Never stack more than two identical rectangular card grids back-to-back.
+- Connect major atmospheric shifts with subtle **architectural angled SVG dividers** or **drafting-grid blueprint transitions**.
+- Mix full-bleed cinema hero, self-drawing SVG blueprint, overlapping parallax collage, interactive finish/rack configurators, 3D worker studio, and sticky Blueprint-to-Built-Steel workflow.
 
-## 6. All 13 Animation Rules (Subtle, Natural, Interruptible)
-1. Button press · 2. Sliding tab indicator · 3. Number counter · 4. Expanding cards · 5. Magnetic buttons · 6. Mouse spotlight · 7. Icon morphing · 8. Expanding action buttons · 9. Slide direction · 10. Animated sorting · 11. Drag-and-drop project list · 12. Interruptible springs · 13. Animated undo.
+## 6. Motion & 3D Rules
+- Global `<MotionConfig reducedMotion="user">`.
+- Interruptible spring curves (`SMOOTH_SPRING`, `TACTILE_SPRING`); GPU-friendly properties only (`transform`, `opacity`, `clip-path`, `pathLength`).
+- **3D Scene Studio:** Zero-dependency 60fps HTML5 3D Canvas featuring articulated safety-gear worker mannequin (white hard-hat, safety-orange reflective vest, welding torch option), 4 camera presets (`Iso 3/4`, `Front`, `Side`, `Top`), drag-to-orbit, and `Solid Steel ↔ Blueprint` mode.
+- **No scroll hijacking:** Sticky storytelling tracks natural page scroll smoothly and collapses cleanly to a vertical connected steel rail on mobile/tablet.
+
+## 7. Truth & Accuracy Rules
+- **Verified core work:** Industrial & govt sheds/shades, full-building window grills/doors/main gates, heavy railings & staircases, industrial storage racks, custom welded work, local Ahmedabad/Gujarat steel sourcing & GIDC partner support.
+- **Never claim:** Jindal Steel authorization, 12kW laser / 250T press brake / 20T gantry crane ownership, ISO/CMM/UT certifications, or invented projects.

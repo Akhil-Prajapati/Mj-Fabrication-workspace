@@ -14,43 +14,49 @@ import { COMPANY, PORTFOLIO_PROJECTS } from "@/data/companyData";
 import {
   AnimatedCounter,
   MagneticButton,
-  RevealHeading,
   SlidingTabs,
   SMOOTH_SPRING,
   TACTILE_SPRING,
   UndoToast,
 } from "@/components/motion/IndustrialMotion";
+import { SteelCADViewer } from "@/components/motion/SteelCADViewer";
+import { ChromaGrid, GlareHover, SplitText } from "@/components/reactbits";
 
 const CATEGORIES = [
   "All",
+  "Petrol Pump & Gazebo",
+  "AMC, GMC & School",
   "Sheds & Shades",
-  "Doors, Windows & Grills",
-  "Railings & Staircases",
-  "Industrial Racks",
+  "Doors, Windows & Gates",
+  "Railings & Racks",
   "Custom Work",
 ];
 
 type SortKey = "featured" | "alpha";
+type ViewMode = "grid" | "chroma";
 
 const Gallery = () => {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortKey, setSortKey] = useState<SortKey>("featured");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [savedIds, setSavedIds] = useState<number[]>([]);
   const [undoInfo, setUndoInfo] = useState<{
+    id: number;
     message: string;
-    previous: number[];
+    removedId: number;
   } | null>(null);
 
   const toggleSave = (id: number, title: string) => {
     if (savedIds.includes(id)) {
-      const previous = [...savedIds];
+      const shortTitle = title.length > 28 ? `${title.slice(0, 28)}…` : title;
       setSavedIds((prev) => prev.filter((item) => item !== id));
       setUndoInfo({
-        message: `Removed "${title.slice(0, 30)}" from saved list`,
-        previous,
+        id: Date.now(),
+        message: `Removed "${shortTitle}"`,
+        removedId: id,
       });
     } else {
-      setSavedIds((prev) => [...prev, id]);
+      setSavedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     }
   };
 
@@ -75,8 +81,8 @@ const Gallery = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Our Work | Sheds, Shades, Grills, Railings & Racks | MJ Fabrication Ahmedabad & Gujarat"
-        description="Browse completed industrial sheds, campus window grills & doors, steel staircases, railings, warehouse racks, and custom steelwork across Ahmedabad, Gandhinagar & Gujarat."
+        title="Our Work | Petrol Pump Shades, Gazebos, AMC/GMC, School & Sheds | MJ Fabrication"
+        description="Browse 27 distinct fabrication project photos — petrol pump canopies, parking shades, farmhouse gazebos, AMC/GMC & school steelwork, industrial sheds, doors, grills, railings, and storage racks across Ahmedabad & Gujarat."
         canonicalUrl="https://mjfabrication.in/gallery"
       />
       <Header />
@@ -85,8 +91,8 @@ const Gallery = () => {
         {/* Hero */}
         <section className="relative bg-[#0F172A] text-white overflow-hidden">
           <img
-            src="/images/architectural-gate.webp"
-            alt="Campus entrance gate and steelwork by MJ Fabrication"
+            src="/images/steel-door-frame.webp"
+            alt="Custom steel double door frame and security grill entryway by MJ Fabrication"
             className="absolute inset-0 w-full h-full object-cover opacity-35"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/40" />
@@ -97,7 +103,7 @@ const Gallery = () => {
                 1,500+ Completed Projects Since 2003
               </span>
               <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                <RevealHeading>Our Completed Work</RevealHeading>
+                <SplitText text="Our Completed Work" mode="mount" delay={0.05} />
               </h1>
               <p className="text-base sm:text-lg text-[#E2E8F0] leading-relaxed">
                 Tap the bookmark icon on any photo you like, then send your saved ideas to us on WhatsApp for a quick estimate.
@@ -106,49 +112,81 @@ const Gallery = () => {
           </div>
         </section>
 
-        {/* Filter + Sort Bar */}
-        <section className="py-5 bg-[#F4F7FC] border-b border-[#DDE5F0] sticky top-[74px] z-30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-            <div className="overflow-x-auto pb-0.5">
-              <SlidingTabs
-                items={CATEGORIES.map((c) => ({
-                  id: c,
-                  label: c,
-                  count:
-                    c === "All"
-                      ? PORTFOLIO_PROJECTS.length
-                      : PORTFOLIO_PROJECTS.filter((p) => p.category === c).length,
-                }))}
-                activeId={selectedCategory}
-                onChange={setSelectedCategory}
-                layoutId="gallery-filter-pills"
-                variant="light"
-              />
+        {/* Animated 3D Models & Mimic Worker Showcase inside Our Work */}
+        <section className="py-16 lg:py-20 bg-[#F4F7FC] border-b border-[#DDE5F0]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-10 space-y-2.5">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFF3EB] text-[#C2410C] text-xs font-bold">
+                Live 3D Demos · 8 Structures
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A]">
+                Explore Our Work in Animated 3D
+              </h2>
+              <p className="text-sm sm:text-base text-[#475569]">
+                Watch our safety-geared worker weld, measure, walk railings, climb stairs, inspect racks, and test our sliding gate.
+              </p>
             </div>
+            <SteelCADViewer layoutId="gallery-3d-tabs" />
+          </div>
+        </section>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <ArrowUpDown className="w-4 h-4 text-[#64748B]" />
-              {(
-                [
-                  { id: "featured", label: "Recommended" },
-                  { id: "alpha", label: "A–Z" },
-                ] as const
-              ).map((opt) => (
-                <motion.button
-                  key={opt.id}
-                  type="button"
-                  whileTap={{ scale: 0.94 }}
-                  transition={TACTILE_SPRING}
-                  onClick={() => setSortKey(opt.id)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors ${
-                    sortKey === opt.id
-                      ? "bg-[#0F172A] border-[#0F172A] text-white"
-                      : "bg-white border-[#DDE5F0] text-[#475569] hover:border-[#1558B0]"
-                  }`}
-                >
-                  {opt.label}
-                </motion.button>
-              ))}
+        {/* Filter + Sort Bar — clean wrapping pills with zero horizontal scrollbar */}
+        <section className="py-4 bg-white/95 backdrop-blur-md border-b border-[#DDE5F0] lg:sticky lg:top-[78px] z-30">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-3">
+            <SlidingTabs
+              items={CATEGORIES.map((c) => ({
+                id: c,
+                label: c,
+                count:
+                  c === "All"
+                    ? PORTFOLIO_PROJECTS.length
+                    : PORTFOLIO_PROJECTS.filter((p) => p.category === c).length,
+              }))}
+              activeId={selectedCategory}
+              onChange={setSelectedCategory}
+              layoutId="gallery-filter-pills"
+              variant="light"
+              ariaLabel="Filter gallery by work type"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5">
+                <ArrowUpDown className="w-4 h-4 text-[#475569] shrink-0" />
+                {(
+                  [
+                    { id: "featured", label: "Recommended" },
+                    { id: "alpha", label: "A–Z" },
+                  ] as const
+                ).map((opt) => (
+                  <motion.button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={sortKey === opt.id}
+                    whileTap={{ scale: 0.94 }}
+                    transition={TACTILE_SPRING}
+                    onClick={() => setSortKey(opt.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0] ${
+                      sortKey === opt.id
+                        ? "bg-[#1558B0] border-[#1558B0] text-white"
+                        : "bg-[#EAF2FD] border-[#CFE0F7] text-[#334155] hover:border-[#1558B0]"
+                    }`}
+                  >
+                    {opt.label}
+                  </motion.button>
+                ))}
+              </div>
+
+              <SlidingTabs
+                items={[
+                  { id: "grid", label: "Grid" },
+                  { id: "chroma", label: "Spotlight" },
+                ]}
+                activeId={viewMode}
+                onChange={(id) => setViewMode(id as ViewMode)}
+                layoutId="gallery-view-mode"
+                variant="light"
+                ariaLabel="Switch gallery view mode"
+              />
             </div>
           </div>
         </section>
@@ -182,9 +220,31 @@ const Gallery = () => {
           )}
         </AnimatePresence>
 
-        {/* Spacious Project Grid */}
+        {/* Spacious Project Grid or React Bits ChromaGrid Spotlight Wall */}
         <section className="py-16 lg:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            {viewMode === "chroma" ? (
+              <div className="space-y-4">
+                <p className="text-xs text-[#475569] hidden [@media(hover:hover)_and_(pointer:fine)]:block">
+                  Move your cursor over the wall to reveal full daylight color inside the spotlight — tap any bookmark to save ideas.
+                </p>
+                <ChromaGrid
+                  savedIds={savedIds}
+                  onToggleSave={toggleSave}
+                  items={filtered.map((p) => ({
+                    id: p.id,
+                    title: p.title,
+                    description: p.description,
+                    subtitle: p.materialNote,
+                    category: p.category,
+                    clientType: p.clientType,
+                    location: p.location,
+                    image: p.image,
+                    alt: `${p.title} in ${p.location}`,
+                  }))}
+                />
+              </div>
+            ) : (
             <motion.div
               layout
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
@@ -195,32 +255,33 @@ const Gallery = () => {
                   return (
                     <motion.article
                       key={project.id}
-                      layout
+                      layout="position"
                       initial={{ opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                       transition={SMOOTH_SPRING}
                       className="group bg-[#F4F7FC] border border-[#DDE5F0] rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow flex flex-col"
                     >
-                      <div className="relative h-56 overflow-hidden">
+                      <GlareHover className="h-56">
                         <img
                           src={project.image}
                           alt={`${project.title} in ${project.location}`}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                           loading="lazy"
                         />
-                        <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/95 text-[#1558B0] text-xs font-bold shadow-sm">
+                        <span className="absolute top-4 left-4 z-10 max-w-[calc(100%-76px)] truncate px-3 py-1 rounded-full bg-white/95 text-[#1558B0] text-xs font-bold shadow-sm">
                           {project.category}
                         </span>
                         <motion.button
                           type="button"
+                          aria-pressed={isSaved}
                           whileTap={{ scale: 0.88 }}
                           transition={TACTILE_SPRING}
                           onClick={() => toggleSave(project.id, project.title)}
                           aria-label={isSaved ? "Remove saved idea" : "Save idea"}
-                          className={`absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center shadow-sm transition-colors ${
+                          className={`absolute top-3.5 right-3.5 z-10 w-10 h-10 rounded-full flex items-center justify-center shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0] ${
                             isSaved
-                              ? "bg-[#EA6A1A] text-white"
+                              ? "bg-[#C2410C] text-white"
                               : "bg-white/95 text-[#0F172A] hover:bg-[#1558B0] hover:text-white"
                           }`}
                         >
@@ -230,7 +291,7 @@ const Gallery = () => {
                             <Bookmark className="w-4 h-4" />
                           )}
                         </motion.button>
-                      </div>
+                      </GlareHover>
 
                       <div className="p-7 flex-1 flex flex-col justify-between bg-white">
                         <div className="space-y-2.5">
@@ -245,9 +306,9 @@ const Gallery = () => {
                           </div>
                         </div>
 
-                        <div className="mt-6 pt-4 border-t border-[#EDF2F7] flex items-center justify-between text-xs font-medium text-[#64748B]">
+                        <div className="mt-6 pt-4 border-t border-[#EDF2F7] flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#64748B]">
                           <span className="inline-flex items-center gap-1.5 text-[#0F172A]">
-                            <MapPin className="w-3.5 h-3.5 text-[#EA6A1A]" />
+                            <MapPin className="w-3.5 h-3.5 text-[#EA6A1A] shrink-0" />
                             {project.location}
                           </span>
                           <span>{project.clientType}</span>
@@ -258,35 +319,36 @@ const Gallery = () => {
                 })}
               </AnimatePresence>
             </motion.div>
+            )}
           </div>
         </section>
 
         {/* Simple Numbers Band */}
         <section className="py-16 bg-[#F4F7FC] border-t border-[#DDE5F0]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
-            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-7">
-              <div className="font-display text-4xl font-extrabold text-[#1558B0]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 text-center">
+            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-5 sm:p-7">
+              <div className="font-display text-2xl sm:text-4xl font-extrabold text-[#1558B0]">
                 <AnimatedCounter value={1500} suffix="+" />
               </div>
-              <div className="text-sm text-[#475569] mt-1">Projects Completed</div>
+              <div className="text-xs sm:text-sm text-[#475569] mt-1">Projects Completed</div>
             </div>
-            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-7">
-              <div className="font-display text-4xl font-extrabold text-[#1558B0]">
+            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-5 sm:p-7">
+              <div className="font-display text-2xl sm:text-4xl font-extrabold text-[#1558B0]">
                 <AnimatedCounter value={20} suffix="+" />
               </div>
-              <div className="text-sm text-[#475569] mt-1">Years Experience</div>
+              <div className="text-xs sm:text-sm text-[#475569] mt-1">Years Experience</div>
             </div>
-            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-7">
-              <div className="font-display text-4xl font-extrabold text-[#EA6A1A]">
+            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-5 sm:p-7">
+              <div className="font-display text-2xl sm:text-4xl font-extrabold text-[#C2410C]">
                 Naroda
               </div>
-              <div className="text-sm text-[#475569] mt-1">Ahmedabad Workshop</div>
+              <div className="text-xs sm:text-sm text-[#475569] mt-1">Ahmedabad Workshop</div>
             </div>
-            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-7">
-              <div className="font-display text-4xl font-extrabold text-[#1558B0]">
+            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-5 sm:p-7">
+              <div className="font-display text-2xl sm:text-4xl font-extrabold text-[#1558B0]">
                 <AnimatedCounter value={100} suffix="%" />
               </div>
-              <div className="text-sm text-[#475569] mt-1">Right-Gauge Steel</div>
+              <div className="text-xs sm:text-sm text-[#475569] mt-1">Right-Gauge Steel</div>
             </div>
           </div>
         </section>
@@ -319,9 +381,16 @@ const Gallery = () => {
 
       <UndoToast
         visible={!!undoInfo}
+        toastId={undoInfo?.id ?? 0}
         message={undoInfo?.message || ""}
         onUndo={() => {
-          if (undoInfo) setSavedIds(undoInfo.previous);
+          if (undoInfo) {
+            setSavedIds((prev) =>
+              prev.includes(undoInfo.removedId)
+                ? prev
+                : [...prev, undoInfo.removedId]
+            );
+          }
           setUndoInfo(null);
         }}
         onDismiss={() => setUndoInfo(null)}

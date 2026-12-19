@@ -1,6 +1,7 @@
 import { MapPin, Phone, Mail, Clock, Navigation } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { MagneticButton } from "./motion/IndustrialMotion";
+import { ReactBitsDispatchDeck } from "./motion/ReactBitsDispatchDeck";
 
 const LocationSection = () => {
   return (
@@ -16,6 +17,10 @@ const LocationSection = () => {
           <p className="text-base text-[#475569] leading-relaxed">
             Easy access from Naroda, Odhav, Vatva, Gandhinagar, and GIFT City. Walk in anytime during working hours.
           </p>
+        </div>
+
+        <div className="mb-12">
+          <ReactBitsDispatchDeck />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">

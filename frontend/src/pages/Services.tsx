@@ -11,9 +11,9 @@ import { COMPANY, CORE_SERVICES } from "@/data/companyData";
 import {
   EASE_OUT,
   MagneticButton,
-  RevealHeading,
   SlidingTabs,
 } from "@/components/motion/IndustrialMotion";
+import { GlareHover, SplitText } from "@/components/reactbits";
 
 const Services = () => {
   const [filter, setFilter] = useState("all");
@@ -26,8 +26,8 @@ const Services = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Services | Sheds, Shades, Doors, Grills, Railings, Racks & Local Support | MJ Fabrication Ahmedabad"
-        description="Industrial & government sheds, parking shades, full building window grills & doors, heavy railings, staircases, warehouse racks, and custom fabrication backed by trusted local Ahmedabad & Gujarat vendor partners."
+        title="Services | Petrol Pump & Parking Shades, Farm Gazebos, AMC/GMC & School Work | MJ Fabrication"
+        description="Industrial & government sheds, petrol pump canopy shades, parking shades, farmhouse gazebos, AMC/GMC municipal & school steelwork, doors, window grills, railings, staircases & storage racks in Ahmedabad & Gujarat."
         canonicalUrl="https://mjfabrication.in/services"
       />
       <Header />
@@ -36,8 +36,8 @@ const Services = () => {
         {/* Hero */}
         <section className="relative bg-[#0F172A] text-white overflow-hidden">
           <img
-            src="/images/blue-steel-shed.webp"
-            alt="Structural steel shed and shade frame fabrication"
+            src="/images/entrance-canopies.webp"
+            alt="Custom steel door, window and terrace canopies by MJ Fabrication"
             className="absolute inset-0 w-full h-full object-cover opacity-40"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/70 to-[#0F172A]/40" />
@@ -48,7 +48,7 @@ const Services = () => {
                 Complete Steelwork Under One Roof
               </span>
               <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                <RevealHeading>Our Fabrication Services</RevealHeading>
+                <SplitText text="Our Fabrication Services" mode="mount" delay={0.05} />
               </h1>
               <p className="text-base sm:text-lg text-[#E2E8F0] leading-relaxed">
                 From everyday sheds, parking shades, grills, doors, railings, and warehouse racks to custom welded work — fabricated in Nava Naroda with full local Ahmedabad vendor support for coating, bending, and laser-cut designs.
@@ -57,9 +57,9 @@ const Services = () => {
           </div>
         </section>
 
-        {/* Filter Bar */}
-        <section className="py-5 bg-[#F4F7FC] border-b border-[#DDE5F0] sticky top-[74px] z-30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
+        {/* Filter Bar — wraps cleanly with zero horizontal scrollbar */}
+        <section className="py-4 bg-white/95 backdrop-blur-md border-b border-[#DDE5F0] lg:sticky lg:top-[78px] z-30">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <SlidingTabs
               items={[
                 { id: "all", label: "All Services" },
@@ -69,6 +69,7 @@ const Services = () => {
               onChange={setFilter}
               layoutId="services-page-tabs"
               variant="light"
+              ariaLabel="Filter services"
             />
           </div>
         </section>
@@ -90,8 +91,8 @@ const Services = () => {
                   transition={{ duration: 0.45, ease: EASE_OUT }}
                   className="bg-[#F4F7FC] border border-[#DDE5F0] rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
                 >
-                  <div
-                    className={`lg:col-span-5 relative min-h-[260px] sm:min-h-[320px] ${
+                  <GlareHover
+                    className={`lg:col-span-5 h-64 sm:h-80 lg:h-full lg:min-h-[320px] ${
                       reverse ? "lg:order-2" : ""
                     }`}
                   >
@@ -101,10 +102,10 @@ const Services = () => {
                       className="w-full h-full object-cover"
                       loading="lazy"
                     />
-                    <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/95 text-[#1558B0] text-xs font-bold shadow-sm">
+                    <span className="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-white/95 text-[#1558B0] text-xs font-bold shadow-sm">
                       {service.badge}
                     </span>
-                  </div>
+                  </GlareHover>
 
                   <div
                     className={`lg:col-span-7 p-8 sm:p-10 flex flex-col justify-between gap-6 ${
@@ -116,7 +117,7 @@ const Services = () => {
                         <div className="w-11 h-11 rounded-xl bg-[#1558B0] text-white flex items-center justify-center shrink-0">
                           <Icon className="w-5 h-5" />
                         </div>
-                        <span className="text-xs font-bold text-[#EA6A1A] bg-[#FFF3EB] px-3 py-1 rounded-full">
+                        <span className="text-xs font-bold text-[#C2410C] bg-[#FFF3EB] px-3 py-1 rounded-full">
                           Typical time: {service.typicalTime}
                         </span>
                       </div>
@@ -159,7 +160,7 @@ const Services = () => {
                           </div>
                         </div>
                         <div className="bg-white border border-[#DDE5F0] rounded-2xl p-4 space-y-1">
-                          <div className="text-[11px] font-bold text-[#EA6A1A] uppercase tracking-wider">
+                          <div className="text-[11px] font-bold text-[#C2410C] uppercase tracking-wider">
                             Best Suited For
                           </div>
                           <div className="text-xs text-[#334155] leading-relaxed">
@@ -187,7 +188,7 @@ const Services = () => {
         </section>
 
         <RFQScopeBuilder />
-        <MachineryInfrastructure />
+        <MachineryInfrastructure topColor="#FFFFFF" bottomColor="#1558B0" />
 
         {/* Friendly Bottom CTA */}
         <section className="py-20 bg-[#1558B0] text-white text-center">

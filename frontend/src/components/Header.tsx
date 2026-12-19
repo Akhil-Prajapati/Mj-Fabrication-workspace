@@ -35,6 +35,15 @@ const Header = () => {
     setIsMenuOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isMenuOpen]);
+
   const isActive = (path: string) => location.pathname === path;
 
   return (
@@ -45,40 +54,36 @@ const Header = () => {
           : "bg-white border-b border-[#E5ECF5]"
       }`}
     >
-      {/* Main Clean White Navbar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-[74px] gap-6">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 group shrink-0">
-            <motion.div
-              whileTap={{ scale: 0.94 }}
+        <div className="flex justify-between items-center h-[74px] gap-4">
+          {/* Original MJ Logo — transparent background, taller & crisp */}
+          <Link to="/" className="flex items-center gap-3.5 shrink-0 whitespace-nowrap">
+            <motion.img
+              whileTap={{ scale: 0.95 }}
               transition={TACTILE_SPRING}
-              className="w-11 h-11 rounded-xl bg-[#1558B0] flex items-center justify-center shadow-sm relative overflow-hidden"
-            >
-              <span className="font-display font-extrabold text-white text-lg tracking-tight">
-                MJ
-              </span>
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#EA6A1A]" />
-            </motion.div>
-            <div className="leading-tight">
-              <div className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-tight">
+              src="/images/mj-logo-clean.webp"
+              alt="MJ Fabrication Logo"
+              className="h-7 sm:h-8 w-auto shrink-0 object-contain"
+            />
+            <div className="leading-tight border-l border-[#DDE5F0] pl-3.5">
+              <div className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A] tracking-tight whitespace-nowrap">
                 MJ Fabrication
               </div>
-              <div className="text-[11px] font-medium text-[#64748B] hidden sm:block">
+              <div className="text-[11px] font-medium text-[#475569] hidden xl:block whitespace-nowrap">
                 Ahmedabad · Est. {COMPANY.established}
               </div>
             </div>
           </Link>
 
-          {/* Desktop Navigation with Sliding Indicator (Rule 02) */}
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
+          {/* Desktop Navigation — switches cleanly at lg (1024px) to prevent 768px overflow */}
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
               const active = isActive(item.path);
               return (
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`relative px-4 py-2 rounded-full text-sm font-semibold transition-colors ${
+                  className={`relative px-3 xl:px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
                     active
                       ? "text-[#1558B0]"
                       : "text-[#475569] hover:text-[#0F172A]"
@@ -97,8 +102,8 @@ const Header = () => {
             })}
           </nav>
 
-          {/* Clear Actions (Rule 08 Expanding Buttons + Primary Quote CTA) */}
-          <div className="hidden md:flex items-center gap-2.5">
+          {/* Desktop Actions — expansion only at xl+ so 1024px never overflows */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
             <ExpandingActionButton
               href={`tel:+${COMPANY.phoneRaw}`}
               icon={<Phone className="w-4 h-4" />}
@@ -119,14 +124,14 @@ const Header = () => {
             <motion.div whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
               <Link
                 to="/contact"
-                className="inline-flex items-center h-10 px-5 rounded-full bg-[#EA6A1A] hover:bg-[#CF5810] text-white text-sm font-bold shadow-sm transition-colors"
+                className="inline-flex items-center h-10 px-5 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold whitespace-nowrap shadow-sm transition-colors"
               >
                 Get Free Quote
               </Link>
             </motion.div>
           </div>
 
-          {/* Mobile Menu Trigger (Rule 07 Morphing Icon) */}
+          {/* Mobile / Tablet Menu Trigger */}
           <motion.button
             type="button"
             whileTap={{ scale: 0.92 }}
@@ -134,7 +139,8 @@ const Header = () => {
             onClick={() => setIsMenuOpen((v) => !v)}
             aria-label={isMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={isMenuOpen}
-            className="md:hidden w-10 h-10 rounded-xl flex items-center justify-center text-[#0F172A] bg-[#F4F7FC] border border-[#DDE5F0]"
+            aria-controls="mobile-nav-drawer"
+            className="lg:hidden w-11 h-11 rounded-xl flex items-center justify-center text-[#0F172A] bg-[#F4F7FC] border border-[#DDE5F0]"
           >
             <MorphMenuIcon open={isMenuOpen} />
           </motion.button>
@@ -143,15 +149,16 @@ const Header = () => {
 
       <ScrollProgressRule />
 
-      {/* Mobile Drawer */}
+      {/* Mobile / Tablet Drawer */}
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
+            id="mobile-nav-drawer"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="md:hidden overflow-hidden bg-white border-b border-[#DDE5F0]"
+            className="lg:hidden overflow-hidden bg-white border-b border-[#DDE5F0]"
           >
             <div className="px-4 py-5 space-y-4">
               <div className="space-y-1">
@@ -180,14 +187,14 @@ const Header = () => {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#15803D] text-white font-semibold text-sm"
+                  className="flex items-center justify-center gap-2 py-3 rounded-full bg-[#15803D] text-white font-semibold text-sm"
                 >
                   <MessageCircle className="w-4 h-4" />
                   WhatsApp · {COMPANY.phoneDisplay}
                 </a>
                 <a
                   href={`tel:+${COMPANY.phoneRaw}`}
-                  className="flex items-center justify-center gap-2 py-3 rounded-xl bg-[#1558B0] text-white font-semibold text-sm"
+                  className="flex items-center justify-center gap-2 py-3 rounded-full bg-[#1558B0] text-white font-semibold text-sm"
                 >
                   <Phone className="w-4 h-4" />
                   Call Now

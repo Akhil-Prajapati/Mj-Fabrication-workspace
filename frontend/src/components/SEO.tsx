@@ -12,7 +12,7 @@ interface SEOProps {
 }
 
 const SEO = ({
-  title = "MJ Fabrication | Industrial Metal Fabrication & CNC Laser Cutting in Ahmedabad, Gandhinagar & Gujarat",
+  title = "MJ Fabrication | Industrial Sheds, Shades, Railings, Doors, Windows, Grills & Racks in Ahmedabad, Gandhinagar & Gujarat",
   description = "MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad) builds industrial & government sheds, parking shades, doors, window grills, heavy railings, staircases, warehouse racks, and custom steelwork supported by trusted local Ahmedabad & Gujarat vendor partners.",
   keywords = "fabrication Ahmedabad, industrial shed manufacturer Ahmedabad, parking shade fabrication Gujarat, steel railing Gandhinagar, MS door window grill Ahmedabad, industrial rack manufacturer Ahmedabad, government fabrication contractor Gujarat, builder site fabrication work Ahmedabad, Naroda GIDC fabrication, Vatva Odhav Kathwada steel work, GIFT City fabrication, local steel fabrication support Gujarat, MJ Fabrication",
   ogTitle,

@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { SEO_FAQS } from "@/data/companyData";
+import { ArrowRight, MessageCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { COMPANY, SEO_FAQS } from "@/data/companyData";
 import {
   EASE_OUT,
+  MagneticButton,
   MorphPlusMinus,
   RevealHeading,
 } from "../motion/IndustrialMotion";
@@ -25,6 +28,7 @@ export const FAQSection = () => {
         <div className="space-y-4">
           {SEO_FAQS.map((faq, idx) => {
             const isOpen = openIndex === idx;
+            const panelId = `faq-panel-${idx}`;
             return (
               <div
                 key={faq.q}
@@ -38,7 +42,8 @@ export const FAQSection = () => {
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
                   aria-expanded={isOpen}
-                  className="w-full px-6 py-5 text-left flex items-center justify-between gap-4"
+                  aria-controls={panelId}
+                  className="w-full px-6 py-5 text-left flex items-center justify-between gap-4 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0]"
                 >
                   <span className="text-base font-bold text-[#0F172A]">
                     {faq.q}
@@ -57,6 +62,7 @@ export const FAQSection = () => {
                 <AnimatePresence initial={false}>
                   {isOpen && (
                     <motion.div
+                      id={panelId}
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
@@ -72,6 +78,42 @@ export const FAQSection = () => {
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Spacious Full-Width Conversion Banner */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20">
+        <div className="rounded-3xl bg-[#1558B0] text-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-lg">
+          <div className="space-y-2 max-w-2xl">
+            <h3 className="font-display text-2xl sm:text-3xl font-extrabold">
+              Have a Site Photo or Rough Size?
+            </h3>
+            <p className="text-sm sm:text-base text-[#DBEAFE] leading-relaxed">
+              Send it on WhatsApp or call us directly. We’ll share a clear, honest quote within 24 hours.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
+            <MagneticButton>
+              <a
+                href={COMPANY.buildWhatsAppUrl(
+                  "Hello MJ Fabrication, I would like a free quote for my project."
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#15803D] hover:bg-[#116932] text-white font-bold text-sm shadow-sm transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                WhatsApp Quote
+              </a>
+            </MagneticButton>
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white text-[#1558B0] hover:bg-[#EAF2FD] font-bold text-sm transition-colors"
+            >
+              Contact Page <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
       </div>
     </section>

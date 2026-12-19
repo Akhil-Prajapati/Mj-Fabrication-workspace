@@ -1,86 +1,13 @@
 {
-  "name": "MJ Fabrication - Industrial & Sheet Metal Fabrication Manufacturer & Exporter",
+  "name": "MJ Fabrication - Ahmedabad & Gujarat",
   "short_name": "MJ Fabrication",
-  "description": "Industrial and sheet metal fabrication manufacturer and exporter, producing doors, windows, shades, railings and custom metal work to customer drawings.",
+  "description": "Industrial & government sheds, parking shades, doors, window grills, heavy railings, storage racks & custom steelwork in Nava Naroda, Ahmedabad, Gujarat.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "theme_color": "#1558B0",
   "orientation": "portrait-primary",
   "scope": "/",
-  "lang": "en",
-  "categories": ["business", "manufacturing", "construction", "fabrication"],
-  "icons": [
-    {
-      "src": "/favicon.ico",
-      "sizes": "16x16 32x32",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "/screenshot-desktop.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "MJ Fabrication Homepage Desktop View"
-    },
-    {
-      "src": "/screenshot-mobile.png",
-      "sizes": "540x960",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "MJ Fabrication Mobile View"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Contact MJ Fabrication",
-      "short_name": "Contact",
-      "description": "Contact MJ Fabrication for industrial and sheet metal fabrication",
-      "url": "/contact",
-      "icons": [
-        {
-          "src": "/contact-icon.png",
-          "sizes": "96x96"
-        }
-      ]
-    },
-    {
-      "name": "Our Services",
-      "short_name": "Services",
-      "description": "Industrial and sheet metal fabrication services",
-      "url": "/services",
-      "icons": [
-        {
-          "src": "/services-icon.png",
-          "sizes": "96x96"
-        }
-      ]
-    },
-    {
-      "name": "Project Gallery",
-      "short_name": "Gallery",
-      "description": "View MJ Fabrication project gallery",
-      "url": "/gallery",
-      "icons": [
-        {
-          "src": "/gallery-icon.png",
-          "sizes": "96x96"
-        }
-      ]
-    }
-  ]
+  "lang": "en-IN",
+  "categories": ["business", "construction", "manufacturing"]
 }

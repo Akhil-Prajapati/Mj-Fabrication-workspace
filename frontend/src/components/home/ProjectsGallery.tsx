@@ -9,13 +9,80 @@ import {
   SlidingTabs,
   SMOOTH_SPRING,
 } from "../motion/IndustrialMotion";
+import {
+  AccordionGallery,
+  GlareHover,
+  type AccordionGalleryItem,
+} from "../reactbits";
+
+const SIGNATURE_PANELS: AccordionGalleryItem[] = [
+  {
+    id: "parking-panel",
+    eyebrow: "Parking Shades",
+    title: "Car & Bike Parking Canopies",
+    description:
+      "Weather-resistant tubular steel frames topped with tinted polycarbonate or coated sheets for offices, societies, and homes.",
+    image: "/images/parking-polycarbonate-shade.webp",
+    alt: "Polycarbonate steel carport parking shade canopy",
+    location: "Ahmedabad",
+    href: "/contact?scope=Parking%20Shade",
+  },
+  {
+    id: "gazebo-panel",
+    eyebrow: "Farmhouse Gazebo",
+    title: "Farmhouse Gazebos & Pergolas",
+    description:
+      "Clean powder-coated steel sit-outs and terrace pergolas tailored for Gujarat farmhouses, bungalow gardens, and rooftops.",
+    image: "/images/farmhouse-gazebo-pergola.webp",
+    alt: "Powder-coated steel farmhouse gazebo and pergola structure",
+    location: "Gandhinagar",
+    href: "/contact?scope=Farmhouse%20Gazebo",
+  },
+  {
+    id: "civic-panel",
+    eyebrow: "AMC / GMC & School",
+    title: "Walkway & Campus Canopies",
+    description:
+      "Sturdy cantilevered walkway shades, school assembly sheds, and public civic steelwork fitted by our safety-geared crew.",
+    image: "/images/campus-walkway-shade.webp",
+    alt: "AMC GMC school walkway steel shade canopy with workers",
+    location: "Ahmedabad & Gandhinagar",
+    href: "/contact?scope=AMC%2C%20GMC%20%26%20School%20Work",
+  },
+  {
+    id: "stairs-panel",
+    eyebrow: "Heavy Staircases",
+    title: "Multi-Floor Steel Staircases",
+    description:
+      "Heavy structural channel staircases spanning multiple floors with continuous safety railings for schools and factories.",
+    image: "/images/industrial-staircase.webp",
+    alt: "Multi-floor industrial steel staircase and safety railings",
+    location: "Vatva GIDC",
+    href: "/contact?scope=Railings%20%26%20Staircases",
+  },
+  {
+    id: "doors-panel",
+    eyebrow: "Security Doors",
+    title: "Heavy Architectural Steel Doors",
+    description:
+      "Solid welded main safety entrance doors with heavy hinges, custom trim details, and durable matte powder coating.",
+    image: "/images/heavy-steel-door.webp",
+    alt: "Heavy black and bronze welded steel entrance door",
+    location: "Ahmedabad",
+    href: "/contact?scope=Doors%20%26%20Window%20Grills",
+  },
+];
+
+// Default "All" grid shows 6 distinct project photos not already visible above on the Home page
+const HOME_DEFAULT_IDS = [7, 8, 9, 14, 15, 16];
 
 const CATEGORIES = [
   "All",
+  "Petrol Pump & Gazebo",
+  "AMC, GMC & School",
   "Sheds & Shades",
-  "Doors, Windows & Grills",
-  "Railings & Staircases",
-  "Industrial Racks",
+  "Doors, Windows & Gates",
+  "Railings & Racks",
   "Custom Work",
 ];
 
@@ -23,15 +90,14 @@ const ProjectsGallery = () => {
   const [category, setCategory] = useState("All");
 
   const items = useMemo(() => {
-    const filtered =
-      category === "All"
-        ? PORTFOLIO_PROJECTS
-        : PORTFOLIO_PROJECTS.filter((p) => p.category === category);
-    return filtered.slice(0, 6);
+    if (category === "All") {
+      return PORTFOLIO_PROJECTS.filter((p) => HOME_DEFAULT_IDS.includes(p.id));
+    }
+    return PORTFOLIO_PROJECTS.filter((p) => p.category === category).slice(0, 6);
   }, [category]);
 
   return (
-    <section className="py-20 lg:py-28 bg-[#F4F7FC] border-t border-[#DDE5F0]">
+    <section className="py-20 lg:py-28 bg-[#F4F7FC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mb-10 space-y-3">
           <span className="inline-block px-3.5 py-1 rounded-full bg-[#EAF2FD] text-[#1558B0] text-xs font-bold">
@@ -41,22 +107,29 @@ const ProjectsGallery = () => {
             <RevealHeading>Real Projects Across Gujarat</RevealHeading>
           </h2>
           <p className="text-base text-[#475569] leading-relaxed">
-            Industrial sheds, full building steel packages, railings, racks, and custom parts delivered on schedule.
+            Hover or tap any panel below to explore our signature work — then filter more projects across Ahmedabad, Gandhinagar &amp; Gujarat.
           </p>
         </div>
 
-        {/* Rule 02 Sliding Filter Tabs */}
-        <div className="mb-12 overflow-x-auto pb-1">
+        {/* React Bits AccordionGallery — 5 expanding signature work panels */}
+        <AccordionGallery items={SIGNATURE_PANELS} className="mb-14" />
+
+        {/* Rule 02 Wrapping Pill Filter Tabs — zero scrollbars on every screen size */}
+        <div className="mb-12">
           <SlidingTabs
             items={CATEGORIES.map((c) => ({ id: c, label: c }))}
             activeId={category}
             onChange={setCategory}
             layoutId="home-work-filter"
             variant="light"
+            ariaLabel="Filter completed work by category"
           />
         </div>
 
         {/* Rule 10 Animated Layout Sorting / Filtering Grid */}
+        <span className="sr-only" aria-live="polite">
+          {`Showing ${items.length} project${items.length === 1 ? "" : "s"} in ${category}`}
+        </span>
         <motion.div
           layout
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
@@ -65,24 +138,24 @@ const ProjectsGallery = () => {
             {items.map((project) => (
               <motion.article
                 key={project.id}
-                layout
+                layout="position"
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={SMOOTH_SPRING}
                 className="group bg-white border border-[#DDE5F0] rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow flex flex-col"
               >
-                <div className="relative h-56 overflow-hidden bg-[#EAF2FD]">
+                <GlareHover className="h-56 bg-[#EAF2FD]">
                   <img
                     src={project.image}
                     alt={`${project.title} in ${project.location}`}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                     loading="lazy"
                   />
-                  <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/95 text-[#1558B0] text-xs font-bold shadow-sm">
+                  <span className="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-white/95 text-[#1558B0] text-xs font-bold shadow-sm">
                     {project.category}
                   </span>
-                </div>
+                </GlareHover>
 
                 <div className="p-7 flex-1 flex flex-col justify-between">
                   <div className="space-y-2.5">
@@ -94,9 +167,9 @@ const ProjectsGallery = () => {
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-[#EDF2F7] flex items-center justify-between text-xs font-medium text-[#64748B]">
+                  <div className="mt-6 pt-4 border-t border-[#EDF2F7] flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#475569]">
                     <span className="inline-flex items-center gap-1.5 text-[#0F172A]">
-                      <MapPin className="w-3.5 h-3.5 text-[#EA6A1A]" />
+                      <MapPin className="w-3.5 h-3.5 text-[#EA6A1A] shrink-0" />
                       {project.location}
                     </span>
                     <span>{project.clientType}</span>

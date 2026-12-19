@@ -25,7 +25,7 @@ const CustomerReviews = () => {
   const review = CLIENT_REVIEWS[active];
 
   return (
-    <section className="py-20 lg:py-28 bg-[#F4F7FC] border-t border-[#DDE5F0]">
+    <section className="py-20 lg:py-28 bg-[#F4F7FC]">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-14 space-y-3">
           <div className="inline-flex items-center gap-1 text-[#EA6A1A]">
@@ -42,7 +42,7 @@ const CustomerReviews = () => {
         </div>
 
         <div className="bg-white border border-[#DDE5F0] rounded-3xl p-8 sm:p-12 shadow-sm">
-          <div className="min-h-[160px] overflow-hidden">
+          <div className="min-h-[250px] sm:min-h-[205px] flex flex-col justify-between overflow-hidden">
             <DirectionalSlide slideKey={active} direction={direction}>
               <p className="text-lg sm:text-2xl font-medium text-[#0F172A] leading-relaxed mb-8">
                 “{review.quote}”
@@ -73,7 +73,8 @@ const CustomerReviews = () => {
                     setActive(i);
                   }}
                   aria-label={`Read review by ${r.name}`}
-                  className="py-1"
+                  aria-current={i === active ? "true" : undefined}
+                  className="p-2.5 flex items-center justify-center"
                 >
                   <span
                     className={`block h-2 rounded-full transition-all duration-300 ${

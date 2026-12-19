@@ -15,6 +15,7 @@ interface FetcherProps {
   shouldEncrypt?: boolean;
   shouldDecrypt?: boolean;
   shouldShowLoader?: boolean;
+  skipAuthRedirect?: boolean;
 }
 
 interface JsonResult {
@@ -25,7 +26,8 @@ interface JsonResult {
 // Use correct env variable name for API base URL
 export const BASE_URL = import.meta.env.VITE_API_URL;
 
-function joinUrl(base: string, path: string) {
+function joinUrl(base: string | undefined, path: string) {
+  if (!base) throw new Error("VITE_API_URL is not configured");
   if (!base.endsWith("/")) base += "/";
   if (path.startsWith("/")) path = path.slice(1);
   // Remove duplicate api/v1 if present
@@ -88,6 +90,7 @@ export const fetcher = async (
     shouldEncrypt = true,
     shouldDecrypt = true,
     shouldShowLoader = true,
+    skipAuthRedirect = false,
   }: FetcherProps,
   kyOptions: Parameters<typeof ky>[1] = {}
 ) => {
@@ -108,7 +111,7 @@ export const fetcher = async (
         ...(token && { Authorization: `Bearer ${token}` }),
         fp: getFingerprint(),
       },
-      timeout: false,
+      timeout: 15000,
       ...kyOptions,
     }).json<JsonResult>();
   };
@@ -128,6 +131,9 @@ export const fetcher = async (
       const { response } = err;
 
       if (response.status === 401) {
+        if (skipAuthRedirect) {
+          return { error: "UNAUTHORIZED", status: 401 };
+        }
         // Check if it's a token expiration error
         const errorData = await response.json().catch(() => ({}));
 

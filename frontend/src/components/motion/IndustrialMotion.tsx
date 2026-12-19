@@ -7,7 +7,6 @@ import {
   useScroll,
   useSpring,
   AnimatePresence,
-  type HTMLMotionProps,
 } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -68,23 +67,6 @@ export const RevealHeading: React.FC<{
   </motion.span>
 );
 
-/* RULE 01: Tactile Button Press */
-export const TactileButton: React.FC<HTMLMotionProps<"button">> = ({
-  children,
-  className,
-  ...props
-}) => (
-  <motion.button
-    whileHover={{ y: -1 }}
-    whileTap={{ scale: 0.96, y: 1 }}
-    transition={TACTILE_SPRING}
-    className={cn("inline-flex items-center justify-center", className)}
-    {...props}
-  >
-    {children}
-  </motion.button>
-);
-
 /* RULE 05: Magnetic Button (subtle, desktop mouse only) */
 export const MagneticButton: React.FC<{
   children: React.ReactNode;
@@ -122,14 +104,16 @@ export const MagneticButton: React.FC<{
   );
 };
 
-/* RULE 06: Mouse Spotlight Surface (soft blue or warm accent light) */
+/* RULE 06: Mouse Spotlight Surface (forwards flex classes to inner z-20 wrapper) */
 export const SpotlightSurface: React.FC<{
   children: React.ReactNode;
   className?: string;
+  innerClassName?: string;
   spotlightColor?: string;
 }> = ({
   children,
   className,
+  innerClassName,
   spotlightColor = "rgba(21, 88, 176, 0.08)",
 }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -157,12 +141,14 @@ export const SpotlightSurface: React.FC<{
         className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
         style={{ background, opacity: hovered ? 1 : 0 }}
       />
-      <div className="relative z-20 h-full">{children}</div>
+      <div className={cn("relative z-20 h-full", innerClassName)}>
+        {children}
+      </div>
     </div>
   );
 };
 
-/* RULE 02: Shared-Element Sliding Tabs */
+/* RULE 02: Shared-Element Sliding Tabs (WAI-ARIA keyboard, clean wrap — zero scrollbars!) */
 export interface TabItem {
   id: string;
   label: string;
@@ -175,65 +161,120 @@ export const SlidingTabs: React.FC<{
   onChange: (id: string) => void;
   layoutId: string;
   variant?: "light" | "blue" | "dark";
+  /** @deprecated Kept optional for backwards compat; tabs now wrap cleanly with zero scrollbars. */
+  scrollable?: boolean;
+  ariaLabel?: string;
   className?: string;
-}> = ({ items, activeId, onChange, layoutId, variant = "light", className }) => (
-  <div
-    role="tablist"
-    className={cn(
-      "inline-flex flex-wrap items-center gap-1 p-1.5 rounded-full",
-      variant === "light" && "bg-[#EAF2FD] border border-[#CFE0F7]",
-      variant === "blue" && "bg-white/15 border border-white/25",
-      variant === "dark" && "bg-white/10 border border-white/15",
-      className
-    )}
-  >
-    {items.map((item) => {
-      const isActive = item.id === activeId;
-      return (
-        <motion.button
-          key={item.id}
-          role="tab"
-          type="button"
-          aria-selected={isActive}
-          onClick={() => onChange(item.id)}
-          whileTap={{ scale: 0.96 }}
-          transition={TACTILE_SPRING}
-          className={cn(
-            "relative px-4 py-2 rounded-full text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0]",
-            variant === "light" &&
-              (isActive ? "text-white" : "text-[#334155] hover:text-[#1558B0]"),
-            variant !== "light" &&
-              (isActive ? "text-[#0F172A]" : "text-white/85 hover:text-white")
-          )}
-        >
-          {isActive && (
-            <motion.span
-              layoutId={layoutId}
-              transition={SMOOTH_SPRING}
-              className={cn(
-                "absolute inset-0 rounded-full shadow-sm",
-                variant === "light" ? "bg-[#1558B0]" : "bg-white"
-              )}
-            />
-          )}
-          <span className="relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap">
-            {item.label}
-            {typeof item.count === "number" && (
-              <span
-                className={cn(
-                  "text-xs tabular-nums",
-                  isActive ? "opacity-80" : "opacity-55"
-                )}
-              >
-                {item.count}
-              </span>
+}> = ({
+  items,
+  activeId,
+  onChange,
+  layoutId,
+  variant = "light",
+  ariaLabel,
+  className,
+}) => {
+  const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const isCompactSwitch = items.length <= 3;
+
+  const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End") {
+      return;
+    }
+    e.preventDefault();
+    let nextIdx = idx;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % items.length;
+    if (e.key === "ArrowLeft") nextIdx = (idx - 1 + items.length) % items.length;
+    if (e.key === "Home") nextIdx = 0;
+    if (e.key === "End") nextIdx = items.length - 1;
+    onChange(items[nextIdx].id);
+    btnRefs.current[nextIdx]?.focus();
+  };
+
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={cn(
+        isCompactSwitch
+          ? "inline-flex flex-wrap items-center gap-1 p-1 rounded-full"
+          : "flex flex-wrap items-center gap-2",
+        isCompactSwitch && variant === "light" && "bg-[#EAF2FD] border border-[#CFE0F7]",
+        isCompactSwitch && variant === "blue" && "bg-white/15 border border-white/25",
+        isCompactSwitch && variant === "dark" && "bg-white/10 border border-white/15",
+        className
+      )}
+    >
+      {items.map((item, idx) => {
+        const isActive = item.id === activeId;
+        return (
+          <motion.button
+            key={item.id}
+            ref={(el) => {
+              btnRefs.current[idx] = el;
+            }}
+            role="tab"
+            type="button"
+            aria-selected={isActive}
+            tabIndex={isActive ? 0 : -1}
+            onClick={() => onChange(item.id)}
+            onKeyDown={(e) => handleKeyDown(e, idx)}
+            whileTap={{ scale: 0.96 }}
+            transition={TACTILE_SPRING}
+            className={cn(
+              "relative rounded-full font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0]",
+              isCompactSwitch
+                ? "px-4 py-1.5 text-sm"
+                : "px-3.5 sm:px-4 py-2 text-xs sm:text-sm border",
+              !isCompactSwitch &&
+                variant === "light" &&
+                (isActive
+                  ? "text-white border-[#1558B0]"
+                  : "text-[#334155] bg-[#F4F7FC] border-[#DDE5F0] hover:bg-[#EAF2FD] hover:border-[#1558B0]/50 hover:text-[#1558B0]"),
+              !isCompactSwitch &&
+                variant !== "light" &&
+                (isActive
+                  ? "text-[#0F172A] border-white"
+                  : "text-white/90 bg-white/10 border-white/20 hover:bg-white/20"),
+              isCompactSwitch &&
+                variant === "light" &&
+                (isActive ? "text-white" : "text-[#334155] hover:text-[#1558B0]"),
+              isCompactSwitch &&
+                variant !== "light" &&
+                (isActive ? "text-[#0F172A]" : "text-white/85 hover:text-white")
             )}
-          </span>
-        </motion.button>
-      );
-    })}
-  </div>
-);
+          >
+            {isActive && (
+              <motion.span
+                layoutId={layoutId}
+                transition={SMOOTH_SPRING}
+                className={cn(
+                  "absolute inset-0 rounded-full shadow-sm",
+                  variant === "light" ? "bg-[#1558B0]" : "bg-white"
+                )}
+              />
+            )}
+            <span className="relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap">
+              {item.label}
+              {typeof item.count === "number" && (
+                <span
+                  className={cn(
+                    "px-1.5 py-0.5 rounded-full text-[11px] leading-none tabular-nums font-bold",
+                    isActive
+                      ? "bg-white/20 text-white"
+                      : "bg-[#EAF2FD] text-[#1558B0]"
+                  )}
+                >
+                  {item.count}
+                </span>
+              )}
+            </span>
+          </motion.button>
+        );
+      })}
+    </div>
+  );
+};
 
 /* RULE 03: Number Counter */
 export const AnimatedCounter: React.FC<{
@@ -352,7 +393,7 @@ export const MorphMenuIcon: React.FC<{
   </svg>
 );
 
-/* RULE 08: Expanding Action Button */
+/* RULE 08: Expanding Action Button (smooth maxWidth transition, zero layout jump) */
 export const ExpandingActionButton: React.FC<{
   href?: string;
   onClick?: () => void;
@@ -361,7 +402,17 @@ export const ExpandingActionButton: React.FC<{
   external?: boolean;
   className?: string;
   ariaLabel?: string;
-}> = ({ href, onClick, icon, label, external, className, ariaLabel }) => {
+  enableExpand?: boolean;
+}> = ({
+  href,
+  onClick,
+  icon,
+  label,
+  external,
+  className,
+  ariaLabel,
+  enableExpand = true,
+}) => {
   const [expanded, setExpanded] = useState(false);
 
   const inner = (
@@ -369,18 +420,14 @@ export const ExpandingActionButton: React.FC<{
       <span className="flex h-10 w-10 shrink-0 items-center justify-center">
         {icon}
       </span>
-      <motion.span
-        initial={false}
-        animate={{
-          width: expanded ? "auto" : 0,
-          opacity: expanded ? 1 : 0,
-          paddingRight: expanded ? 14 : 0,
-        }}
-        transition={{ type: "spring", stiffness: 360, damping: 30 }}
-        className="overflow-hidden whitespace-nowrap text-sm font-semibold"
+      <span
+        className={cn(
+          "overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 ease-out hidden xl:inline-block",
+          enableExpand && expanded ? "max-w-[160px] opacity-100 pr-3.5" : "max-w-0 opacity-0 pr-0"
+        )}
       >
         {label}
-      </motion.span>
+      </span>
     </>
   );
 
@@ -462,19 +509,25 @@ export const DirectionalSlide: React.FC<{
   </AnimatePresence>
 );
 
-/* RULE 13: Animated Undo Bar */
+/* RULE 13: Animated Undo Bar (ref-safe timer + lifted clear of mobile ChatWidget) */
 export const UndoToast: React.FC<{
   visible: boolean;
   message: string;
+  toastId?: number;
   durationMs?: number;
   onUndo: () => void;
   onDismiss: () => void;
-}> = ({ visible, message, durationMs = 5500, onUndo, onDismiss }) => {
+}> = ({ visible, message, toastId = 0, durationMs = 5500, onUndo, onDismiss }) => {
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => {
+    dismissRef.current = onDismiss;
+  }, [onDismiss]);
+
   useEffect(() => {
     if (!visible) return;
-    const t = window.setTimeout(onDismiss, durationMs);
+    const t = window.setTimeout(() => dismissRef.current(), durationMs);
     return () => window.clearTimeout(t);
-  }, [visible, message, durationMs, onDismiss]);
+  }, [visible, toastId, message, durationMs]);
 
   return (
     <AnimatePresence>
@@ -486,7 +539,7 @@ export const UndoToast: React.FC<{
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 20, opacity: 0, scale: 0.96 }}
           transition={SMOOTH_SPRING}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] w-[min(92vw,440px)] bg-[#0F172A] text-white shadow-2xl rounded-xl overflow-hidden border border-white/10"
+          className="fixed bottom-24 sm:bottom-6 left-1/2 -translate-x-1/2 z-[60] w-[min(92vw,440px)] bg-[#0F172A] text-white shadow-2xl rounded-2xl overflow-hidden border border-white/10"
         >
           <div className="px-4 py-3.5 flex items-center justify-between gap-4">
             <span className="text-sm font-medium truncate">{message}</span>
@@ -495,13 +548,13 @@ export const UndoToast: React.FC<{
               whileTap={{ scale: 0.93 }}
               transition={TACTILE_SPRING}
               onClick={onUndo}
-              className="shrink-0 px-3.5 py-1.5 bg-[#EA6A1A] hover:bg-[#CF5810] text-white text-xs font-bold rounded-lg transition-colors"
+              className="shrink-0 px-4 py-1.5 bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-bold rounded-full transition-colors"
             >
               Undo
             </motion.button>
           </div>
           <motion.div
-            key={message}
+            key={`${toastId}-${message}`}
             initial={{ scaleX: 1 }}
             animate={{ scaleX: 0 }}
             transition={{ duration: durationMs / 1000, ease: "linear" }}

@@ -1,6 +1,14 @@
-import React, { useState } from "react";
-import { Reorder, motion, AnimatePresence } from "framer-motion";
-import { GripVertical, Plus, X, MessageCircle, ArrowRight } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { Reorder, motion, AnimatePresence, useDragControls } from "framer-motion";
+import {
+  GripVertical,
+  Plus,
+  X,
+  MessageCircle,
+  ArrowRight,
+  ChevronUp,
+  ChevronDown,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   COMPANY,
@@ -14,6 +22,90 @@ import {
   UndoToast,
 } from "../motion/IndustrialMotion";
 
+interface ScopeRowProps {
+  item: PickerItem;
+  index: number;
+  total: number;
+  onMove: (index: number, delta: -1 | 1) => void;
+  onRemove: (id: string) => void;
+}
+
+const ScopeRow: React.FC<ScopeRowProps> = ({
+  item,
+  index,
+  total,
+  onMove,
+  onRemove,
+}) => {
+  const dragControls = useDragControls();
+  return (
+    <Reorder.Item
+      value={item}
+      dragListener={false}
+      dragControls={dragControls}
+      layout
+      initial={{ opacity: 0, x: -12 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 20, scale: 0.95 }}
+      transition={SMOOTH_SPRING}
+      className="flex items-center justify-between gap-2.5 p-3 bg-white border border-[#DDE5F0] rounded-xl shadow-sm"
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          onPointerDown={(e) => dragControls.start(e)}
+          aria-label={`Drag to reorder ${item.label}`}
+          className="w-8 h-8 flex items-center justify-center text-[#64748B] hover:text-[#1558B0] cursor-grab active:cursor-grabbing touch-none shrink-0 rounded-lg"
+        >
+          <GripVertical className="w-4 h-4" />
+        </button>
+        <span className="w-6 h-6 rounded-full bg-[#1558B0] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+          {index + 1}
+        </span>
+        <img
+          src={item.image}
+          alt=""
+          className="w-10 h-10 rounded-lg object-cover shrink-0 hidden sm:block"
+        />
+        <span className="text-sm font-bold text-[#0F172A] truncate">
+          {item.label}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-0.5 shrink-0">
+        <button
+          type="button"
+          disabled={index === 0}
+          onClick={() => onMove(index, -1)}
+          aria-label={`Move ${item.label} up`}
+          className="w-8 h-8 rounded-full flex items-center justify-center text-[#475569] hover:bg-[#EAF2FD] hover:text-[#1558B0] disabled:opacity-30"
+        >
+          <ChevronUp className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          disabled={index === total - 1}
+          onClick={() => onMove(index, 1)}
+          aria-label={`Move ${item.label} down`}
+          className="w-8 h-8 rounded-full flex items-center justify-center text-[#475569] hover:bg-[#EAF2FD] hover:text-[#1558B0] disabled:opacity-30"
+        >
+          <ChevronDown className="w-4 h-4" />
+        </button>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.88 }}
+          transition={TACTILE_SPRING}
+          onClick={() => onRemove(item.id)}
+          aria-label={`Remove ${item.label}`}
+          className="w-10 h-10 rounded-full hover:bg-[#FEE2E2] text-[#475569] hover:text-[#DC2626] flex items-center justify-center transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </motion.button>
+      </div>
+    </Reorder.Item>
+  );
+};
+
 export const RFQScopeBuilder: React.FC = () => {
   const [selected, setSelected] = useState<PickerItem[]>([
     PROJECT_PICKER_ITEMS[0],
@@ -21,7 +113,10 @@ export const RFQScopeBuilder: React.FC = () => {
   ]);
   const [over, setOver] = useState(false);
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const toastSeq = useRef(0);
   const [undoData, setUndoData] = useState<{
+    id: number;
     message: string;
     items: PickerItem[];
   } | null>(null);
@@ -34,16 +129,31 @@ export const RFQScopeBuilder: React.FC = () => {
     setSelected((prev) =>
       prev.some((s) => s.id === item.id) ? prev : [...prev, item]
     );
+    setAnnouncement(`Added ${item.label} to your project list.`);
   };
 
   const removeItem = (id: string) => {
     const item = selected.find((i) => i.id === id);
     if (!item) return;
     const snapshot = [...selected];
+    toastSeq.current += 1;
     setSelected((prev) => prev.filter((i) => i.id !== id));
+    setAnnouncement(`Removed ${item.label}. Press Undo to restore.`);
     setUndoData({
+      id: toastSeq.current,
       message: `Removed "${item.label}"`,
       items: snapshot,
+    });
+  };
+
+  const moveItem = (index: number, delta: -1 | 1) => {
+    const nextIdx = index + delta;
+    if (nextIdx < 0 || nextIdx >= selected.length) return;
+    setSelected((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(nextIdx, 0, moved);
+      return copy;
     });
   };
 
@@ -55,11 +165,11 @@ export const RFQScopeBuilder: React.FC = () => {
   return (
     <section
       id="quick-quote"
-      className="py-20 lg:py-28 bg-white border-t border-[#DDE5F0]"
+      className="py-20 lg:py-28 bg-white border-t border-[#DDE5F0] scroll-mt-24"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mx-auto text-center mb-14 space-y-3">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFF3EB] text-[#EA6A1A] text-xs font-bold">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFF3EB] text-[#C2410C] text-xs font-bold">
             Easy Quote Helper
           </span>
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight">
@@ -70,15 +180,19 @@ export const RFQScopeBuilder: React.FC = () => {
           </p>
         </div>
 
+        <span role="status" aria-live="polite" className="sr-only">
+          {announcement}
+        </span>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left: Friendly Photo Chips */}
+          {/* Left: Keyboard-Accessible Photo Chip Buttons */}
           <div className="lg:col-span-6 space-y-4">
             <div className="text-sm font-bold text-[#0F172A]">
               Tap or drag to add
             </div>
 
             {available.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-[#F4F7FC] border border-dashed border-[#CBD5E1] text-center text-sm text-[#64748B]">
+              <div className="p-8 rounded-2xl bg-[#F4F7FC] border border-dashed border-[#CBD5E1] text-center text-sm text-[#475569]">
                 You added every item to your list.
               </div>
             ) : (
@@ -93,7 +207,8 @@ export const RFQScopeBuilder: React.FC = () => {
                       exit={{ opacity: 0, scale: 0.94 }}
                       transition={SMOOTH_SPRING}
                     >
-                      <div
+                      <button
+                        type="button"
                         draggable
                         onDragStart={(e) => {
                           setDraggedId(item.id);
@@ -105,25 +220,25 @@ export const RFQScopeBuilder: React.FC = () => {
                           setOver(false);
                         }}
                         onClick={() => addItem(item)}
-                        className="group flex items-center gap-3.5 p-3 bg-[#F4F7FC] hover:bg-[#EAF2FD] border border-[#DDE5F0] hover:border-[#1558B0] rounded-2xl cursor-pointer transition-colors"
+                        className="w-full text-left group flex items-center gap-3.5 p-3 bg-[#F4F7FC] hover:bg-[#EAF2FD] border border-[#DDE5F0] hover:border-[#1558B0] rounded-2xl cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0]"
                       >
                         <img
                           src={item.image}
-                          alt={item.label}
+                          alt=""
                           className="w-14 h-14 rounded-xl object-cover shrink-0"
                         />
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-bold text-[#0F172A] leading-snug">
                             {item.label}
                           </div>
-                          <div className="text-xs text-[#64748B] mt-0.5">
+                          <div className="text-xs text-[#475569] mt-0.5">
                             {item.tag}
                           </div>
                         </div>
-                        <span className="w-8 h-8 rounded-full bg-white group-hover:bg-[#1558B0] text-[#1558B0] group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-sm">
+                        <span className="w-9 h-9 rounded-full bg-white group-hover:bg-[#1558B0] text-[#1558B0] group-hover:text-white flex items-center justify-center shrink-0 transition-colors shadow-sm">
                           <Plus className="w-4 h-4" />
                         </span>
-                      </div>
+                      </button>
                     </motion.div>
                   ))}
                 </AnimatePresence>
@@ -131,7 +246,7 @@ export const RFQScopeBuilder: React.FC = () => {
             )}
           </div>
 
-          {/* Right: Your Selected Project List (Drop Zone + Reorder + Undo) */}
+          {/* Right: Your Selected Project List */}
           <div
             onDragOver={(e) => {
               if (draggedId) {
@@ -152,17 +267,17 @@ export const RFQScopeBuilder: React.FC = () => {
               over ? "border-[#1558B0] bg-[#EAF2FD]" : "border-[#DDE5F0]"
             }`}
           >
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
               <div className="text-base font-bold text-[#0F172A]">
                 Your Project List ({selected.length})
               </div>
-              <span className="text-xs text-[#64748B]">
-                Drag rows to reorder
+              <span className="text-xs text-[#475569]">
+                Drag handle or arrows to reorder
               </span>
             </div>
 
             {selected.length === 0 ? (
-              <div className="py-12 rounded-xl border border-dashed border-[#CBD5E1] text-center text-sm text-[#64748B]">
+              <div className="py-12 rounded-xl border border-dashed border-[#CBD5E1] text-center text-sm text-[#475569]">
                 Tap or drop items here to build your quote request.
               </div>
             ) : (
@@ -174,42 +289,14 @@ export const RFQScopeBuilder: React.FC = () => {
               >
                 <AnimatePresence initial={false}>
                   {selected.map((item, idx) => (
-                    <Reorder.Item
+                    <ScopeRow
                       key={item.id}
-                      value={item}
-                      layout
-                      initial={{ opacity: 0, x: -12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20, scale: 0.95 }}
-                      transition={SMOOTH_SPRING}
-                      className="flex items-center justify-between gap-3 p-3.5 bg-white border border-[#DDE5F0] rounded-xl shadow-sm cursor-grab active:cursor-grabbing"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <GripVertical className="w-4 h-4 text-[#94A3B8] shrink-0" />
-                        <span className="w-6 h-6 rounded-full bg-[#1558B0] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
-                          {idx + 1}
-                        </span>
-                        <img
-                          src={item.image}
-                          alt={item.label}
-                          className="w-10 h-10 rounded-lg object-cover shrink-0 hidden sm:block"
-                        />
-                        <span className="text-sm font-bold text-[#0F172A] truncate">
-                          {item.label}
-                        </span>
-                      </div>
-
-                      <motion.button
-                        type="button"
-                        whileTap={{ scale: 0.88 }}
-                        transition={TACTILE_SPRING}
-                        onClick={() => removeItem(item.id)}
-                        aria-label={`Remove ${item.label}`}
-                        className="w-8 h-8 rounded-full hover:bg-[#FEE2E2] text-[#64748B] hover:text-[#DC2626] flex items-center justify-center shrink-0 transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                      </motion.button>
-                    </Reorder.Item>
+                      item={item}
+                      index={idx}
+                      total={selected.length}
+                      onMove={moveItem}
+                      onRemove={removeItem}
+                    />
                   ))}
                 </AnimatePresence>
               </Reorder.Group>
@@ -247,9 +334,13 @@ export const RFQScopeBuilder: React.FC = () => {
 
       <UndoToast
         visible={!!undoData}
+        toastId={undoData?.id ?? 0}
         message={undoData?.message || ""}
         onUndo={() => {
-          if (undoData) setSelected(undoData.items);
+          if (undoData) {
+            setSelected(undoData.items);
+            setAnnouncement("Item restored to your project list.");
+          }
           setUndoData(null);
         }}
         onDismiss={() => setUndoData(null)}

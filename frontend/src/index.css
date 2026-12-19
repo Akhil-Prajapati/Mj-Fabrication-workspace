@@ -69,7 +69,8 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
 
-  .marquee-track:hover .animate-marquee {
+  .marquee-track:hover .animate-marquee,
+  .marquee-track:focus-within .animate-marquee {
     animation-play-state: paused;
   }
 }
@@ -78,7 +79,8 @@
   html {
     scroll-behavior: auto;
   }
-  .animate-marquee {
+  .animate-marquee,
+  .animate-shiny-sweep {
     animation: none !important;
   }
 }
