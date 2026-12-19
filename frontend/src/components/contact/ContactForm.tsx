@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,12 +13,15 @@ import {
 } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import { fetcher } from "@/api/fetcher";
-import { MessageCircle, Mail, Send, PhoneCall, ShieldCheck, ArrowUpRight, CheckCircle2 } from "lucide-react";
-
-const WHATSAPP_NUMBER = "919712929748";
-const EMAIL_ADDRESS = "mjfabworld62@gmail.com";
+import { MessageCircle, Mail, Send } from "lucide-react";
+import { COMPANY } from "@/data/companyData";
+import {
+  MagneticButton,
+  TACTILE_SPRING,
+} from "@/components/motion/IndustrialMotion";
 
 const ContactForm = () => {
+  const [searchParams] = useSearchParams();
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -32,18 +35,30 @@ const ContactForm = () => {
   const [showCustomProjectType, setShowCustomProjectType] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const getFormattedProjectTypeName = () => {
+  useEffect(() => {
+    const scope = searchParams.get("scope");
+    if (scope && !formData.description) {
+      setFormData((prev) => ({
+        ...prev,
+        description: `Work needed: ${scope}\n\nApproximate size / location: `,
+      }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const getProjectLabel = () => {
     if (formData.projectType === "custom" && formData.customProjectType) {
       return formData.customProjectType;
     }
-    const typeMap: Record<string, string> = {
-      "industrial-fabrication": "Industrial Fabrication (Structures & Skids)",
-      "sheet-metal-fabrication": "Sheet Metal Fabrication (Enclosures & Frames)",
-      "raw-material-supply": "Raw Material Supply (Jindal Steel Pipes, Plates, Tubes)",
-      "custom-manufacturing": "Custom Manufacturing (CAD Drawings to Part / Laser Blanks)",
-      "quality-export": "Export & Contract Component Supply",
+    const map: Record<string, string> = {
+      "sheds-shades": "Industrial / Govt Shed or Parking Shade",
+      "doors-windows-grills": "Doors, Windows, Safety Grills or Gate",
+      "railings-staircases": "Railings or Steel Staircase",
+      "industrial-racks": "Warehouse / Industrial Storage Racks",
+      "custom-manufacturing": "Custom Welded Frames / Local Partner Work",
+      "raw-material-supply": "Local Steel Sourcing & Cut-to-Size",
     };
-    return typeMap[formData.projectType] || formData.projectType || "General Technical RFQ";
+    return map[formData.projectType] || formData.projectType || "Fabrication Quote";
   };
 
   const submitToBackend = async (showSuccessToast = true) => {
@@ -75,65 +90,58 @@ const ContactForm = () => {
       );
       if (showSuccessToast && (!result || !result.error)) {
         toast({
-          title: "Inquiry Logged Successfully!",
-          description: "Our technical team will review your specifications promptly.",
+          title: "Request Received!",
+          description: "Our team will call or message you shortly.",
         });
       }
-    } catch (e) {
-      // Backend logging optional during direct WhatsApp/Email dispatch
+    } catch {
+      // Optional backend logging during direct WhatsApp / Email dispatch
     }
   };
 
-  const handleWhatsAppSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleWhatsApp = () => {
     if (!formData.name.trim() || !formData.phone.trim()) {
       toast({
-        title: "Name & Phone Required",
-        description: "Please enter at least your name and phone number to start your WhatsApp RFQ.",
+        title: "Name & Phone Needed",
+        description: "Please enter your name and phone number first.",
         variant: "destructive",
       });
       return;
     }
-    const projectTypeName = getFormattedProjectTypeName();
-    const text = encodeURIComponent(
-      `*Technical RFQ Inquiry - MJ Fabrication*\n\n` +
-      `• *Client Name:* ${formData.name}\n` +
-      `• *Phone Number:* ${formData.phone}\n` +
-      `• *Email:* ${formData.email || "Not specified"}\n` +
-      `• *Service Required:* ${projectTypeName}\n` +
-      `• *Project Scope / Specs:* ${formData.description || "Inquiring for fabrication / material quote"}\n` +
-      `• *Estimated Scale / Budget:* ${formData.budgetRange || "To be discussed"}\n\n` +
-      `_Hello MJ Fabrication, please review our RFQ details above. We are sharing our technical drawings / CAD models for quotation._`
-    );
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${text}`, "_blank");
+    const message =
+      `*Quote Request - MJ Fabrication*\n\n` +
+      `• *Name:* ${formData.name}\n` +
+      `• *Phone:* ${formData.phone}\n` +
+      `• *Email:* ${formData.email || "Not given"}\n` +
+      `• *Work Type:* ${getProjectLabel()}\n` +
+      `• *Details:* ${formData.description || "Please share approximate rate"}\n` +
+      `• *Budget:* ${formData.budgetRange || "To discuss"}`;
+    window.open(COMPANY.buildWhatsAppUrl(message), "_blank");
     submitToBackend(false);
   };
 
-  const handleEmailSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleEmail = () => {
     if (!formData.name.trim()) {
       toast({
-        title: "Name Required",
-        description: "Please enter your name to draft the RFQ email.",
+        title: "Name Needed",
+        description: "Please enter your name to draft the email.",
         variant: "destructive",
       });
       return;
     }
-    const projectTypeName = getFormattedProjectTypeName();
-    const subject = encodeURIComponent(`Technical RFQ: ${projectTypeName} - ${formData.name}`);
-    const body = encodeURIComponent(
-      `Dear MJ Fabrication Technical Desk,\n\n` +
-      `I would like to request an RFQ / quote for our project requirements:\n\n` +
-      `• Client Name: ${formData.name}\n` +
-      `• Phone Number: ${formData.phone || "N/A"}\n` +
+    const body =
+      `Hello MJ Fabrication,\n\n` +
+      `I would like a quote for:\n` +
+      `• Name: ${formData.name}\n` +
+      `• Phone: ${formData.phone || "N/A"}\n` +
       `• Email: ${formData.email || "N/A"}\n` +
-      `• Service Pillar: ${projectTypeName}\n` +
-      `• Project Scope & Technical Specifications:\n${formData.description || "Please review our attached drawings."}\n\n` +
-      `• Estimated Scale / Budget: ${formData.budgetRange || "Standard"}\n\n` +
-      `[ATTACH YOUR 2D/3D CAD DRAWINGS (.dwg, .dxf, .step, .pdf) HERE]\n\n` +
-      `Thank you,\n${formData.name}`
+      `• Work Type: ${getProjectLabel()}\n` +
+      `• Details:\n${formData.description || "Please contact me."}\n\n` +
+      `Thank you,\n${formData.name}`;
+    window.open(
+      COMPANY.buildMailtoUrl(`Quote Request: ${getProjectLabel()}`, body),
+      "_self"
     );
-    window.open(`mailto:${EMAIL_ADDRESS}?subject=${subject}&body=${body}`, "_self");
     submitToBackend(false);
   };
 
@@ -148,8 +156,8 @@ const ContactForm = () => {
       (formData.projectType === "custom" && !formData.customProjectType.trim())
     ) {
       toast({
-        title: "Missing Required Fields",
-        description: "Please fill in all required fields before submitting.",
+        title: "Please Fill Required Fields",
+        description: "Complete all marked (*) fields before sending.",
         variant: "destructive",
       });
       return;
@@ -158,11 +166,10 @@ const ContactForm = () => {
     setIsSubmitting(true);
     try {
       await submitToBackend(true);
-      // If contactMethod is whatsapp, also prompt WhatsApp
       if (formData.contactMethod === "whatsapp") {
-        handleWhatsAppSubmit();
+        handleWhatsApp();
       } else if (formData.contactMethod === "email") {
-        handleEmailSubmit();
+        handleEmail();
       }
       setFormData({
         name: "",
@@ -174,10 +181,10 @@ const ContactForm = () => {
         budgetRange: "",
         contactMethod: "whatsapp",
       });
-    } catch (error) {
+    } catch {
       toast({
-        title: "Submission Issue",
-        description: "There was a problem submitting online. Please reach us directly via WhatsApp or Email.",
+        title: "Could Not Send Online",
+        description: "Please tap WhatsApp or call us directly.",
         variant: "destructive",
       });
     } finally {
@@ -185,256 +192,216 @@ const ContactForm = () => {
     }
   };
 
-  const handleInputChange = (field: string, value: string) => {
+  const update = (field: string, value: string) => {
     setFormData((prev) => {
-      const updated = { ...prev, [field]: value };
+      const next = { ...prev, [field]: value };
       if (field === "projectType") {
-        updated.customProjectType = "";
+        next.customProjectType = "";
         setShowCustomProjectType(value === "custom");
       }
-      return updated;
+      return next;
     });
   };
 
   return (
-    <Card className="border border-slate-200/90 shadow-xl rounded-3xl overflow-hidden bg-white">
-      <CardHeader className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-6 sm:p-8">
-        <div className="flex items-center justify-between mb-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-semibold uppercase tracking-wider">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Fast 24-Hr Turnaround Desk
-          </span>
-          <span className="text-xs text-slate-400 font-mono">NDA Protected</span>
-        </div>
-        <CardTitle className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-          Submit RFQ &amp; Drawings
-        </CardTitle>
-        <p className="text-slate-300 text-sm mt-1 leading-relaxed">
-          Submit your CAD models or raw material requirements. You can send directly via WhatsApp or Email for instant technical review.
+    <div className="bg-white border border-[#DDE5F0] rounded-3xl overflow-hidden shadow-sm">
+      <div className="bg-[#1558B0] text-white p-7 sm:p-9">
+        <h2 className="font-display text-2xl sm:text-3xl font-extrabold">
+          Request a Free Quote
+        </h2>
+        <p className="text-sm text-[#DBEAFE] mt-2 leading-relaxed">
+          Tell us what you want built and we’ll reply within 24 hours with a fair estimate.
         </p>
+      </div>
 
-        {/* Quick Direct Channel Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6 pt-4 border-t border-slate-800">
-          <a
-            href="https://wa.me/919712929748?text=Hello%20MJ%20Fabrication,%20I%20would%20like%20to%20submit%20an%20RFQ%20and%20technical%20drawings."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-[1.02]"
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>Direct WhatsApp RFQ</span>
-            <ArrowUpRight className="w-3.5 h-3.5 opacity-80" />
-          </a>
-          <a
-            href="mailto:mjfabworld62@gmail.com?subject=Technical%20RFQ%20%26%20CAD%20Drawing%20Submission%20-%20MJ%20Fabrication"
-            className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-[1.02]"
-          >
-            <Mail className="w-4 h-4" />
-            <span>Direct Email Drawings</span>
-            <ArrowUpRight className="w-3.5 h-3.5 opacity-80" />
-          </a>
-        </div>
-      </CardHeader>
-
-      <CardContent className="p-6 sm:p-8 space-y-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="name" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Full Name *
-              </Label>
-              <Input
-                id="name"
-                type="text"
-                required
-                value={formData.name}
-                onChange={(e) => handleInputChange("name", e.target.value)}
-                placeholder="e.g. Rajesh Patel"
-                className="mt-1 rounded-xl"
-              />
-            </div>
-            <div>
-              <Label htmlFor="phone" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Phone Number (WhatsApp) *
-              </Label>
-              <Input
-                id="phone"
-                type="tel"
-                required
-                value={formData.phone}
-                onChange={(e) => handleInputChange("phone", e.target.value)}
-                placeholder="+91 98765 43210"
-                className="mt-1 rounded-xl"
-              />
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="email" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Email Address *
+      <form onSubmit={handleSubmit} className="p-7 sm:p-9 space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="name" className="text-sm font-semibold text-[#0F172A]">
+              Your Name *
             </Label>
             <Input
-                id="email"
-                type="email"
-                required
-                value={formData.email}
-                onChange={(e) => handleInputChange("email", e.target.value)}
-                placeholder="name@company.com"
-                className="mt-1 rounded-xl"
+              id="name"
+              type="text"
+              required
+              value={formData.name}
+              onChange={(e) => update("name", e.target.value)}
+              placeholder="e.g. Rajesh Patel"
+              className="rounded-xl h-11"
             />
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="phone" className="text-sm font-semibold text-[#0F172A]">
+              Phone / WhatsApp *
+            </Label>
+            <Input
+              id="phone"
+              type="tel"
+              required
+              value={formData.phone}
+              onChange={(e) => update("phone", e.target.value)}
+              placeholder="+91 98765 43210"
+              className="rounded-xl h-11"
+            />
+          </div>
+        </div>
 
-          <div>
-            <Label htmlFor="projectType" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Service Pillar / Requirement Type *
+        <div className="space-y-1.5">
+          <Label htmlFor="email" className="text-sm font-semibold text-[#0F172A]">
+            Email Address *
+          </Label>
+          <Input
+            id="email"
+            type="email"
+            required
+            value={formData.email}
+            onChange={(e) => update("email", e.target.value)}
+            placeholder="you@email.com"
+            className="rounded-xl h-11"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="projectType" className="text-sm font-semibold text-[#0F172A]">
+            What Work Do You Need? *
+          </Label>
+          <Select
+            value={formData.projectType}
+            onValueChange={(v) => update("projectType", v)}
+          >
+            <SelectTrigger className="rounded-xl h-11">
+              <SelectValue placeholder="Choose work type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="sheds-shades">
+                Industrial / Government Shed or Shade
+              </SelectItem>
+              <SelectItem value="doors-windows-grills">
+                Doors, Windows, Safety Grills or Main Gate
+              </SelectItem>
+              <SelectItem value="railings-staircases">
+                Balcony / Safety Railings or Staircase
+              </SelectItem>
+              <SelectItem value="industrial-racks">
+                Warehouse / Industrial Storage Racks
+              </SelectItem>
+              <SelectItem value="custom-manufacturing">
+                Custom Welded Work / Partner CNC Support
+              </SelectItem>
+              <SelectItem value="raw-material-supply">
+                Local Steel Sourcing &amp; Cut-to-Size
+              </SelectItem>
+              <SelectItem value="custom">Other Fabrication Work</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {showCustomProjectType && (
+            <Input
+              id="customProjectType"
+              type="text"
+              required
+              value={formData.customProjectType}
+              onChange={(e) => update("customProjectType", e.target.value)}
+              placeholder="Briefly describe your work"
+              className="mt-2.5 rounded-xl h-11"
+            />
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="description" className="text-sm font-semibold text-[#0F172A]">
+            Site Details / Approximate Size *
+          </Label>
+          <Textarea
+            id="description"
+            required
+            value={formData.description}
+            onChange={(e) => update("description", e.target.value)}
+            placeholder="Example: 40x60 ft factory shed in Naroda GIDC, or window grills for a 4-floor building in Gandhinagar."
+            className="min-h-[120px] rounded-xl"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="budgetRange" className="text-sm font-semibold text-[#0F172A]">
+              Approximate Budget (Optional)
             </Label>
             <Select
-              value={formData.projectType}
-              onValueChange={(value) => handleInputChange("projectType", value)}
+              value={formData.budgetRange}
+              onValueChange={(v) => update("budgetRange", v)}
             >
-              <SelectTrigger className="mt-1 rounded-xl">
-                <SelectValue placeholder="Select primary service requirement" />
+              <SelectTrigger className="rounded-xl h-11">
+                <SelectValue placeholder="Choose budget" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="industrial-fabrication">
-                  Industrial Fabrication (Structures, Skids &amp; Heavy Welds)
-                </SelectItem>
-                <SelectItem value="sheet-metal-fabrication">
-                  Sheet Metal Fabrication (Enclosures, Frames &amp; Brackets)
-                </SelectItem>
-                <SelectItem value="raw-material-supply">
-                  Raw Material Supply (Jindal Steel Pipes, Plates, Tubes)
-                </SelectItem>
-                <SelectItem value="custom-manufacturing">
-                  Custom Manufacturing (CAD Drawings to Part / 12kW Laser Blanks)
-                </SelectItem>
-                <SelectItem value="quality-export">
-                  Quality &amp; Timely Delivery (OEM &amp; Contract Supply)
-                </SelectItem>
-                <SelectItem value="custom">Other Custom Engineering Requirement</SelectItem>
+                <SelectItem value="under-1l">Under ₹1,00,000</SelectItem>
+                <SelectItem value="1l-5l">₹1,00,000 – ₹5,00,000</SelectItem>
+                <SelectItem value="5l-15l">₹5,00,000 – ₹15,00,000</SelectItem>
+                <SelectItem value="15l-50l">₹15,00,000 – ₹50,00,000</SelectItem>
+                <SelectItem value="above-50l">Above ₹50,00,000</SelectItem>
               </SelectContent>
             </Select>
-            {showCustomProjectType && (
-              <div className="mt-2">
-                <Label htmlFor="customProjectType" className="text-xs font-bold text-slate-700">
-                  Specify Custom Requirement *
-                </Label>
-                <Input
-                  id="customProjectType"
-                  type="text"
-                  required={formData.projectType === "custom"}
-                  value={formData.customProjectType || ""}
-                  onChange={(e) =>
-                    handleInputChange("customProjectType", e.target.value)
-                  }
-                  className="mt-1 rounded-xl"
-                />
-              </div>
-            )}
           </div>
 
-          <div>
-            <Label htmlFor="description" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Technical Specifications &amp; Project Scope *
+          <div className="space-y-1.5">
+            <Label htmlFor="contactMethod" className="text-sm font-semibold text-[#0F172A]">
+              Best Way to Reply
             </Label>
-            <Textarea
-              id="description"
-              required
-              value={formData.description}
-              onChange={(e) => handleInputChange("description", e.target.value)}
-              placeholder="Specify requirements: material grade (Jindal MS/SS), thickness (mm), dimensions, drawing references, tolerance requirements, quantity, and target delivery schedule."
-              className="mt-1 min-h-[110px] rounded-xl"
-            />
-            <p className="text-xs text-slate-500 mt-1">
-              Have CAD drawings? You can attach them directly when submitting via WhatsApp or Email.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="budgetRange" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Estimated Project Scope (Optional)
-              </Label>
-              <Select
-                value={formData.budgetRange}
-                onValueChange={(value) => handleInputChange("budgetRange", value)}
-              >
-                <SelectTrigger className="mt-1 rounded-xl">
-                  <SelectValue placeholder="Select estimated volume / scale" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="under-1l">Under ₹1,00,000</SelectItem>
-                  <SelectItem value="1l-5l">₹1,00,000 - ₹5,00,000</SelectItem>
-                  <SelectItem value="5l-15l">₹5,00,000 - ₹15,00,000</SelectItem>
-                  <SelectItem value="15l-50l">₹15,00,000 - ₹50,00,000</SelectItem>
-                  <SelectItem value="above-50l">Above ₹50,00,000 / High-Volume Supply</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label htmlFor="contactMethod" className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Preferred Response Channel
-              </Label>
-              <Select
-                value={formData.contactMethod}
-                onValueChange={(value) =>
-                  handleInputChange("contactMethod", value)
-                }
-              >
-                <SelectTrigger className="mt-1 rounded-xl">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="whatsapp">WhatsApp (+91 97129 29748)</SelectItem>
-                  <SelectItem value="email">Email (mjfabworld62@gmail.com)</SelectItem>
-                  <SelectItem value="phone">Phone Call</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Action Buttons for WhatsApp, Email and Online Submission */}
-          <div className="pt-4 border-t border-slate-100 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Button
-                type="button"
-                onClick={() => handleWhatsAppSubmit()}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md text-sm sm:text-base flex items-center justify-center gap-2"
-                size="lg"
-              >
-                <MessageCircle className="w-5 h-5 shrink-0" />
-                <span>Send RFQ via WhatsApp</span>
-              </Button>
-
-              <Button
-                type="button"
-                onClick={() => handleEmailSubmit()}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md text-sm sm:text-base flex items-center justify-center gap-2"
-                size="lg"
-              >
-                <Mail className="w-5 h-5 shrink-0" />
-                <span>Email RFQ &amp; Drawings</span>
-              </Button>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              variant="outline"
-              className="w-full border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold py-3 rounded-xl text-xs sm:text-sm"
+            <Select
+              value={formData.contactMethod}
+              onValueChange={(v) => update("contactMethod", v)}
             >
-              <Send className="w-4 h-4 mr-2" />
-              <span>{isSubmitting ? "Submitting..." : "Submit Online Inquiry to Database"}</span>
-            </Button>
-
-            <p className="text-[11px] text-center text-slate-500 leading-relaxed pt-1">
-              Direct Desk Contact: <strong className="text-slate-800">WhatsApp: +91 97129 29748</strong> | <strong className="text-slate-800">Email: mjfabworld62@gmail.com</strong>
-            </p>
+              <SelectTrigger className="rounded-xl h-11">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                <SelectItem value="phone">Phone Call</SelectItem>
+                <SelectItem value="email">Email</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+
+        <div className="pt-4 border-t border-[#EDF2F7] space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <MagneticButton className="w-full">
+              <button
+                type="button"
+                onClick={handleWhatsApp}
+                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#15803D] hover:bg-[#116932] text-white font-bold text-sm shadow-sm transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Send on WhatsApp
+              </button>
+            </MagneticButton>
+
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              transition={TACTILE_SPRING}
+              onClick={handleEmail}
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#1558B0] hover:bg-[#0F448B] text-white font-bold text-sm shadow-sm transition-colors"
+            >
+              <Mail className="w-4 h-4" />
+              Send by Email
+            </motion.button>
+          </div>
+
+          <motion.button
+            type="submit"
+            disabled={isSubmitting}
+            whileTap={{ scale: 0.97 }}
+            transition={TACTILE_SPRING}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full border border-[#CBD5E1] hover:bg-[#F4F7FC] text-[#334155] font-semibold text-sm transition-colors disabled:opacity-50"
+          >
+            <Send className="w-4 h-4" />
+            {isSubmitting ? "Sending..." : "Save Inquiry Online"}
+          </motion.button>
+        </div>
+      </form>
+    </div>
   );
 };
 

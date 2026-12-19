@@ -1,77 +1,71 @@
-import { Award, ShieldCheck, Factory, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
-import { TextGenerateEffect } from "@/components/ui/aceternity/text-generate-effect";
-import { CardContainer, CardBody, CardItem } from "@/components/ui/aceternity/3d-card";
+import {
+  AnimatedCounter,
+  EASE_OUT,
+  RevealHeading,
+} from "../motion/IndustrialMotion";
+import { SteelCADViewer } from "../motion/SteelCADViewer";
+
+const STATS = [
+  { value: 20, suffix: "+", label: "Years Experience", note: "Working since 2003" },
+  { value: 1500, suffix: "+", label: "Projects Completed", note: "Homes, factories & govt" },
+  { value: 100, suffix: "%", label: "Right-Gauge Steel", note: "Checked before building" },
+  { value: 24, suffix: " hrs", label: "Fast Quote Reply", note: "Call or WhatsApp anytime" },
+];
 
 const AboutSummary = () => {
-  const stats = [
-    { number: "20+", label: "Years Industrial Experience", sub: "Established in 2003" },
-    { number: "1,500+", label: "Projects Completed", sub: "OEM & Industrial Clients" },
-    { number: "100%", label: "Genuine Jindal Steel", sub: "Traceable Prime Material" },
-    { number: "Drawing-to-Part", label: "Custom Manufacturing", sub: "Strict Technical Compliance" },
-  ];
-
   return (
-    <section className="py-20 bg-gradient-to-b from-white via-slate-50 to-white relative overflow-hidden">
+    <section className="py-20 lg:py-28 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-14"
-        >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100 text-blue-700 text-xs sm:text-sm font-semibold mb-4 tracking-wide uppercase">
-            <Award className="w-4 h-4 text-blue-600" />
-            20+ Years of Manufacturing Excellence • Est. 2003
-          </div>
-          <h2 className="text-3xl md:text-5xl font-black text-slate-900 tracking-tight mb-6">
-            Fabrication &amp; Customized Metal Solutions
+        {/* Clean Clear Intro — Law of Proximity */}
+        <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-[#EAF2FD] text-[#1558B0] text-xs font-bold">
+            About MJ Fabrication · Ahmedabad
+          </span>
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight leading-tight">
+            <RevealHeading>One Trusted Workshop for Every Steel Need</RevealHeading>
           </h2>
-          
-          <div className="max-w-4xl mx-auto mb-6">
-            <TextGenerateEffect
-              words="MJ Fabrication provides fabrication and customized metal manufacturing solutions tailored to customer requirements. We work with customer drawings, technical specifications, and project needs to deliver practical and reliable fabrication solutions."
-              className="text-lg md:text-xl text-slate-800 font-semibold leading-relaxed"
-              duration={0.4}
-            />
-          </div>
-
-          <p className="text-base text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Operating from our equipped fabrication facility in Naroda, Ahmedabad, Gujarat, we support equipment manufacturers, OEMs, engineering firms, and industrial projects with precision workmanship, raw material supply, and dependable on-time delivery.
+          <p className="text-base sm:text-lg text-[#475569] leading-relaxed">
+            Whether you need a factory shed, a full building’s window grills and doors, sturdy railings, warehouse racks, or custom welded work — backed by trusted local Ahmedabad vendor partners, we build it strong, on time, and at a fair price.
           </p>
-        </motion.div>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat, index) => (
-            <CardContainer key={index} className="w-full">
-              <CardBody className="bg-white border border-slate-200/90 rounded-2xl shadow-sm hover:shadow-xl hover:border-blue-500/40 transition-all duration-300 p-6 w-full h-auto flex flex-col justify-center text-center">
-                <CardItem
-                  translateZ={30}
-                  className="w-full text-center text-3xl sm:text-4xl font-black text-blue-600 mb-2 tracking-tight"
-                >
-                  {stat.number}
-                </CardItem>
-                <CardItem
-                  translateZ={20}
-                  className="w-full text-center text-sm sm:text-base font-bold text-slate-800 mb-1"
-                >
-                  {stat.label}
-                </CardItem>
-                <CardItem
-                  translateZ={15}
-                  className="w-full text-center text-xs text-slate-500 font-medium"
-                >
-                  {stat.sub}
-                </CardItem>
-              </CardBody>
-            </CardContainer>
+        {/* 4 Friendly Trust Numbers */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 mb-20">
+          {STATS.map((stat, idx) => (
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.45, delay: idx * 0.06, ease: EASE_OUT }}
+              className="bg-[#F4F7FC] border border-[#DDE5F0] rounded-2xl p-7 text-center"
+            >
+              <div className="font-display text-4xl sm:text-5xl font-extrabold text-[#1558B0] mb-2">
+                <AnimatedCounter value={stat.value} suffix={stat.suffix} />
+              </div>
+              <div className="text-sm sm:text-base font-bold text-[#0F172A]">
+                {stat.label}
+              </div>
+              <div className="text-xs text-[#64748B] mt-1">{stat.note}</div>
+            </motion.div>
           ))}
         </div>
+
+        {/* Interactive 3D Human-Scale Size Preview */}
+        <div className="max-w-3xl mx-auto text-center mb-10 space-y-2">
+          <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
+            Preview Real-World Size in 3D
+          </h3>
+          <p className="text-sm sm:text-base text-[#475569]">
+            Switch between a shed, door &amp; grill, railing, or storage rack. The orange figure shows a normal person’s height for easy comparison.
+          </p>
+        </div>
+
+        <SteelCADViewer />
       </div>
     </section>
   );
 };
 
 export default AboutSummary;
-

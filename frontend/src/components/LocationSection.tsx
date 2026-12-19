@@ -1,94 +1,93 @@
-
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { MapPin, Phone, Mail, Clock } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Navigation } from "lucide-react";
+import { COMPANY } from "@/data/companyData";
+import { MagneticButton } from "./motion/IndustrialMotion";
 
 const LocationSection = () => {
-  const coordinates = "23.074306202160145,72.66806189480481";
-  const mapUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3671.5!2d${coordinates}!3d${coordinates}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjPCsDA0JzI3LjUiTiA3MsKwNDAnMDUuMCJF!5e0!3m2!1sen!2sin!4v1234567890123`;
-
-  const handleDirections = () => {
-    window.open(`https://www.google.com/maps/dir//${coordinates}/@${coordinates},15z`, '_blank');
-  };
-
   return (
-    <section className="py-16 bg-gray-50">
+    <section className="py-20 lg:py-28 bg-[#F4F7FC] border-t border-[#DDE5F0]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-            Visit Our Facility
+        <div className="max-w-2xl mb-14 space-y-3">
+          <span className="inline-block px-3 py-1 rounded-full bg-[#EAF2FD] text-[#1558B0] text-xs font-bold">
+            Workshop Location
+          </span>
+          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
+            Visit Us in Nava Naroda, Ahmedabad
           </h2>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Located in the heart of Ahmedabad's industrial area, easily accessible from all major parts of the city
+          <p className="text-base text-[#475569] leading-relaxed">
+            Easy access from Naroda, Odhav, Vatva, Gandhinagar, and GIFT City. Walk in anytime during working hours.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Map */}
-          <Card className="overflow-hidden">
-            <CardContent className="p-0">
-              <div className="relative h-96">
-                <iframe
-                  src={mapUrl}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title="MJ Fabrication Location"
-                ></iframe>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          <div className="lg:col-span-7 bg-white border border-[#DDE5F0] rounded-2xl overflow-hidden shadow-sm min-h-[380px]">
+            <iframe
+              src={COMPANY.mapsEmbedUrl}
+              width="100%"
+              height="100%"
+              style={{ border: 0, minHeight: "380px" }}
+              allowFullScreen
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title="MJ Fabrication Location - Nava Naroda, Ahmedabad, Gujarat"
+            />
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col gap-6">
+            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-8 shadow-sm flex-1 flex flex-col justify-between">
+              <div className="space-y-4">
+                <div className="w-11 h-11 rounded-xl bg-[#EAF2FD] text-[#1558B0] flex items-center justify-center">
+                  <MapPin className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-display text-xl font-bold text-[#0F172A] mb-2">
+                    MJ Fabrication
+                  </h3>
+                  <div className="text-sm text-[#475569] space-y-1 leading-relaxed">
+                    <p>{COMPANY.address.line1}</p>
+                    <p>{COMPANY.address.line2}</p>
+                    <p>
+                      {COMPANY.address.city}, {COMPANY.address.state} –{" "}
+                      {COMPANY.address.postalCode}
+                    </p>
+                  </div>
+                </div>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Contact Information */}
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5 text-blue-600" />
-                  Our Location
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <p className="font-semibold">MJ FABRICATION</p>
-                  <p>31, Maheshwari Park Society</p>
-                  <p>Amarpark Rcc Rd, Vasant Vihar 2</p>
-                  <p>Nava Naroda, Ahmedabad</p>
-                  <p>Gujarat - 382330, India</p>
-                </div>
-                <button
-                  onClick={handleDirections}
-                  className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  Get Directions
-                </button>
-              </CardContent>
-            </Card>
+              <div className="mt-8">
+                <MagneticButton>
+                  <a
+                    href={COMPANY.mapsDirectionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1558B0] hover:bg-[#0F448B] text-white text-sm font-bold shadow-sm transition-colors"
+                  >
+                    <Navigation className="w-4 h-4" />
+                    Get Directions
+                  </a>
+                </MagneticButton>
+              </div>
+            </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Phone className="h-5 w-5 text-blue-600" />
-                  Contact Details
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-gray-400" />
-                  <span>+91 9712929748</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Mail className="h-4 w-4 text-gray-400" />
-                  <span>mjfabworld62@gmail.com</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Clock className="h-4 w-4 text-gray-400" />
-                  <span>Mon - Sun: 9:00 AM - 7:00 PM</span>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="bg-white border border-[#DDE5F0] rounded-2xl p-7 shadow-sm space-y-3.5 text-sm">
+              <a
+                href={`tel:+${COMPANY.phoneRaw}`}
+                className="flex items-center gap-3 text-[#0F172A] font-semibold hover:text-[#1558B0] tabular-nums"
+              >
+                <Phone className="w-4 h-4 text-[#1558B0]" />
+                {COMPANY.phoneDisplay}
+              </a>
+              <a
+                href={`mailto:${COMPANY.email}`}
+                className="flex items-center gap-3 text-[#475569] hover:text-[#1558B0]"
+              >
+                <Mail className="w-4 h-4 text-[#1558B0]" />
+                {COMPANY.email}
+              </a>
+              <div className="flex items-center gap-3 text-[#475569]">
+                <Clock className="w-4 h-4 text-[#EA6A1A]" />
+                {COMPANY.hours}
+              </div>
+            </div>
           </div>
         </div>
       </div>

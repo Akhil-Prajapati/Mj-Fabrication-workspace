@@ -1,62 +1,86 @@
 import HeroCarousel from "@/components/home/HeroCarousel";
-import ServicesGrid from "@/components/home/ServicesGrid";
-import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
-import GlobalReach from "@/components/home/GlobalReach";
 import AboutSummary from "@/components/home/AboutSummary";
+import ServicesGrid from "@/components/home/ServicesGrid";
 import ProjectsGallery from "@/components/home/ProjectsGallery";
+import { RFQScopeBuilder } from "@/components/home/RFQScopeBuilder";
+import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
 import ProcessSection from "@/components/home/ProcessSection";
+import GlobalReach from "@/components/home/GlobalReach";
 import CustomerReviews from "@/components/home/CustomerReviews";
-import AdminAccess from "@/components/home/AdminAccess";
+import FAQSection from "@/components/home/FAQSection";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import { COMPANY, SEO_FAQS } from "@/data/companyData";
 
 const Index = () => {
-  const homeJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: "MJ Fabrication - Fabrication & Customized Metal Manufacturing Solutions",
-    description:
-      "MJ Fabrication provides fabrication and customized metal manufacturing solutions tailored to customer requirements. Industrial fabrication, sheet metal fabrication, raw material supply, custom manufacturing, and timely delivery.",
-    url: "https://mjfabrication.in/",
-    mainEntity: {
-      "@type": "LocalBusiness",
-      name: "MJ Fabrication",
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "Nava Naroda",
-        addressLocality: "Naroda",
-        addressRegion: "Gujarat",
-        postalCode: "382330",
-        addressCountry: "IN",
+  const homeJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: "MJ Fabrication - Industrial Sheds, Shades, Railings, Doors, Windows, Grills & Racks in Ahmedabad, Gandhinagar & Gujarat",
+      description:
+        "MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad) builds industrial & government sheds, parking shades, doors, window grills, heavy railings, staircases, storage racks, and custom steelwork backed by trusted local Ahmedabad & Gujarat vendor partners.",
+      url: "https://mjfabrication.in/",
+      mainEntity: {
+        "@type": ["LocalBusiness", "ManufacturingBusiness"],
+        name: COMPANY.name,
+        telephone: `+${COMPANY.phoneRaw}`,
+        email: COMPANY.email,
+        foundingDate: COMPANY.established,
+        taxID: COMPANY.gstin,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: `${COMPANY.address.line1}, ${COMPANY.address.line2}`,
+          addressLocality: COMPANY.address.city,
+          addressRegion: COMPANY.address.state,
+          postalCode: COMPANY.address.postalCode,
+          addressCountry: "IN",
+        },
+        geo: {
+          "@type": "GeoCoordinates",
+          latitude: String(COMPANY.coordinates.lat),
+          longitude: String(COMPANY.coordinates.lng),
+        },
+        areaServed: [
+          { "@type": "City", name: "Ahmedabad" },
+          { "@type": "City", name: "Gandhinagar" },
+          { "@type": "State", name: "Gujarat" },
+          { "@type": "Place", name: "GIFT City, Gandhinagar" },
+          { "@type": "Place", name: "Naroda, Odhav, Vatva, Kathwada, Sanand & Changodar GIDC" },
+          { "@type": "Country", name: "India" },
+          { "@type": "Place", name: "Europe" },
+          { "@type": "Place", name: "Gulf and Middle East" },
+        ],
       },
-      geo: {
-        "@type": "GeoCoordinates",
-        latitude: "23.0821",
-        longitude: "72.6307",
-      },
-      areaServed: [
-        { "@type": "Place", name: "Europe" },
-        { "@type": "Place", name: "Gulf and Middle East" },
-        { "@type": "Country", name: "India" },
-      ],
-      knowsLanguage: ["en", "hi", "gu"],
     },
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: SEO_FAQS.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ];
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-white">
       <SEO jsonLd={homeJsonLd} />
       <Header />
-      <HeroCarousel />
-      <ServicesGrid />
-      <MachineryInfrastructure />
-      <GlobalReach />
-      <AboutSummary />
-      <ProjectsGallery />
-      <ProcessSection />
-      <CustomerReviews />
-      <AdminAccess />
+      <main>
+        <HeroCarousel />
+        <AboutSummary />
+        <ServicesGrid />
+        <ProjectsGallery />
+        <RFQScopeBuilder />
+        <MachineryInfrastructure />
+        <ProcessSection />
+        <GlobalReach />
+        <CustomerReviews />
+        <FAQSection />
+      </main>
       <Footer />
     </div>
   );

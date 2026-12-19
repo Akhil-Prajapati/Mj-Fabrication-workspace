@@ -1,69 +1,111 @@
-import { InfiniteMovingCards } from "@/components/ui/aceternity";
-import { Star, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { motion } from "framer-motion";
+import { CLIENT_REVIEWS } from "@/data/companyData";
+import {
+  DirectionalSlide,
+  RevealHeading,
+  TACTILE_SPRING,
+} from "../motion/IndustrialMotion";
 
 const CustomerReviews = () => {
-  const reviews = [
-    {
-      name: "Rajesh V. Patel",
-      title: "Head of Procurement • Equipment OEM",
-      quote:
-        "MJ Fabrication has been our trusted partner for prime Jindal Steel pipe and structural hollow section supply. Mill test reports are consistently traceable, and deliveries to our assembly plant are always on schedule.",
-    },
-    {
-      name: "Vikram Sengupta",
-      title: "Chief Operations Engineer • Heavy Machinery Works",
-      quote:
-        "Their 12kW fiber laser cutting precision and clean edge finish on heavy mounting flanges reduced our secondary machining by 40%. The parts match our technical drawings to the exact millimetre.",
-    },
-    {
-      name: "Siddharth Mehta",
-      title: "Plant Technical Director • Switchgear & Automation Firm",
-      quote:
-        "We rely on MJ Fabrication for IP-rated customized sheet metal enclosures and console chassis. The 250-ton CNC press brake bending accuracy is repeatable across batch runs of 100+ units.",
-    },
-    {
-      name: "Arun K. Sharma",
-      title: "Senior Project Lead • EPC Engineering Contractor",
-      quote:
-        "Exceptional structural steel welding quality and heavy fabrication capability. Their Naroda facility easily handles our large equipment skids and heavy welded assemblies with complete dimensional accuracy.",
-    },
-    {
-      name: "Anand M. Desai",
-      title: "Supply Chain Manager • Industrial Engineering Solutions",
-      quote:
-        "Prompt turnaround on customized metal manufacturing based directly on our 3D CAD models. Transparent pricing, strict drawing compliance, and export-grade protective packaging.",
-    },
-  ];
+  const [active, setActive] = useState(0);
+  const [direction, setDirection] = useState(1);
+
+  const prev = () => {
+    setDirection(-1);
+    setActive((i) => (i - 1 + CLIENT_REVIEWS.length) % CLIENT_REVIEWS.length);
+  };
+
+  const next = () => {
+    setDirection(1);
+    setActive((i) => (i + 1) % CLIENT_REVIEWS.length);
+  };
+
+  const review = CLIENT_REVIEWS[active];
 
   return (
-    <section className="py-20 bg-slate-900 text-white relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-400 text-xs sm:text-sm font-semibold tracking-wide uppercase mb-4">
-            <ShieldCheck className="w-4 h-4 text-blue-400" />
-            Client Trust &amp; Testimonials
+    <section className="py-20 lg:py-28 bg-[#F4F7FC] border-t border-[#DDE5F0]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-14 space-y-3">
+          <div className="inline-flex items-center gap-1 text-[#EA6A1A]">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Star key={i} className="w-5 h-5 fill-[#EA6A1A]" />
+            ))}
           </div>
-          <h2 className="text-3xl md:text-5xl font-black text-white mb-4 tracking-tight">
-            Client &amp; Partner Feedback
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight">
+            <RevealHeading>What Our Clients Say</RevealHeading>
           </h2>
-          <p className="text-base md:text-lg text-slate-400 max-w-2xl mx-auto">
-            Feedback from equipment OEMs, infrastructure contractors, and engineering firms that rely on MJ Fabrication for precision manufacturing.
+          <p className="text-base text-[#475569]">
+            Feedback from factory owners, builders, and project leads across Ahmedabad &amp; Gujarat.
           </p>
         </div>
 
-        <div className="rounded-3xl overflow-hidden py-4">
-          <InfiniteMovingCards items={reviews} direction="right" speed="slow" />
-        </div>
+        <div className="bg-white border border-[#DDE5F0] rounded-3xl p-8 sm:p-12 shadow-sm">
+          <div className="min-h-[160px] overflow-hidden">
+            <DirectionalSlide slideKey={active} direction={direction}>
+              <p className="text-lg sm:text-2xl font-medium text-[#0F172A] leading-relaxed mb-8">
+                “{review.quote}”
+              </p>
 
-        <div className="text-center mt-12">
-          <div className="inline-flex items-center gap-3 bg-slate-800/80 border border-slate-700/60 px-6 py-3 rounded-full text-xs sm:text-sm font-medium text-slate-300">
-            <div className="flex items-center gap-1 text-amber-400">
-              {Array.from({ length: 5 }, (_, i) => (
-                <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="font-display text-lg font-bold text-[#0F172A]">
+                    {review.name}
+                  </div>
+                  <div className="text-sm text-[#64748B]">
+                    {review.role} · <span className="text-[#1558B0] font-semibold">{review.location}</span>
+                  </div>
+                </div>
+              </div>
+            </DirectionalSlide>
+          </div>
+
+          <div className="mt-8 pt-6 border-t border-[#EDF2F7] flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {CLIENT_REVIEWS.map((r, i) => (
+                <button
+                  key={r.name}
+                  type="button"
+                  onClick={() => {
+                    if (i === active) return;
+                    setDirection(i > active ? 1 : -1);
+                    setActive(i);
+                  }}
+                  aria-label={`Read review by ${r.name}`}
+                  className="py-1"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-all duration-300 ${
+                      i === active ? "w-8 bg-[#1558B0]" : "w-2 bg-[#CBD5E1] hover:bg-[#94A3B8]"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
-            <span className="text-white font-bold">5.0 / 5.0 Rating</span>
-            <span className="text-slate-400">• 20+ Years Trusted B2B Manufacturing</span>
+
+            <div className="flex items-center gap-2">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                transition={TACTILE_SPRING}
+                onClick={prev}
+                aria-label="Previous review"
+                className="w-10 h-10 rounded-full border border-[#DDE5F0] hover:bg-[#EAF2FD] hover:border-[#1558B0] text-[#0F172A] flex items-center justify-center transition-colors"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </motion.button>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                transition={TACTILE_SPRING}
+                onClick={next}
+                aria-label="Next review"
+                className="w-10 h-10 rounded-full border border-[#DDE5F0] hover:bg-[#EAF2FD] hover:border-[#1558B0] text-[#0F172A] flex items-center justify-center transition-colors"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </motion.button>
+            </div>
           </div>
         </div>
       </div>

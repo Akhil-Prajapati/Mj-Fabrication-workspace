@@ -1,35 +1,32 @@
 import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
-import { AlertTriangle, Home } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 const NotFound = () => {
   const location = useLocation();
 
   useEffect(() => {
-    console.error(
-      "404 Error: User attempted to access non-existent route:",
-      location.pathname
-    );
+    console.error("404 Error:", location.pathname);
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
-      <div className="text-center p-10 bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full">
-        <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <AlertTriangle className="w-8 h-8" />
-        </div>
-        <h1 className="text-5xl font-black mb-2 text-slate-900 tracking-tight">
+    <div className="min-h-screen flex items-center justify-center bg-[#F4F7FC] px-4">
+      <div className="text-center p-10 bg-white border border-[#DDE5F0] rounded-3xl shadow-sm max-w-md w-full space-y-5">
+        <div className="font-display text-7xl font-extrabold text-[#1558B0] tabular-nums">
           404
+        </div>
+        <h1 className="font-display text-2xl font-bold text-[#0F172A]">
+          Page Not Found
         </h1>
-        <p className="text-sm text-slate-600 mb-6">
-          Sorry, the page you are looking for does not exist.
+        <p className="text-sm text-[#64748B]">
+          Sorry, we couldn’t find the page you were looking for.
         </p>
         <Link
           to="/"
-          className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 transition-colors font-bold text-sm gap-2"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1558B0] hover:bg-[#0F448B] text-white font-bold text-sm transition-colors"
         >
-          <Home className="w-4 h-4" />
-          Return to Home
+          <ArrowLeft className="w-4 h-4" />
+          Back to Home
         </Link>
       </div>
     </div>

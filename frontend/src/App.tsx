@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import ScrollToTop from "@/components/ScrollToTop";
 import Index from "./pages/Index";
 import About from "./pages/About";
@@ -31,45 +32,47 @@ const PublicChatWidget = () => {
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <ScrollToTop />
-        <Routes>
-          {/* Public routes */}
-          <Route path="/admin" element={<AdminLogin />} />
-          {/* Protected admin routes (all nested under /admin/*) */}
-          <Route
-            path="/admin/*"
-            element={
-              <AuthGuard>
-                <AdminLayout />
-              </AuthGuard>
-            }
-          >
-            <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="invoices" element={<InvoiceGeneration />} />
-            <Route path="customers" element={<CustomerManagement />} />
-            <Route path="inventory" element={<InventoryManagement />} />
-            <Route path="inquiries" element={<InquiryManagement />} />
-            <Route path="reports" element={<Reports />} />
-            <Route path="profile" element={<CompanyProfile />} />
-            <Route path="company" element={<CompanyProfile />} />
-          </Route>
-          {/* Other public routes */}
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/" element={<Index />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/gallery" element={<Gallery />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        <PublicChatWidget />
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <MotionConfig reducedMotion="user">
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            {/* Public routes */}
+            <Route path="/admin" element={<AdminLogin />} />
+            {/* Protected admin routes (all nested under /admin/*) */}
+            <Route
+              path="/admin/*"
+              element={
+                <AuthGuard>
+                  <AdminLayout />
+                </AuthGuard>
+              }
+            >
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="invoices" element={<InvoiceGeneration />} />
+              <Route path="customers" element={<CustomerManagement />} />
+              <Route path="inventory" element={<InventoryManagement />} />
+              <Route path="inquiries" element={<InquiryManagement />} />
+              <Route path="reports" element={<Reports />} />
+              <Route path="profile" element={<CompanyProfile />} />
+              <Route path="company" element={<CompanyProfile />} />
+            </Route>
+            {/* Other public routes */}
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/" element={<Index />} />
+            <Route path="/services" element={<Services />} />
+            <Route path="/gallery" element={<Gallery />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <PublicChatWidget />
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </MotionConfig>
 );
 
 export default App;

@@ -1,70 +1,59 @@
-
-import { motion } from 'framer-motion';
-import { FileCode2, Layers, Cpu, Flame, ShieldCheck, Truck } from 'lucide-react';
-import { TracingBeam, HoverEffect } from "@/components/ui/aceternity";
+import { motion } from "framer-motion";
+import { SIMPLE_STEPS } from "@/data/companyData";
+import { EASE_OUT, RevealHeading } from "../motion/IndustrialMotion";
 
 const ProcessSection = () => {
-  const processes = [
-    {
-      title: "CAD & DFM Engineering Review",
-      description: "Detailed design-for-manufacturing analysis of customer 2D/3D CAD models, tolerance optimization, and nesting.",
-      icon: FileCode2,
-      badge: "Step 01",
-    },
-    {
-      title: "Prime Material Allocation",
-      description: "Direct sourcing of prime Jindal Steel plates, sections, and structural tubes with traceable heat-number mill test reports.",
-      icon: Layers,
-      badge: "Step 02",
-    },
-    {
-      title: "12kW CNC Laser & Press Brake",
-      description: "High-speed fiber laser profiling to ±0.05mm and 250-ton multi-axis hydraulic bending with dynamic crowning.",
-      icon: Cpu,
-      badge: "Step 03",
-    },
-    {
-      title: "Certified Heavy Bay Welding",
-      description: "Qualified welders conducting robotic MIG, TIG, and submerged arc welding in our equipped heavy assembly bays.",
-      icon: Flame,
-      badge: "Step 04",
-    },
-    {
-      title: "Multi-Stage NDT & Quality Gate",
-      description: "Dimensional vernier inspection, dye-penetrant testing, and surface coating DFT thickness verification.",
-      icon: ShieldCheck,
-      badge: "Step 05",
-    },
-    {
-      title: "Domestic & Export Dispatch",
-      description: "Protective crating, moisture-barrier wrapping, and containerized road/sea dispatch to domestic OEMs & export clients.",
-      icon: Truck,
-      badge: "Step 06",
-    },
-  ];
-
   return (
-    <section className="py-24 bg-slate-900 text-white relative overflow-hidden">
-      <TracingBeam className="px-6">
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-400 text-xs sm:text-sm font-semibold tracking-wide uppercase mb-4">
-              Quality Engineered Workflow
-            </div>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-white mb-4">
-              Our Industrial Execution Process
-            </h2>
-            <p className="text-base md:text-lg text-slate-400 max-w-2xl mx-auto">
-              From technical drawing sign-off to containerized dispatch, every milestone adheres to rigorous manufacturing protocols.
-            </p>
-          </div>
-
-          <HoverEffect items={processes} className="py-6" />
+    <section className="py-20 lg:py-28 bg-white border-t border-[#DDE5F0]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mx-auto text-center mb-16 space-y-3">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-[#EAF2FD] text-[#1558B0] text-xs font-bold">
+            How It Works
+          </span>
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight">
+            <RevealHeading>4 Simple Steps From Idea to Installation</RevealHeading>
+          </h2>
+          <p className="text-base text-[#475569] leading-relaxed">
+            No confusing process — just honest advice, clear pricing, and timely fitting.
+          </p>
         </div>
-      </TracingBeam>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          {SIMPLE_STEPS.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <motion.div
+                key={item.step}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: "some" }}
+                transition={{ duration: 0.45, delay: idx * 0.07, ease: EASE_OUT }}
+                className="bg-[#F4F7FC] border border-[#DDE5F0] rounded-2xl p-7 flex flex-col gap-5"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-xl bg-[#1558B0] text-white flex items-center justify-center shadow-sm">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <span className="font-display text-2xl font-extrabold text-[#CBD5E1] tabular-nums">
+                    0{item.step}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[#475569] leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 };
 
 export default ProcessSection;
-

@@ -39,14 +39,14 @@ const capabilities = [
     title: "Raw Material Supply",
     badge: "Certified Stock",
     description:
-      "Prime structural steel, pipes, plates, angles, and channels sourced directly from Jindal Steel with full mill test compliance.",
+      "IS-standard structural steel, pipes, plates, angles, and channels sourced through trusted local Ahmedabad and Gujarat steel dealers with weight & gauge check.",
     features: [
-      "Jindal Steel Material",
-      "Custom Profile Sizing",
-      "Traceable Mill Test Reports",
+      "Verified Local Steel Dealers",
+      "Custom Cut-to-Size Supply",
+      "Weight & Thickness Checked",
     ],
     icon: Truck,
-    image: "/optimized/raw-material-supply.webp",
+    image: "/images/raw-material-steel.webp",
   },
   {
     title: "Custom Manufacturing",

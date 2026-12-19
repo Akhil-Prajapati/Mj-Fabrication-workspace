@@ -8,83 +8,61 @@ interface SEOProps {
   ogDescription?: string;
   ogImage?: string;
   canonicalUrl?: string;
-  jsonLd?: object;
+  jsonLd?: object | object[];
 }
 
 const SEO = ({
-  title = "MJ Fabrication | Custom Metal Manufacturing & Industrial Fabrication Solutions",
-  description = "MJ Fabrication provides fabrication and customized metal manufacturing solutions tailored to customer requirements. We work with customer drawings, technical specifications, and project needs to deliver practical and reliable fabrication solutions.",
-  keywords = "MJ Fabrication, industrial fabrication, customized metal manufacturing, sheet metal fabrication, raw material supply Jindal Steel, custom manufacturing, build to drawing fabrication, metal enclosures and brackets",
+  title = "MJ Fabrication | Industrial Metal Fabrication & CNC Laser Cutting in Ahmedabad, Gandhinagar & Gujarat",
+  description = "MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad) builds industrial & government sheds, parking shades, doors, window grills, heavy railings, staircases, warehouse racks, and custom steelwork supported by trusted local Ahmedabad & Gujarat vendor partners.",
+  keywords = "fabrication Ahmedabad, industrial shed manufacturer Ahmedabad, parking shade fabrication Gujarat, steel railing Gandhinagar, MS door window grill Ahmedabad, industrial rack manufacturer Ahmedabad, government fabrication contractor Gujarat, builder site fabrication work Ahmedabad, Naroda GIDC fabrication, Vatva Odhav Kathwada steel work, GIFT City fabrication, local steel fabrication support Gujarat, MJ Fabrication",
   ogTitle,
   ogDescription,
-  ogImage = "https://mjfabrication.in/img/mj-fabrication-og-image.jpg",
+  ogImage = "https://mjfabrication.in/images/mj-fabrication-og.jpg",
   canonicalUrl = "https://mjfabrication.in/",
   jsonLd,
 }: SEOProps) => {
   useEffect(() => {
-    // Update document title
     document.title = title;
 
-    // Update meta description
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute("content", description);
-    }
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute("content", content);
+    };
 
-    // Update meta keywords
-    const metaKeywords = document.querySelector('meta[name="keywords"]');
-    if (metaKeywords) {
-      metaKeywords.setAttribute("content", keywords);
-    }
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[name="keywords"]', keywords);
+    setMeta('meta[property="og:title"]', ogTitle || title);
+    setMeta('meta[property="og:description"]', ogDescription || description);
+    setMeta('meta[property="og:image"]', ogImage);
+    setMeta('meta[property="og:url"]', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', ogTitle || title);
+    setMeta('meta[name="twitter:description"]', ogDescription || description);
+    setMeta('meta[name="twitter:image"]', ogImage);
 
-    // Update Open Graph tags
-    const ogTitleMeta = document.querySelector('meta[property="og:title"]');
-    if (ogTitleMeta) {
-      ogTitleMeta.setAttribute("content", ogTitle || title);
-    }
-
-    const ogDescMeta = document.querySelector(
-      'meta[property="og:description"]'
-    );
-    if (ogDescMeta) {
-      ogDescMeta.setAttribute("content", ogDescription || description);
-    }
-
-    const ogImageMeta = document.querySelector('meta[property="og:image"]');
-    if (ogImageMeta) {
-      ogImageMeta.setAttribute("content", ogImage);
-    }
-
-    // Update canonical URL
     const canonicalLink = document.querySelector('link[rel="canonical"]');
     if (canonicalLink) {
       canonicalLink.setAttribute("href", canonicalUrl);
     }
 
-    // Add JSON-LD structured data if provided
-    if (jsonLd) {
-      const existingJsonLd = document.querySelector(
-        'script[type="application/ld+json"][data-component="seo"]'
-      );
-      if (existingJsonLd) {
-        existingJsonLd.remove();
-      }
+    document
+      .querySelectorAll('script[type="application/ld+json"][data-component="seo"]')
+      .forEach((n) => n.remove());
 
-      const script = document.createElement("script");
-      script.type = "application/ld+json";
-      script.setAttribute("data-component", "seo");
-      script.textContent = JSON.stringify(jsonLd);
-      document.head.appendChild(script);
+    if (jsonLd) {
+      const items = Array.isArray(jsonLd) ? jsonLd : [jsonLd];
+      items.forEach((obj) => {
+        const script = document.createElement("script");
+        script.type = "application/ld+json";
+        script.setAttribute("data-component", "seo");
+        script.textContent = JSON.stringify(obj);
+        document.head.appendChild(script);
+      });
     }
 
     return () => {
-      // Cleanup JSON-LD on unmount
-      const jsonLdScript = document.querySelector(
-        'script[type="application/ld+json"][data-component="seo"]'
-      );
-      if (jsonLdScript) {
-        jsonLdScript.remove();
-      }
+      document
+        .querySelectorAll('script[type="application/ld+json"][data-component="seo"]')
+        .forEach((n) => n.remove());
     };
   }, [
     title,
@@ -97,7 +75,7 @@ const SEO = ({
     jsonLd,
   ]);
 
-  return null; // This component doesn't render anything
+  return null;
 };
 
 export default SEO;
