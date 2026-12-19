@@ -16,7 +16,15 @@ export const getStateByCode = async (stateCode: string) => {
   return fetcher({ path: `/api/v1/states/${stateCode}` }, { method: "GET" });
 };
 
-export const createState = async (data: any) => {
+export interface StatePayload {
+  stateCode?: string;
+  stateName?: string;
+  name?: string;
+  code?: string;
+  [key: string]: unknown;
+}
+
+export const createState = async (data: StatePayload) => {
   const res = await fetch(`${API_BASE}/states`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -26,7 +34,7 @@ export const createState = async (data: any) => {
   return res.json();
 };
 
-export const updateState = async (stateCode: string, data: any) => {
+export const updateState = async (stateCode: string, data: StatePayload) => {
   const res = await fetch(`${API_BASE}/states/${stateCode}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },

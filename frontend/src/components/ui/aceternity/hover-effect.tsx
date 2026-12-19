@@ -11,7 +11,7 @@ export const HoverEffect = ({
     title: string;
     description: string;
     link?: string;
-    icon?: any;
+    icon?: React.ComponentType<{ className?: string }>;
     badge?: string;
   }[];
   className?: string;

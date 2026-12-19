@@ -1,5 +1,6 @@
 import HeroCarousel from "@/components/home/HeroCarousel";
 import AboutSummary from "@/components/home/AboutSummary";
+import { BlueprintTransformSequence } from "@/components/home/BlueprintTransformSequence";
 import { ServiceStories } from "@/components/home/ServiceStories";
 import CanopyScrollShowcase from "@/components/home/CanopyScrollShowcase";
 import ProcessSection from "@/components/home/ProcessSection";
@@ -12,6 +13,7 @@ import FAQSection from "@/components/home/FAQSection";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
+import { CinematicLoader } from "@/components/motion/CinematicLoader";
 import { SEO_FAQS } from "@/data/companyData";
 
 const Index = () => {
@@ -47,10 +49,12 @@ const Index = () => {
         canonicalUrl="https://mjfabrication.in/"
         jsonLd={homeJsonLd}
       />
+      <CinematicLoader />
       <Header />
       <main>
         <HeroCarousel />
         <AboutSummary />
+        <BlueprintTransformSequence />
         <ServiceStories />
         <CanopyScrollShowcase />
         <ProcessSection />

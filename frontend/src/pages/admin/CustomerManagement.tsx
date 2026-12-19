@@ -85,7 +85,7 @@ const CustomerManagement = () => {
   const [stateList, setStateList] = useState<
     { stateCode: string; stateName: string }[]
   >([]);
-  const [editFormData, setEditFormData] = useState<any>(null);
+  const [editFormData, setEditFormData] = useState<Customer | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editCustomerId, setEditCustomerId] = useState<string | number | null>(
     null
@@ -97,7 +97,7 @@ const CustomerManagement = () => {
   // DRY: Single fetchCustomers function
   const fetchCustomers = React.useCallback(() => {
     fetcher({ path: "/api/v1/customers" }, { method: "GET" })
-      .then((data: any[]) => {
+      .then((data: Array<Record<string, unknown> & { customerType?: string; type?: string; id?: string | number }>) => {
         const mapped = data.map((saved) => {
           let type: "registered" | "unregistered" = "unregistered";
           let customerType: "registered" | "unregistered" = "unregistered";
@@ -332,7 +332,7 @@ const CustomerManagement = () => {
     {
       Header: "Company Name",
       accessor: "companyName",
-      Cell: ({ row }: any) => (
+      Cell: ({ row }: { row: { original: Customer } }) => (
         <span
           style={{
             color: "#3182ce",
@@ -355,7 +355,7 @@ const CustomerManagement = () => {
     {
       Header: "State Code",
       accessor: "stateCode",
-      Cell: ({ value }: any) => {
+      Cell: ({ value }: { value: string }) => {
         const state = stateList.find((s) => s.stateCode === value);
         return state ? `${state.stateCode} - ${state.stateName}` : value;
       },
@@ -363,7 +363,7 @@ const CustomerManagement = () => {
     {
       Header: "Created At",
       accessor: "createdAt",
-      Cell: ({ value }: any) => {
+      Cell: ({ value }: { value: string }) => {
         const date = new Date(value);
         const formatted = date.toLocaleDateString("en-GB", {
           day: "2-digit",
@@ -376,14 +376,16 @@ const CustomerManagement = () => {
     {
       Header: "Actions",
       id: "actions",
-      Cell: ({ row }: any) => (
+      Cell: ({ row }: { row: { original: Customer } }) => (
         <div className="flex gap-2">
           <Button
             size="sm"
             variant="outline"
             style={{ color: "#3182ce", borderColor: "#3182ce" }}
             onClick={() => {
-              setSelectedCustomerId && setSelectedCustomerId(row.original.id);
+              if (setSelectedCustomerId) {
+                setSelectedCustomerId(row.original.id);
+              }
               navigate(`/admin/invoices?customerId=${row.original.id}`);
             }}
           >
@@ -434,8 +436,16 @@ const CustomerManagement = () => {
     e.preventDefault();
     try {
       // Ensure all address fields are present and addressType is set
-      const updatedAddresses = (editFormData.addresses || []).map(
-        (addr: any) => ({
+      const updatedAddresses = (editFormData?.addresses || []).map(
+        (addr: {
+          addressLine1?: string;
+          addressLine2?: string;
+          city?: string;
+          state?: string;
+          pincode?: string;
+          isDefault?: boolean;
+          addressType?: string;
+        }) => ({
           addressLine1: addr.addressLine1 || "",
           addressLine2: addr.addressLine2 || "",
           city: addr.city || "",
@@ -667,7 +677,7 @@ const CustomerManagement = () => {
                   onChange={(e) =>
                     setAddressForm((prev) => ({
                       ...prev,
-                      addressType: e.target.value as any,
+                      addressType: e.target.value as "BILLING" | "SHIPPING" | "OTHER",
                     }))
                   }
                   className="block w-full border rounded px-2 py-1"
@@ -952,10 +962,9 @@ const CustomerManagement = () => {
                   required
                   value={editFormData?.customerName || ""}
                   onChange={(e) =>
-                    setEditFormData((prev: any) => ({
-                      ...prev,
-                      customerName: e.target.value,
-                    }))
+                    setEditFormData((prev) =>
+                      prev ? { ...prev, customerName: e.target.value } : prev
+                    )
                   }
                 />
               </div>
@@ -967,10 +976,9 @@ const CustomerManagement = () => {
                   required
                   value={editFormData?.companyName || ""}
                   onChange={(e) =>
-                    setEditFormData((prev: any) => ({
-                      ...prev,
-                      companyName: e.target.value,
-                    }))
+                    setEditFormData((prev) =>
+                      prev ? { ...prev, companyName: e.target.value } : prev
+                    )
                   }
                 />
               </div>
@@ -982,10 +990,9 @@ const CustomerManagement = () => {
                   required
                   value={editFormData?.phone || ""}
                   onChange={(e) =>
-                    setEditFormData((prev: any) => ({
-                      ...prev,
-                      phone: e.target.value,
-                    }))
+                    setEditFormData((prev) =>
+                      prev ? { ...prev, phone: e.target.value } : prev
+                    )
                   }
                 />
               </div>
@@ -997,10 +1004,9 @@ const CustomerManagement = () => {
                   required
                   value={editFormData?.email || ""}
                   onChange={(e) =>
-                    setEditFormData((prev: any) => ({
-                      ...prev,
-                      email: e.target.value,
-                    }))
+                    setEditFormData((prev) =>
+                      prev ? { ...prev, email: e.target.value } : prev
+                    )
                   }
                 />
               </div>
@@ -1012,10 +1018,9 @@ const CustomerManagement = () => {
                 type="text"
                 value={editFormData?.gstNumber || ""}
                 onChange={(e) =>
-                  setEditFormData((prev: any) => ({
-                    ...prev,
-                    gstNumber: e.target.value,
-                  }))
+                  setEditFormData((prev) =>
+                    prev ? { ...prev, gstNumber: e.target.value } : prev
+                  )
                 }
               />
             </div>
@@ -1024,7 +1029,9 @@ const CustomerManagement = () => {
               <StateDropdown
                 value={editFormData?.stateCode || ""}
                 onChange={(val) =>
-                  setEditFormData((prev: any) => ({ ...prev, stateCode: val }))
+                  setEditFormData((prev) =>
+                    prev ? { ...prev, stateCode: val } : prev
+                  )
                 }
                 required
               />
@@ -1035,10 +1042,9 @@ const CustomerManagement = () => {
                 id="editCustomerType"
                 value={editFormData?.customerType || ""}
                 onChange={(e) =>
-                  setEditFormData((prev: any) => ({
-                    ...prev,
-                    customerType: e.target.value,
-                  }))
+                  setEditFormData((prev) =>
+                    prev ? { ...prev, customerType: e.target.value } : prev
+                  )
                 }
                 className="block w-full border rounded px-2 py-1"
                 required
@@ -1056,7 +1062,7 @@ const CustomerManagement = () => {
               <Label>Addresses</Label>
               {Array.isArray(editFormData?.addresses) &&
               editFormData.addresses.length > 0 ? (
-                editFormData.addresses.map((addr: any, idx: number) => (
+                editFormData.addresses.map((addr: Record<string, unknown> & { addressLine1?: string; addressLine2?: string; city?: string; state?: string; pincode?: string; addressType?: string; isDefault?: boolean }, idx: number) => (
                   <div key={idx} className="border rounded p-3 mb-2 bg-gray-50">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       <div>
@@ -1065,9 +1071,10 @@ const CustomerManagement = () => {
                           type="text"
                           value={addr.addressLine1 || ""}
                           onChange={(e) =>
-                            setEditFormData((prev: any) => {
-                              const updated = [...prev.addresses];
-                              updated[idx].addressLine1 = e.target.value;
+                            setEditFormData((prev) => {
+                              if (!prev) return prev;
+                              const updated = [...(prev.addresses || [])];
+                              updated[idx] = { ...updated[idx], addressLine1: e.target.value };
                               return { ...prev, addresses: updated };
                             })
                           }
@@ -1079,9 +1086,10 @@ const CustomerManagement = () => {
                           type="text"
                           value={addr.addressLine2 || ""}
                           onChange={(e) =>
-                            setEditFormData((prev: any) => {
-                              const updated = [...prev.addresses];
-                              updated[idx].addressLine2 = e.target.value;
+                            setEditFormData((prev) => {
+                              if (!prev) return prev;
+                              const updated = [...(prev.addresses || [])];
+                              updated[idx] = { ...updated[idx], addressLine2: e.target.value };
                               return { ...prev, addresses: updated };
                             })
                           }
@@ -1093,9 +1101,10 @@ const CustomerManagement = () => {
                           type="text"
                           value={addr.city || ""}
                           onChange={(e) =>
-                            setEditFormData((prev: any) => {
-                              const updated = [...prev.addresses];
-                              updated[idx].city = e.target.value;
+                            setEditFormData((prev) => {
+                              if (!prev) return prev;
+                              const updated = [...(prev.addresses || [])];
+                              updated[idx] = { ...updated[idx], city: e.target.value };
                               return { ...prev, addresses: updated };
                             })
                           }
@@ -1107,9 +1116,10 @@ const CustomerManagement = () => {
                           type="text"
                           value={addr.state || ""}
                           onChange={(e) =>
-                            setEditFormData((prev: any) => {
-                              const updated = [...prev.addresses];
-                              updated[idx].state = e.target.value;
+                            setEditFormData((prev) => {
+                              if (!prev) return prev;
+                              const updated = [...(prev.addresses || [])];
+                              updated[idx] = { ...updated[idx], state: e.target.value };
                               return { ...prev, addresses: updated };
                             })
                           }
@@ -1121,9 +1131,10 @@ const CustomerManagement = () => {
                           type="text"
                           value={addr.pincode || ""}
                           onChange={(e) =>
-                            setEditFormData((prev: any) => {
-                              const updated = [...prev.addresses];
-                              updated[idx].pincode = e.target.value;
+                            setEditFormData((prev) => {
+                              if (!prev) return prev;
+                              const updated = [...(prev.addresses || [])];
+                              updated[idx] = { ...updated[idx], pincode: e.target.value };
                               return { ...prev, addresses: updated };
                             })
                           }
@@ -1134,9 +1145,10 @@ const CustomerManagement = () => {
                         <select
                           value={addr.addressType || "BILLING"}
                           onChange={(e) =>
-                            setEditFormData((prev: any) => {
-                              const updated = [...prev.addresses];
-                              updated[idx].addressType = e.target.value;
+                            setEditFormData((prev) => {
+                              if (!prev) return prev;
+                              const updated = [...(prev.addresses || [])];
+                              updated[idx] = { ...updated[idx], addressType: e.target.value };
                               return { ...prev, addresses: updated };
                             })
                           }
@@ -1152,9 +1164,10 @@ const CustomerManagement = () => {
                           type="checkbox"
                           checked={!!addr.isDefault}
                           onChange={(e) =>
-                            setEditFormData((prev: any) => {
-                              const updated = [...prev.addresses];
-                              updated[idx].isDefault = e.target.checked;
+                            setEditFormData((prev) => {
+                              if (!prev) return prev;
+                              const updated = [...(prev.addresses || [])];
+                              updated[idx] = { ...updated[idx], isDefault: e.target.checked };
                               return { ...prev, addresses: updated };
                             })
                           }

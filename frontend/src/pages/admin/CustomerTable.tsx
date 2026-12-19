@@ -28,7 +28,7 @@ export const CustomerTable: React.FC<CustomerTableProps> = ({ customers }) => {
       {
         Header: "Name",
         accessor: "name",
-        Cell: ({ row }: any) => (
+        Cell: ({ row }: { row: { original: Customer } }) => (
           <span
             style={{
               color: "#3182ce",

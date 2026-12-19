@@ -52,11 +52,11 @@ export const fetchGis = async (
 // Auto-refresh token on 401 errors
 let isRefreshing = false;
 let failedQueue: Array<{
-  resolve: (value: any) => void;
-  reject: (error: any) => void;
+  resolve: (value: string | null) => void;
+  reject: (error: unknown) => void;
 }> = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach(({ resolve, reject }) => {
     if (error) {
       reject(error);
@@ -73,7 +73,7 @@ const refreshToken = async (): Promise<boolean> => {
     const response = await ky.post(joinUrl(BASE_URL, "auth/refresh"), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    const data = (await response.json()) as any;
+    const data = (await response.json()) as { accessToken?: string };
     if (data.accessToken) {
       setToken(data.accessToken);
       return true;
@@ -224,7 +224,7 @@ export const manualRefreshToken = async (): Promise<boolean> => {
     const response = await ky.post(joinUrl(BASE_URL, "auth/refresh"), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    const data = (await response.json()) as any;
+    const data = (await response.json()) as { accessToken?: string };
     if (data.accessToken) {
       setToken(data.accessToken);
       return true;

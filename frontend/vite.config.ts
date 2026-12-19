@@ -22,8 +22,13 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: {
-          vendor: ["react", "react-dom"],
+          vendor: ["react", "react-dom", "react-router-dom"],
           ui: ["@radix-ui/react-accordion", "@radix-ui/react-dialog"],
+          gsap: ["gsap"],
+          motion: ["framer-motion"],
+          three: ["three"],
+          charts: ["recharts"],
+          pdf: ["@react-pdf/renderer"],
         },
       },
     },

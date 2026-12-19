@@ -86,8 +86,8 @@ const MachineryInfrastructure = ({
             <TiltedCard maxTilt={4} className="rounded-3xl">
               <div className="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
                 <img
-                  src="/assets/manufacturing/mj-quality-inspection.webp"
-                  alt="Pre-delivery dimension and weld check"
+                  src="/assets/manufacturing/mj-workshop-inspection.webp"
+                  alt="Fabrication supervisor checking dimensions and fillet weld on steel gusset bracket"
                   width={1344}
                   height={756}
                   loading="lazy"

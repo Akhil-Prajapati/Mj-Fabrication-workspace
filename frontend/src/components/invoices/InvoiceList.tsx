@@ -22,7 +22,7 @@ interface Invoice {
   totalAmount: number;
   status: "draft" | "sent" | "paid" | "overdue";
   dueDate: string;
-  fullData?: any;
+  fullData?: Record<string, unknown>;
 }
 
 interface InvoiceListProps {

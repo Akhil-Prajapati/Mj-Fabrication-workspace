@@ -54,6 +54,26 @@ export const COMPANY = {
     }`,
 } as const;
 
+export type HeroLightingPreset =
+  | "mixed-daylight"
+  | "bright-daylight"
+  | "bright-facade"
+  | "dark-industrial";
+
+export interface HeroContrastConfig {
+  preset: HeroLightingPreset;
+  /** Directional left-to-right overlay calibrated to this photograph's lighting */
+  sideGradient: string;
+  /** Soft bottom edge gradient strictly for slide indicator legibility */
+  bottomGradient: string;
+  /** Subtle local shadow for crisp white text without altering font weight */
+  textShadow: string;
+  /** Mobile portrait uses a slightly stronger overall bottom/top scrim */
+  mobileOverlayOpacity: number;
+  /** Object positioning so primary subject stays framed across viewports */
+  objectPositionClass: string;
+}
+
 export interface HeroSlide {
   id: number;
   image: string;
@@ -64,6 +84,7 @@ export interface HeroSlide {
   primaryLink: string;
   secondaryCta: string;
   secondaryLink: string;
+  contrast: HeroContrastConfig;
 }
 
 export const HERO_SLIDES: HeroSlide[] = [
@@ -78,6 +99,16 @@ export const HERO_SLIDES: HeroSlide[] = [
     primaryLink: "/contact",
     secondaryCta: "See Our Work",
     secondaryLink: "/gallery",
+    contrast: {
+      preset: "mixed-daylight",
+      sideGradient:
+        "linear-gradient(90deg, rgba(11,18,32,0.88) 0%, rgba(11,18,32,0.68) 34%, rgba(11,18,32,0.28) 62%, rgba(11,18,32,0.04) 100%)",
+      bottomGradient:
+        "linear-gradient(0deg, rgba(11,18,32,0.52) 0%, rgba(11,18,32,0.12) 24%, transparent 46%)",
+      textShadow: "0 1px 16px rgba(11,18,32,0.45)",
+      mobileOverlayOpacity: 0.42,
+      objectPositionClass: "object-center",
+    },
   },
   {
     id: 2,
@@ -90,6 +121,16 @@ export const HERO_SLIDES: HeroSlide[] = [
     primaryLink: "/contact?scope=Petrol%20Pump%20%2F%20Parking%20Shade",
     secondaryCta: "View Projects",
     secondaryLink: "/gallery",
+    contrast: {
+      preset: "bright-daylight",
+      sideGradient:
+        "linear-gradient(90deg, rgba(11,18,32,0.92) 0%, rgba(11,18,32,0.78) 38%, rgba(11,18,32,0.34) 62%, rgba(11,18,32,0.03) 100%)",
+      bottomGradient:
+        "linear-gradient(0deg, rgba(11,18,32,0.56) 0%, rgba(11,18,32,0.14) 24%, transparent 46%)",
+      textShadow: "0 2px 20px rgba(11,18,32,0.55)",
+      mobileOverlayOpacity: 0.52,
+      objectPositionClass: "object-[64%_center] lg:object-center",
+    },
   },
   {
     id: 3,
@@ -102,6 +143,16 @@ export const HERO_SLIDES: HeroSlide[] = [
     primaryLink: "/contact?scope=AMC%2C%20GMC%20%26%20School%20Work",
     secondaryCta: "Explore Services",
     secondaryLink: "/services",
+    contrast: {
+      preset: "bright-facade",
+      sideGradient:
+        "linear-gradient(90deg, rgba(11,18,32,0.92) 0%, rgba(11,18,32,0.76) 38%, rgba(11,18,32,0.28) 62%, rgba(11,18,32,0.02) 100%)",
+      bottomGradient:
+        "linear-gradient(0deg, rgba(11,18,32,0.54) 0%, rgba(11,18,32,0.12) 22%, transparent 44%)",
+      textShadow: "0 2px 20px rgba(11,18,32,0.55)",
+      mobileOverlayOpacity: 0.5,
+      objectPositionClass: "object-[64%_center] lg:object-center",
+    },
   },
   {
     id: 4,
@@ -114,6 +165,16 @@ export const HERO_SLIDES: HeroSlide[] = [
     primaryLink: "/contact",
     secondaryCta: "How We Deliver",
     secondaryLink: "/services",
+    contrast: {
+      preset: "dark-industrial",
+      sideGradient:
+        "linear-gradient(90deg, rgba(11,18,32,0.56) 0%, rgba(11,18,32,0.28) 36%, rgba(11,18,32,0.04) 64%, transparent 100%)",
+      bottomGradient:
+        "linear-gradient(0deg, rgba(11,18,32,0.34) 0%, transparent 28%)",
+      textShadow: "0 1px 12px rgba(0,0,0,0.4)",
+      mobileOverlayOpacity: 0.22,
+      objectPositionClass: "object-[70%_center] lg:object-center",
+    },
   },
 ];
 
@@ -206,7 +267,7 @@ export const CORE_SERVICES: ServiceItem[] = [
     summary: "Full-building steel doors, window frames, safety grills & main gates.",
     description:
       "End-to-end site fabrication for builders, housing societies, bungalows, and offices — uniform MS safety window grilling, heavy steel doors, door/window frames, and sliding or double-swing compound gates.",
-    image: "/assets/projects/mj-steel-main-gate.webp",
+    image: "/assets/projects/mj-indian-compound-gate.webp",
     typicalTime: "5–20 days per block",
     materialSpec: "Solid square/flat MS bars, SHS/RHS box pipes & heavy-gauge MS sheets",
     finishSpec: "Primer + enamel paint or oven powder coating via local GIDC partner",
@@ -248,7 +309,7 @@ export const CORE_SERVICES: ServiceItem[] = [
     summary: "Heavy warehouse racks, shelving & pipe/sheet storage racks.",
     description:
       "Custom steel storage racks built for factories, godowns, workshops, and hardware stores. Properly braced for daily loading, neat finish, and tailored exactly to your floor space.",
-    image: "/assets/services/mj-warehouse-pipe-racks.webp",
+    image: "/assets/services/mj-warehouse-racks-india.webp",
     typicalTime: "4–12 days",
     materialSpec: "MS angles, C-channels, slotted uprights & heavy-gauge deck sheets",
     finishSpec: "Enamel painted or powder-coated (blue/orange/grey options)",
@@ -352,7 +413,7 @@ export const VENDOR_SUPPORT_PILLARS: VendorSupportItem[] = [
       "Right wall thickness matched to building/shed load",
       "Mill / purchase transparency available on request",
     ],
-    image: "/assets/services/mj-warehouse-pipe-racks.webp",
+    image: "/assets/services/mj-warehouse-racks-india.webp",
   },
   {
     title: "Measurement, Quality Check & Site Fitting",
@@ -365,7 +426,7 @@ export const VENDOR_SUPPORT_PILLARS: VendorSupportItem[] = [
       "Proper alignment & smooth door/gate operation check",
       "Neat final paint touch-up after installation",
     ],
-    image: "/assets/manufacturing/mj-quality-inspection.webp",
+    image: "/assets/manufacturing/mj-workshop-inspection.webp",
   },
 ];
 
@@ -445,7 +506,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     id: 5,
     title: "Multi-Floor Tower Safety Railings",
     category: "Railings & Racks",
-    image: "/assets/gallery/mj-corridor-railings.webp",
+    image: "/assets/gallery/mj-ms-staircase-railing.webp",
     description:
       "Uniform multi-storey apartment and institutional corridor safety railing installation with clean corner welds and weather-sealed finish.",
     location: "Chandkheda, Ahmedabad",
@@ -497,7 +558,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     id: 9,
     title: "Steel I-Beam Portal Main Gate",
     category: "Doors, Windows & Gates",
-    image: "/assets/projects/mj-steel-main-gate.webp",
+    image: "/assets/projects/mj-indian-compound-gate.webp",
     description:
       "Heavy double-swing horizontal-slat compound gate framed inside structural steel I-beam columns for homes and industrial compounds.",
     location: "Bopal, Ahmedabad",
@@ -523,7 +584,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     id: 11,
     title: "Custom Steel Double Door Frame & Grid",
     category: "Doors, Windows & Gates",
-    image: "/assets/projects/mj-steel-door-frame.webp",
+    image: "/assets/projects/mj-ms-safety-door-chokhat.webp",
     description:
       "Wide architectural steel doorway surround with twin geometric security grill side panels tailored for modern bungalows and farmhouses.",
     location: "Sanand Road",
@@ -549,7 +610,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     id: 13,
     title: "Open-Span Structural Truss Canopy Frame",
     category: "Sheds & Shades",
-    image: "/assets/services/mj-blue-steel-shed.webp",
+    image: "/assets/services/mj-gidc-shed-erection.webp",
     description:
       "Custom fabricated royal-blue-and-grey structural steel frame erected on site for parking bays and industrial shed roofing.",
     location: "Changodar, Gujarat",
@@ -562,7 +623,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     id: 14,
     title: "Pipe & Hollow Section Storage Racks",
     category: "Railings & Racks",
-    image: "/assets/services/mj-warehouse-pipe-racks.webp",
+    image: "/assets/services/mj-warehouse-racks-india.webp",
     description:
       "Heavy braced warehouse racks organized for round MS pipes and SHS/RHS square hollow section bundles with safe forklift aisles.",
     location: "Naroda GIDC",
@@ -588,7 +649,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     id: 16,
     title: "Campus Cantilever Gate & Louver Wall",
     category: "Doors, Windows & Gates",
-    image: "/assets/projects/mj-architectural-gate.webp",
+    image: "/assets/projects/mj-indian-compound-gate.webp",
     description:
       "Heavy matte powder-coated structural steel sliding entrance gate and horizontal louver screen for a modern campus.",
     location: "GIFT City, Gandhinagar",
@@ -627,7 +688,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     id: 19,
     title: "Dimensional Checking & Export Packing",
     category: "Custom Work",
-    image: "/assets/manufacturing/mj-quality-inspection.webp",
+    image: "/assets/manufacturing/mj-workshop-inspection.webp",
     description:
       "Careful measurement checks before dispatch, plus protective wooden crating for Gujarat, India, Europe & Gulf deliveries.",
     location: "Gujarat & Export",
@@ -817,9 +878,9 @@ export const PROJECT_PICKER_ITEMS: PickerItem[] = [
   { id: "civic", label: "AMC / GMC Civic Work", image: "/assets/hero/mj-campus-walkway-shade.webp", tag: "Civic" },
   { id: "school", label: "School Campus Work", image: "/assets/gallery/mj-school-window-grills.webp", tag: "Campus" },
   { id: "canopy", label: "Door / Window Canopy", image: "/assets/about/mj-campus-steelwork.webp", tag: "Canopy" },
-  { id: "doors", label: "Doors & Window Grills", image: "/assets/projects/mj-steel-door-frame.webp", tag: "Building" },
+  { id: "doors", label: "Doors & Window Grills", image: "/assets/projects/mj-ms-safety-door-chokhat.webp", tag: "Building" },
   { id: "gate", label: "Main / Compound Gate", image: "/assets/projects/mj-geometric-compound-gate.webp", tag: "Entrance" },
   { id: "railings", label: "Railings & Staircase", image: "/assets/projects/mj-balcony-railings-detail.webp", tag: "Safety" },
-  { id: "racks", label: "Warehouse Storage Racks", image: "/assets/services/mj-warehouse-pipe-racks.webp", tag: "Storage" },
+  { id: "racks", label: "Warehouse Storage Racks", image: "/assets/services/mj-warehouse-racks-india.webp", tag: "Storage" },
   { id: "custom", label: "Custom Welded Work", image: "/assets/services/mj-custom-steel-channels.webp", tag: "Custom" },
 ];

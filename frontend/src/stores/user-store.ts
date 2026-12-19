@@ -1,9 +1,17 @@
 // Simple user store using Zustand
 import { create } from "zustand";
 
+export interface AuthUser {
+  id?: string | number;
+  email?: string;
+  name?: string;
+  role?: string;
+  [key: string]: unknown;
+}
+
 interface UserState {
-  user: any;
-  setUser: (user: any) => void;
+  user: AuthUser | null;
+  setUser: (user: AuthUser | null) => void;
   isAuthenticated: boolean;
   setIsAuthenticated: (value: boolean) => void;
   isLoading: boolean;

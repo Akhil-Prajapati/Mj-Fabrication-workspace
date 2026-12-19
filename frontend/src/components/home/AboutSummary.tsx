@@ -1,11 +1,14 @@
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import {
   AnimatedCounter,
   EASE_OUT,
   RevealHeading,
 } from "../motion/IndustrialMotion";
-import { SteelCADViewer } from "../motion/SteelCADViewer";
+
+const SteelCADViewer = lazy(() =>
+  import("../motion/SteelCADViewer").then((m) => ({ default: m.SteelCADViewer }))
+);
 
 const STATS = [
   { value: 20, suffix: "+", label: "Years Experience", note: "Working since 2003" },
@@ -56,46 +59,75 @@ const AboutSummary = () => {
               From industrial and government sheds to full-building window grills, doors, railings, and warehouse racks — we combine skilled in-house welding with trusted local Ahmedabad vendor partners so every project finishes strong and on time.
             </p>
 
-            {/* Self-Drawing Architectural Truss Elevation SVG */}
+            {/* Self-Drawing Multi-Storey School / Campus Steelwork Elevation SVG */}
             <div className="bg-[#F4F7FC] border border-[#DDE5F0] rounded-2xl p-5 shadow-sm">
               <div className="flex items-center justify-between text-xs font-semibold text-[#1558B0] mb-2">
-                <span>Typical Structural Shed Elevation</span>
+                <span>Multi-Storey Campus Steelwork Elevation</span>
                 <span className="text-[#475569] font-normal">Scroll-linked blueprint</span>
               </div>
               <svg
-                viewBox="0 0 460 150"
+                viewBox="0 0 460 176"
                 className="w-full h-auto"
                 role="img"
-                aria-label="Steel shed elevation blueprint drawing"
+                aria-label="Multi-storey school campus steelwork elevation blueprint showing window grills, corridor railings, and entrance canopy"
               >
                 {/* Ground datum */}
                 <motion.line
-                  x1="18" y1="132" x2="442" y2="132"
-                  stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="4 4"
+                  x1="18" y1="150" x2="442" y2="150"
+                  stroke="#94A3B8" strokeWidth="1.4" strokeDasharray="4 4"
                   style={shouldReduce ? undefined : { pathLength: lineDraw }}
                 />
-                {/* Outer steel columns */}
+
+                {/* Main 3-storey + parapet campus building structure frame */}
                 <motion.path
-                  d="M52,132 L52,58 L230,22 L408,58 L408,132"
-                  fill="none" stroke="#1558B0" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"
+                  d="M46,150 L46,34 L414,34 L414,150"
+                  fill="none" stroke="#1558B0" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"
                   style={shouldReduce ? undefined : { pathLength: lineDraw }}
                 />
-                {/* Inner truss bottom chord & web diagonals */}
+                {/* Floor slabs & main structural bay columns */}
                 <motion.path
-                  d="M52,58 L408,58 M112,58 L112,46 L170,58 L170,34 L230,58 L230,22 L290,58 L290,34 L348,58 L348,46"
-                  fill="none" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+                  d="M46,112 L414,112 M46,74 L414,74 M46,38 L414,38 M152,34 L152,150 M292,34 L292,150"
+                  fill="none" stroke="#0F172A" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
                   style={shouldReduce ? undefined : { pathLength: lineDraw }}
                 />
-                {/* Roof overhang ridge highlight */}
+
+                {/* Left bay — window safety grills (Floors 1, 2, 3) */}
                 <motion.path
-                  d="M36,61 L230,17 L424,61"
-                  fill="none" stroke="#EA6A1A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+                  d="M64,46 h68 v20 h-68 Z M64,53 h68 M64,60 h68 M86,46 v20 M110,46 v20 M64,84 h68 v20 h-68 Z M64,91 h68 M64,98 h68 M86,84 v20 M110,84 v20 M64,122 h68 v20 h-68 Z M64,129 h68 M64,136 h68 M86,122 v20 M110,122 v20"
+                  fill="none" stroke="#1558B0" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round"
                   style={shouldReduce ? undefined : { pathLength: lineDraw }}
                 />
-                {/* Span dimension line */}
+
+                {/* Center & right bays — balcony safety railings (Upper Floors 2 & 3) */}
                 <motion.path
-                  d="M52,144 L408,144 M52,139 L52,149 M408,139 L408,149"
-                  fill="none" stroke="#64748B" strokeWidth="1.2"
+                  d="M158,58 H286 M158,74 V58 M286,74 V58 M174,58 v16 M190,58 v16 M206,58 v16 M222,58 v16 M238,58 v16 M254,58 v16 M270,58 v16 M158,96 H286 M158,112 V96 M286,112 V96 M174,96 v16 M190,96 v16 M206,96 v16 M222,96 v16 M238,96 v16 M254,96 v16 M270,96 v16"
+                  fill="none" stroke="#0F172A" strokeWidth="1.1" strokeLinecap="round"
+                  style={shouldReduce ? undefined : { pathLength: lineDraw }}
+                />
+                <motion.path
+                  d="M300,58 H406 M300,74 V58 M406,74 V58 M318,58 v16 M336,58 v16 M354,58 v16 M372,58 v16 M390,58 v16 M300,96 H406 M300,112 V96 M406,112 V96 M318,96 v16 M336,96 v16 M354,96 v16 M372,96 v16 M390,96 v16"
+                  fill="none" stroke="#0F172A" strokeWidth="1.1" strokeLinecap="round"
+                  style={shouldReduce ? undefined : { pathLength: lineDraw }}
+                />
+
+                {/* Right ground bay — institutional window grill */}
+                <motion.path
+                  d="M312,122 h80 v20 h-80 Z M312,129 h80 M312,136 h80 M338,122 v20 M366,122 v20"
+                  fill="none" stroke="#1558B0" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round"
+                  style={shouldReduce ? undefined : { pathLength: lineDraw }}
+                />
+
+                {/* Highlighted steel entrance canopy + support tie-rods & double doors */}
+                <motion.path
+                  d="M142,116 L302,116 L296,122 L148,122 Z M162,116 L176,102 M282,116 L268,102 M198,150 V122 H246 V150 M222,122 V150"
+                  fill="none" stroke="#EA6A1A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+                  style={shouldReduce ? undefined : { pathLength: lineDraw }}
+                />
+
+                {/* Architectural width & height dimension lines */}
+                <motion.path
+                  d="M46,164 L414,164 M46,159 L46,169 M414,159 L414,169 M28,34 L28,150 M23,34 L33,34 M23,150 L33,150"
+                  fill="none" stroke="#64748B" strokeWidth="1.1"
                   style={shouldReduce ? undefined : { pathLength: lineDraw }}
                 />
               </svg>
@@ -173,7 +205,18 @@ const AboutSummary = () => {
           </p>
         </div>
 
-        <SteelCADViewer />
+        <Suspense
+          fallback={
+            <div className="w-full min-h-[460px] rounded-3xl border border-[#DDE5F0] bg-[#F4F7FC] flex items-center justify-center">
+              <div className="flex flex-col items-center gap-3 text-sm text-[#475569]">
+                <div className="w-7 h-7 rounded-full border-2 border-[#1558B0]/25 border-t-[#1558B0] animate-spin" />
+                <span>Loading 3D studio…</span>
+              </div>
+            </div>
+          }
+        >
+          <SteelCADViewer />
+        </Suspense>
       </div>
     </section>
   );

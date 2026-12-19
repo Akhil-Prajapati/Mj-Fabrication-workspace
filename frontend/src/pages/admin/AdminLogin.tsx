@@ -46,8 +46,9 @@ const AdminLogin = () => {
           variant: "destructive",
         });
       }
-    } catch (err: any) {
-      if (err?.response?.status === 401) {
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 401) {
         // Clear localStorage on authentication failure
         localStorage.clear();
         sessionStorage.clear();

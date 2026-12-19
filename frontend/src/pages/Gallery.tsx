@@ -111,10 +111,10 @@ const Gallery = () => {
       <main>
         {/* GSAP Center-Aperture Banner */}
         <GsapPageBanner
-          imageSrc="/assets/projects/mj-steel-door-frame.webp"
-          imageAlt="Custom steel double door frame and security grill entryway by MJ Fabrication"
-          imageWidth={1168}
-          imageHeight={880}
+          imageSrc="/assets/services/mj-gidc-shed-erection.webp"
+          imageAlt="Structural steel shed portal frame erected on concrete plinth under clear daylight"
+          imageWidth={1344}
+          imageHeight={756}
           imageOpacityClass="opacity-35"
           badge="1,500+ Completed Projects Since 2003"
           title="Our Completed Work"

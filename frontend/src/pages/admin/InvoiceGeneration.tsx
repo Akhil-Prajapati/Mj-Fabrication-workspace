@@ -12,12 +12,35 @@ import { fetchInvoiceById } from "@/api/invoice-details";
 import { getInventoryItems } from "@/api/inventory";
 import { useUserStore } from "@/stores/user-store";
 
+interface CustomerRecord {
+  id?: string | number;
+  customerId?: string | number;
+  name?: string;
+  companyName?: string;
+  email?: string;
+  phone?: string;
+  gstNumber?: string;
+  address?: string;
+  state?: string;
+  [key: string]: unknown;
+}
+
+interface InvoiceLineItem {
+  id?: string | number;
+  description?: string;
+  hsnCode?: string;
+  quantity?: number;
+  rate?: number;
+  amount?: number;
+  [key: string]: unknown;
+}
+
 interface InvoiceData {
   invoiceNumber: string;
   invoiceDate: string;
   dueDate: string;
-  customer: any;
-  items: any[];
+  customer: CustomerRecord | null;
+  items: InvoiceLineItem[];
   subtotal: number;
   sgst: number;
   cgst: number;
@@ -46,8 +69,8 @@ const InvoiceGeneration = () => {
     null
   );
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const selectedCustomerId = useUserStore((state) => state.selectedCustomerId);
 
@@ -200,7 +223,7 @@ const InvoiceGeneration = () => {
     if (!customers || customers.length === 0) {
       const all = await fetchCustomers();
       return all.find(
-        (c: any) => c.id === customerId || c.customerId === customerId
+        (c: CustomerRecord) => c.id === customerId || c.customerId === customerId
       );
     }
     return customers.find(

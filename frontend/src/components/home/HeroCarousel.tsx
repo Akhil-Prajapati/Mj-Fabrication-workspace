@@ -1,31 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  MessageCircle,
   Pause,
   Play,
 } from "lucide-react";
-import { COMPANY, HERO_SLIDES, QUICK_TRUST_STRIP } from "@/data/companyData";
-import { trackEvent } from "@/lib/analytics";
+import { HERO_SLIDES, QUICK_TRUST_STRIP } from "@/data/companyData";
 import {
   ensureGsapRegistered,
   gsap,
-  GSAP_EASE,
   GSAP_MEDIA,
   SplitText,
 } from "@/lib/gsapSetup";
-import {
-  EASE_OUT,
-  MagneticButton,
-  TACTILE_SPRING,
-} from "../motion/IndustrialMotion";
+import { EASE_OUT } from "../motion/IndustrialMotion";
 import { WeldingSparksCanvas } from "../motion/WeldingSparksCanvas";
-import { ArchitecturalDivider } from "../motion/SectionTransitions";
-import { Noise, ShinyText } from "../reactbits";
 
 const HeroCarousel = () => {
   const [index, setIndex] = useState(0);
@@ -39,13 +30,10 @@ const HeroCarousel = () => {
   const bgLayerRef = useRef<HTMLDivElement>(null);
   const bgPointerRef = useRef<HTMLDivElement>(null);
   const copyLayerRef = useRef<HTMLDivElement>(null);
-  const frameLayerRef = useRef<HTMLDivElement>(null);
-  const ruleTopRef = useRef<HTMLSpanElement>(null);
-  const ruleBotRef = useRef<HTMLSpanElement>(null);
+  const scrollVeilRef = useRef<HTMLDivElement>(null);
+  const eyebrowRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const badgeRef = useRef<HTMLSpanElement>(null);
-  const descRef = useRef<HTMLParagraphElement>(null);
-  const ctasRef = useRef<HTMLDivElement>(null);
+  const metaRef = useRef<HTMLDivElement>(null);
   const quickXRef = useRef<gsap.QuickToFunc | null>(null);
   const quickYRef = useRef<gsap.QuickToFunc | null>(null);
 
@@ -73,11 +61,12 @@ const HeroCarousel = () => {
   const isAutoplayPaused = userPaused || hoverPaused || !!shouldReduce;
   useEffect(() => {
     if (isAutoplayPaused) return;
-    const id = window.setInterval(next, 6800);
+    // Deliberate, unhurried pace so the photograph can breathe
+    const id = window.setInterval(next, 8200);
     return () => window.clearInterval(id);
   }, [isAutoplayPaused, next]);
 
-  // 1. Mount choreography: clip-path shutter reveal, blueprint hairlines, ScrollTrigger parallax & quickTo depth
+  // 1. Mount camera choreography & restrained pinned ScrollTrigger transition
   useLayoutEffect(() => {
     ensureGsapRegistered();
     const section = sectionRef.current;
@@ -102,44 +91,65 @@ const HeroCarousel = () => {
               bgLayerRef.current,
               bgPointerRef.current,
               copyLayerRef.current,
-              frameLayerRef.current,
-              ruleTopRef.current,
-              ruleBotRef.current,
+              scrollVeilRef.current,
             ],
             { clearProps: "all" }
           );
           return;
         }
 
-        // Initial cinematic shutter reveal (starts nearly open so LCP image paints immediately)
-        const intro = gsap.timeline({ defaults: { ease: GSAP_EASE.shutter } });
+        // Restrained slow camera settle so the photograph leads immediately
         if (bgLayerRef.current) {
-          intro.fromTo(
+          gsap.fromTo(
             bgLayerRef.current,
-            { clipPath: "inset(0% 0% 7% 0%)", scale: isDesktop ? 1.07 : 1.03 },
+            { scale: isDesktop ? 1.06 : 1.03 },
             {
-              clipPath: "inset(0% 0% 0% 0%)",
-              scale: 1.02,
-              duration: isDesktop ? 1.05 : 0.7,
-              ease: GSAP_EASE.shutter,
-            },
-            0
-          );
-        }
-        if (ruleTopRef.current && ruleBotRef.current) {
-          intro.fromTo(
-            [ruleTopRef.current, ruleBotRef.current],
-            { scaleX: 0 },
-            { scaleX: 1, duration: 0.75, stagger: 0.1, ease: GSAP_EASE.draft },
-            0.12
+              scale: 1.01,
+              duration: isDesktop ? 1.35 : 0.85,
+              ease: "power3.out",
+            }
           );
         }
 
-        // Independent ScrollTrigger depth parallax (desktop full, mobile gentler)
-        if (bgLayerRef.current) {
+        // Smooth scrubbed Hero-to-Content Camera Transition (desktop)
+        // Uses unpinned scrub so NO empty pin-spacer gap appears beneath the ticker.
+        // Scrolling forward dollies into the industrial scene; scrolling back reverses smoothly.
+        if (isDesktop) {
+          const heroExitTl = gsap.timeline({
+            scrollTrigger: {
+              trigger: section,
+              start: "top 75px",
+              end: "bottom 75px",
+              scrub: 0.65,
+            },
+          });
+
+          if (bgLayerRef.current) {
+            heroExitTl.to(
+              bgLayerRef.current,
+              { scale: 1.12, yPercent: 8, ease: "none" },
+              0
+            );
+          }
+          if (copyLayerRef.current) {
+            heroExitTl.to(
+              copyLayerRef.current,
+              { yPercent: -14, opacity: 0.15, ease: "none" },
+              0
+            );
+          }
+          if (scrollVeilRef.current) {
+            heroExitTl.fromTo(
+              scrollVeilRef.current,
+              { opacity: 0 },
+              { opacity: 0.42, ease: "none" },
+              0.25
+            );
+          }
+        } else if (bgLayerRef.current) {
           gsap.to(bgLayerRef.current, {
-            yPercent: isDesktop ? 9 : 4,
-            scale: isDesktop ? 1.09 : 1.05,
+            yPercent: 4,
+            scale: 1.05,
             ease: "none",
             scrollTrigger: {
               trigger: section,
@@ -149,40 +159,15 @@ const HeroCarousel = () => {
             },
           });
         }
-        if (copyLayerRef.current && isDesktop) {
-          gsap.to(copyLayerRef.current, {
-            yPercent: -10,
-            opacity: 0.35,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top top",
-              end: "bottom top",
-              scrub: 0.5,
-            },
-          });
-        }
-        if (frameLayerRef.current && isDesktop) {
-          gsap.to(frameLayerRef.current, {
-            yPercent: -6,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top top",
-              end: "bottom top",
-              scrub: 0.65,
-            },
-          });
-        }
 
-        // Smooth mouse-tracking depth on inner bgPointerRef (desktop only)
+        // Whisper-subtle mouse-tracking depth on desktop
         if (bgPointerRef.current && isDesktop) {
           quickXRef.current = gsap.quickTo(bgPointerRef.current, "x", {
-            duration: 0.65,
+            duration: 0.9,
             ease: "power3.out",
           });
           quickYRef.current = gsap.quickTo(bgPointerRef.current, "y", {
-            duration: 0.65,
+            duration: 0.9,
             ease: "power3.out",
           });
         }
@@ -200,7 +185,7 @@ const HeroCarousel = () => {
     };
   }, []);
 
-  // 2. Per-slide GSAP timeline: SplitText masked heading -> staggered badge, copy & CTAs
+  // 2. Per-slide restrained editorial typography reveal
   useLayoutEffect(() => {
     ensureGsapRegistered();
     const section = sectionRef.current;
@@ -219,69 +204,59 @@ const HeroCarousel = () => {
         };
 
         if (reduced) {
-          gsap.set(
-            [badgeRef.current, headingRef.current, descRef.current, ctasRef.current],
-            { clearProps: "all" }
-          );
+          gsap.set([eyebrowRef.current, headingRef.current, metaRef.current], {
+            clearProps: "all",
+          });
           return;
         }
 
-        const tl = gsap.timeline({ defaults: { ease: GSAP_EASE.shutter } });
-        if (badgeRef.current) {
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+
+        if (eyebrowRef.current) {
           tl.fromTo(
-            badgeRef.current,
-            { y: 12, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.44, ease: GSAP_EASE.draft },
-            0
+            eyebrowRef.current,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.5 },
+            0.05
           );
         }
 
         let split: SplitText | null = null;
         if (headingRef.current) {
           split = SplitText.create(headingRef.current, {
-            type: "lines,words",
+            type: "lines",
             mask: "lines",
             aria: "auto",
             autoSplit: true,
             onSplit: (self) =>
               gsap.fromTo(
                 self.lines,
-                { yPercent: 108, opacity: 0 },
+                { yPercent: 100, opacity: 0 },
                 {
                   yPercent: 0,
                   opacity: 1,
-                  duration: isDesktop ? 0.65 : 0.48,
-                  stagger: 0.085,
-                  ease: GSAP_EASE.shutter,
-                  delay: 0.05,
+                  duration: isDesktop ? 0.78 : 0.58,
+                  stagger: 0.09,
+                  ease: "power3.out",
+                  delay: 0.08,
                   clearProps: "opacity",
                 }
               ),
           });
         }
 
-        if (descRef.current) {
+        if (metaRef.current) {
           tl.fromTo(
-            descRef.current,
-            { y: 14, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.5, ease: GSAP_EASE.settle },
-            0.22
-          );
-        }
-
-        if (ctasRef.current) {
-          tl.fromTo(
-            ctasRef.current.children,
-            { y: 12, opacity: 0 },
+            metaRef.current,
+            { y: 10, opacity: 0 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.46,
-              stagger: 0.06,
-              ease: GSAP_EASE.draft,
-              clearProps: "opacity,transform",
+              duration: 0.65,
+              ease: "power2.out",
+              clearProps: "transform",
             },
-            0.3
+            0.28
           );
         }
 
@@ -299,8 +274,34 @@ const HeroCarousel = () => {
 
   const slide = HERO_SLIDES[index];
   const isWeldingSlide = slide.image.includes("welding");
-  const isRightWeightedSlide =
-    slide.image.includes("petrol-pump") || slide.image.includes("campus-walkway");
+  const sideOverlayRef = useRef<HTMLDivElement>(null);
+  const bottomOverlayRef = useRef<HTMLDivElement>(null);
+  const mobileOverlayRef = useRef<HTMLDivElement>(null);
+
+  // Smooth GSAP cross-fade when adaptive contrast preset changes between slides
+  useLayoutEffect(() => {
+    ensureGsapRegistered();
+    const els = [
+      sideOverlayRef.current,
+      bottomOverlayRef.current,
+      mobileOverlayRef.current,
+    ].filter(Boolean) as HTMLDivElement[];
+    if (els.length === 0) return;
+
+    if (shouldReduce) {
+      gsap.set(els, { opacity: 1 });
+      return;
+    }
+
+    const tween = gsap.fromTo(
+      els,
+      { opacity: 0.72 },
+      { opacity: 1, duration: 0.65, ease: "power2.out" }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [index, shouldReduce]);
 
   return (
     <section
@@ -322,28 +323,28 @@ const HeroCarousel = () => {
         if (shouldReduce || e.pointerType !== "mouse" || !sectionRef.current) return;
         const r = sectionRef.current.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) return;
-        quickXRef.current?.(((e.clientX - r.left) / r.width - 0.5) * -18);
-        quickYRef.current?.(((e.clientY - r.top) / r.height - 0.5) * -10);
+        quickXRef.current?.(((e.clientX - r.left) / r.width - 0.5) * -8);
+        quickYRef.current?.(((e.clientY - r.top) / r.height - 0.5) * -5);
       }}
       aria-roledescription="carousel"
-      className="relative w-full bg-[#0F172A] overflow-hidden"
+      className="relative flex flex-col w-full bg-[#0B1220] overflow-x-clip"
     >
-      <div className="relative overflow-hidden min-h-[610px] sm:min-h-[660px] lg:h-[84vh] lg:min-h-[700px] lg:max-h-[820px] flex flex-col justify-center">
-        {/* GSAP-owned Shutter Mask + ScrollTrigger Parallax Background Layer */}
+      {/* Hero Stage: explicit viewport-minus-chrome height (75px Header + 36px Ticker = 111px) */}
+      <div className="relative w-full h-[540px] sm:h-[600px] lg:h-[calc(100svh-111px)] lg:min-h-[560px] lg:max-h-[980px] flex flex-col justify-center overflow-hidden">
+        {/* Background Industrial Photography — Primary Visual Attraction */}
         <div
           ref={bgLayerRef}
-          className="absolute inset-x-[-48px] inset-y-[-64px] will-change-[transform,clip-path]"
+          className="absolute inset-x-[-3%] inset-y-[-4%] will-change-transform"
         >
-          {/* Separate inner wrapper for GSAP quickTo mouse drift (zero property clash) */}
           <div ref={bgPointerRef} className="w-full h-full will-change-transform">
             <AnimatePresence initial={false} custom={direction}>
               <motion.div
                 key={slide.id}
                 custom={direction}
-                initial={{ opacity: 0, scale: 1.03 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.65, ease: EASE_OUT }}
+                transition={{ duration: 0.9, ease: EASE_OUT }}
                 className="absolute inset-0"
               >
                 <img
@@ -353,13 +354,7 @@ const HeroCarousel = () => {
                   width={1344}
                   height={756}
                   decoding={index === 0 ? "sync" : "async"}
-                  className={`w-full h-full object-cover ${
-                    isWeldingSlide
-                      ? "object-[70%_center] lg:object-center"
-                      : isRightWeightedSlide
-                      ? "object-[64%_center] lg:object-center"
-                      : "object-center"
-                  }`}
+                  className={`w-full h-full object-cover ${slide.contrast.objectPositionClass}`}
                   loading={index === 0 ? "eager" : "lazy"}
                 />
               </motion.div>
@@ -367,132 +362,106 @@ const HeroCarousel = () => {
           </div>
         </div>
 
-        {/* Readability Scrims */}
+        {/* Adaptive Per-Slide Readability Overlays — calibrated to each photograph's lighting */}
         <div
+          ref={sideOverlayRef}
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/60 to-[#0F172A]/15"
+          data-lighting-preset={slide.contrast.preset}
+          className="pointer-events-none absolute inset-0 transition-[background] duration-700"
+          style={{ background: slide.contrast.sideGradient }}
         />
         <div
+          ref={bottomOverlayRef}
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/75 via-transparent to-[#0F172A]/30"
+          className="pointer-events-none absolute inset-0 transition-[background] duration-700"
+          style={{ background: slide.contrast.bottomGradient }}
         />
-        <Noise opacity={0.04} className="z-[5]" />
-
-        {/* Subtle GSAP-drawn top & bottom architectural datum hairlines */}
-        <span
-          ref={ruleTopRef}
-          aria-hidden="true"
-          className="pointer-events-none hidden lg:block absolute top-6 left-8 right-10 h-[1px] origin-left bg-gradient-to-r from-[#EA6A1A]/75 via-white/25 to-transparent z-[15]"
-        />
-        <span
-          ref={ruleBotRef}
-          aria-hidden="true"
-          className="pointer-events-none hidden lg:block absolute bottom-[88px] left-8 w-44 h-[1px] origin-left bg-gradient-to-r from-[#60A5FA]/65 to-transparent z-[15]"
-        />
-
-        {/* GSAP-parallaxed Decorative Architectural Frame (xl+ only) */}
+        {/* Extra portrait mobile readability veil so text stays legible across bright mobile crops */}
         <div
-          ref={frameLayerRef}
+          ref={mobileOverlayRef}
           aria-hidden="true"
-          className="pointer-events-none hidden xl:block absolute inset-y-14 right-10 w-64 border-r border-t border-b border-white/15 rounded-r-3xl will-change-transform z-20"
-        >
-          <div className="absolute -top-2.5 right-6 px-2.5 py-0.5 bg-[#0F172A]/85 rounded-full text-xs font-medium text-white/80">
-            Est. 2003 · Gujarat
-          </div>
-          <span className="absolute bottom-6 right-6 w-12 h-[2px] bg-[#EA6A1A]/75 rounded-full" />
-        </div>
+          className="pointer-events-none lg:hidden absolute inset-0 bg-[#0B1220] transition-opacity duration-700"
+          style={{ opacity: slide.contrast.mobileOverlayOpacity }}
+        />
 
-        {/* Live Welding Sparks — calibrated to arc centroid (0.71, 0.66) on welding slide */}
+        {/* Subtle handoff veil during pinned scroll exit */}
+        <div
+          ref={scrollVeilRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[#0B1220] opacity-0 z-[15]"
+        />
+
+        {/* Atmospheric Welding Sparks — softened intensity, welding slide only */}
         {isWeldingSlide && !userPaused && !shouldReduce && (
           <WeldingSparksCanvas
-            intensity={0.95}
+            intensity={0.55}
             originX={0.71}
             originY={0.66}
             className="pointer-events-none absolute inset-0 w-full h-full z-10"
           />
         )}
 
-        {/* Hero Typography & Actions — GSAP owns parallax wrapper + SplitText + entrance stagger */}
+        {/* Editorial Hero Typography & Clear Two-Action Hierarchy */}
         <div
           ref={copyLayerRef}
-          className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-14 pb-28 sm:pt-20 sm:pb-32 lg:pt-16 lg:pb-28 will-change-transform"
+          className="relative z-20 max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 w-full pt-10 pb-24 sm:pt-14 sm:pb-24 lg:py-16 will-change-transform"
         >
           <span className="sr-only" aria-live="polite">
             {`Slide ${index + 1} of ${total}: ${slide.title}`}
           </span>
-          <div key={slide.id} className="max-w-2xl space-y-5">
-            <span
-              ref={badgeRef}
-              className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#0F172A]/55 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-semibold shadow-sm"
+          <div
+            key={slide.id}
+            className="max-w-xl"
+            style={{ textShadow: slide.contrast.textShadow }}
+          >
+            <div
+              ref={eyebrowRef}
+              className="flex items-center gap-3 mb-4 sm:mb-5 text-[11px] sm:text-xs font-medium tracking-[0.2em] text-white/85 uppercase"
             >
-              <span className="w-2 h-2 rounded-full bg-[#EA6A1A]" />
-              <ShinyText
-                text={slide.badge}
-                baseColor="rgba(255,255,255,0.9)"
-                shineColor="#FFFFFF"
-                speedSeconds={6}
-                disabled={userPaused}
-              />
-            </span>
+              <span className="w-6 h-[1px] bg-white/60" aria-hidden="true" />
+              <span>{slide.badge}</span>
+            </div>
 
             <h1
               ref={headingRef}
-              className="font-display text-3xl sm:text-5xl lg:text-[52px] xl:text-[60px] font-extrabold text-white tracking-[-0.025em] leading-[1.08]"
+              className="font-display text-3xl sm:text-4xl lg:text-[44px] xl:text-[50px] font-semibold text-white tracking-[-0.02em] leading-[1.2] pb-1 mb-4 sm:mb-5"
             >
               {slide.title}
             </h1>
 
-            <p
-              ref={descRef}
-              className="text-sm sm:text-lg text-[#E2E8F0] leading-relaxed max-w-xl"
-            >
-              {slide.description}
-            </p>
+            <div ref={metaRef} className="space-y-6 sm:space-y-8">
+              <p className="text-sm sm:text-base text-white/85 font-normal leading-relaxed max-w-md">
+                {slide.description}
+              </p>
 
-            <div ref={ctasRef} className="flex flex-wrap items-center gap-3 pt-1">
-              <MagneticButton>
+              <div className="flex flex-wrap items-center gap-3.5 sm:gap-4" style={{ textShadow: "none" }}>
                 <Link
                   to={slide.primaryLink}
-                  className="inline-flex items-center gap-2 px-5 py-3 sm:px-7 sm:py-3.5 rounded-full bg-[#1558B0] hover:bg-[#0F448B] text-white font-bold text-sm sm:text-base shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1558B0] hover:bg-[#104791] text-white font-medium text-sm transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220]"
                 >
                   <span>{slide.primaryCta}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </Link>
-              </MagneticButton>
 
-              <motion.a
-                whileTap={{ scale: 0.96 }}
-                transition={TACTILE_SPRING}
-                href={COMPANY.buildWhatsAppUrl(
-                  "Hello MJ Fabrication, I would like a free quote for my project."
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackEvent("click_whatsapp", { source: "hero" })}
-                className="inline-flex items-center gap-2 px-5 py-3 sm:px-6 sm:py-3.5 rounded-full bg-[#15803D] hover:bg-[#116932] text-white font-bold text-sm sm:text-base shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>WhatsApp Quote</span>
-              </motion.a>
-
-              <Link
-                to={slide.secondaryLink}
-                className="inline-flex items-center gap-1.5 px-5 py-3 sm:py-3.5 rounded-full bg-[#0F172A]/45 hover:bg-white/25 backdrop-blur-sm border border-white/30 text-white font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                {slide.secondaryCta}
-              </Link>
+                <Link
+                  to={slide.secondaryLink}
+                  className="inline-flex items-center px-5 py-3 rounded-full bg-[#0B1220]/30 border border-white/35 hover:border-white/75 hover:bg-white/15 backdrop-blur-[2px] text-white font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  {slide.secondaryCta}
+                </Link>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Slide Controls */}
-        <div className="absolute bottom-8 sm:bottom-10 inset-x-0 z-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-white/95 tabular-nums mr-1">
-                0{index + 1} / 0{total}
+        {/* Minimal Architectural Carousel Controls — comfortably seated inside hero stage */}
+        <div className="absolute bottom-5 sm:bottom-7 inset-x-0 z-20">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <span className="text-[11px] font-medium tracking-[0.18em] text-white/75 tabular-nums">
+                0{index + 1} <span className="text-white/35 mx-1">—</span> 0{total}
               </span>
-              <div className="flex items-center">
+              <div className="flex items-center gap-1">
                 {HERO_SLIDES.map((s, i) => (
                   <button
                     key={s.id}
@@ -500,13 +469,13 @@ const HeroCarousel = () => {
                     onClick={() => goTo(i)}
                     aria-label={`Go to slide ${i + 1}`}
                     aria-current={i === index ? "true" : undefined}
-                    className="min-w-[28px] min-h-[28px] p-2 flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="py-2 px-1 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm"
                   >
                     <span
-                      className={`block h-1.5 rounded-full transition-all duration-300 ${
+                      className={`block h-[1.5px] transition-all duration-500 ${
                         i === index
-                          ? "w-9 bg-[#EA6A1A]"
-                          : "w-2.5 bg-white/45 hover:bg-white/85"
+                          ? "w-8 bg-white"
+                          : "w-4 bg-white/30 hover:bg-white/60"
                       }`}
                     />
                   </button>
@@ -514,10 +483,9 @@ const HeroCarousel = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <motion.button
+            <div className="flex items-center gap-1 drop-shadow-[0_1px_8px_rgba(11,18,32,0.85)]">
+              <button
                 type="button"
-                whileTap={{ scale: 0.9 }}
                 onClick={() => setUserPaused((p) => !p)}
                 aria-label={
                   userPaused
@@ -525,50 +493,51 @@ const HeroCarousel = () => {
                     : "Pause slideshow and ticker"
                 }
                 aria-pressed={userPaused}
-                className="w-10 h-10 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#0F172A] backdrop-blur-md border border-white/25 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full"
               >
                 {userPaused ? (
-                  <Play className="w-4 h-4" />
+                  <Play className="w-3.5 h-3.5" strokeWidth={1.75} />
                 ) : (
-                  <Pause className="w-4 h-4" />
+                  <Pause className="w-3.5 h-3.5" strokeWidth={1.75} />
                 )}
-              </motion.button>
-              <motion.button
+              </button>
+              <button
                 type="button"
-                whileTap={{ scale: 0.9 }}
                 onClick={prev}
                 aria-label="Previous slide"
-                className="w-10 h-10 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#0F172A] backdrop-blur-md border border-white/25 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full"
               >
-                <ChevronLeft className="w-5 h-5" />
-              </motion.button>
-              <motion.button
+                <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+              <button
                 type="button"
-                whileTap={{ scale: 0.9 }}
                 onClick={next}
                 aria-label="Next slide"
-                className="w-10 h-10 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#0F172A] backdrop-blur-md border border-white/25 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="w-8 h-8 flex items-center justify-center text-white/80 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full"
               >
-                <ChevronRight className="w-5 h-5" />
-              </motion.button>
+                <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Royal Steel Blue Marquee — synced with Pause toggle */}
-      <div className="relative z-20 bg-[#1558B0] text-white py-3.5 overflow-hidden marquee-track">
+      {/* Quiet Information Strip — flush directly at hero bottom edge (36px exact) */}
+      <div className="relative z-20 shrink-0 h-9 flex items-center bg-[#0B1220] border-t border-white/10 text-white/70 overflow-hidden marquee-track">
         <div
           className="flex w-max animate-marquee"
-          style={userPaused ? { animationPlayState: "paused" } : undefined}
+          style={{
+            animationDuration: "72s",
+            ...(userPaused ? { animationPlayState: "paused" } : {}),
+          }}
         >
           <div className="flex items-center">
             {QUICK_TRUST_STRIP.map((label, idx) => (
               <div
                 key={`a-${label}-${idx}`}
-                className="flex items-center gap-3 pr-10 text-sm font-semibold whitespace-nowrap"
+                className="flex items-center gap-3 pr-10 text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#FDBA74]" />
+                <span className="w-1 h-1 rounded-full bg-white/30" />
                 <span>{label}</span>
               </div>
             ))}
@@ -577,23 +546,14 @@ const HeroCarousel = () => {
             {QUICK_TRUST_STRIP.map((label, idx) => (
               <div
                 key={`b-${label}-${idx}`}
-                className="flex items-center gap-3 pr-10 text-sm font-semibold whitespace-nowrap"
+                className="flex items-center gap-3 pr-10 text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#FDBA74]" />
+                <span className="w-1 h-1 rounded-full bg-white/30" />
                 <span>{label}</span>
               </div>
             ))}
           </div>
         </div>
-      </div>
-
-      <div className="relative z-20 bg-[#1558B0]">
-        <ArchitecturalDivider
-          topColor="#1558B0"
-          bottomColor="#FFFFFF"
-          variant="slant-left"
-          accentLine
-        />
       </div>
     </section>
   );

@@ -43,12 +43,30 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { fetchDashboardStats, downloadGSTR1 } from "@/api/reports";
 
+interface ReportStat {
+  title: string;
+  value: string | number;
+  change?: string;
+}
+
+interface ReportItemSale {
+  category: string;
+  sales: number;
+  revenue?: number;
+}
+
+interface ReportDashboard {
+  stats?: ReportStat[];
+  itemData?: ReportItemSale[];
+  [key: string]: unknown;
+}
+
 const Reports = () => {
   const navigate = useNavigate();
   const [selectedPeriod, setSelectedPeriod] = useState("thisMonth");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dashboard, setDashboard] = useState<any>(null);
+  const [dashboard, setDashboard] = useState<ReportDashboard | null>(null);
 
   // Month and year selection
   const monthNames = [
@@ -203,7 +221,7 @@ const Reports = () => {
         <>
           {/* Key Metrics from stats array */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {stats.map((stat: any, idx: number) => (
+            {stats.map((stat: ReportStat, idx: number) => (
               <Card key={stat.title}>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
@@ -352,7 +370,7 @@ const Reports = () => {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {itemData.map((item: any, index: number) => (
+                  {itemData.map((item: ReportItemSale, index: number) => (
                     <div key={item.category} className="p-4 border rounded-lg">
                       <h4 className="font-semibold text-lg">{item.category}</h4>
                       <p className="text-2xl font-bold text-blue-600">

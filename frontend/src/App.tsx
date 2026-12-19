@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,22 +8,32 @@ import { MotionConfig } from "framer-motion";
 import ScrollToTop from "@/components/ScrollToTop";
 import { initAnalytics, trackPageView } from "@/lib/analytics";
 import Index from "./pages/Index";
-import About from "./pages/About";
-import Services from "./pages/Services";
-import Gallery from "./pages/Gallery";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
-import AdminLogin from "./pages/admin/AdminLogin";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import InvoiceGeneration from "./pages/admin/InvoiceGeneration";
-import CustomerManagement from "./pages/admin/CustomerManagement";
-import InventoryManagement from "./pages/admin/InventoryManagement";
-import InquiryManagement from "./pages/admin/InquiryManagement";
-import Reports from "./pages/admin/Reports";
-import CompanyProfile from "./pages/admin/CompanyProfile";
-import AuthGuard from "@/components/auth/AuthGuard";
-import AdminLayout from "./components/admin/AdminLayout";
 import ChatWidget from "@/components/ChatWidget";
+
+// Lazy-load secondary public pages so homepage stays lean
+const About = lazy(() => import("./pages/About"));
+const Services = lazy(() => import("./pages/Services"));
+const Gallery = lazy(() => import("./pages/Gallery"));
+const Contact = lazy(() => import("./pages/Contact"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+// Lazy-load all admin modules (recharts, @react-pdf/renderer, tables, forms)
+const AuthGuard = lazy(() => import("@/components/auth/AuthGuard"));
+const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const InvoiceGeneration = lazy(() => import("./pages/admin/InvoiceGeneration"));
+const CustomerManagement = lazy(() => import("./pages/admin/CustomerManagement"));
+const InventoryManagement = lazy(() => import("./pages/admin/InventoryManagement"));
+const InquiryManagement = lazy(() => import("./pages/admin/InquiryManagement"));
+const Reports = lazy(() => import("./pages/admin/Reports"));
+const CompanyProfile = lazy(() => import("./pages/admin/CompanyProfile"));
+
+const RouteFallback = () => (
+  <div className="min-h-[60vh] flex items-center justify-center bg-white">
+    <div className="w-8 h-8 rounded-full border-2 border-[#1558B0]/25 border-t-[#1558B0] animate-spin" />
+  </div>
+);
 
 const queryClient = new QueryClient();
 
@@ -55,35 +65,37 @@ const App = () => (
         <BrowserRouter>
           <ScrollToTop />
           <RouteTracker />
-          <Routes>
-            {/* Public routes */}
-            <Route path="/admin" element={<AdminLogin />} />
-            {/* Protected admin routes (all nested under /admin/*) */}
-            <Route
-              path="/admin/*"
-              element={
-                <AuthGuard>
-                  <AdminLayout />
-                </AuthGuard>
-              }
-            >
-              <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="invoices" element={<InvoiceGeneration />} />
-              <Route path="customers" element={<CustomerManagement />} />
-              <Route path="inventory" element={<InventoryManagement />} />
-              <Route path="inquiries" element={<InquiryManagement />} />
-              <Route path="reports" element={<Reports />} />
-              <Route path="profile" element={<CompanyProfile />} />
-              <Route path="company" element={<CompanyProfile />} />
-            </Route>
-            {/* Other public routes */}
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/" element={<Index />} />
-            <Route path="/services" element={<Services />} />
-            <Route path="/gallery" element={<Gallery />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/admin" element={<AdminLogin />} />
+              {/* Protected admin routes (all nested under /admin/*) */}
+              <Route
+                path="/admin/*"
+                element={
+                  <AuthGuard>
+                    <AdminLayout />
+                  </AuthGuard>
+                }
+              >
+                <Route path="dashboard" element={<AdminDashboard />} />
+                <Route path="invoices" element={<InvoiceGeneration />} />
+                <Route path="customers" element={<CustomerManagement />} />
+                <Route path="inventory" element={<InventoryManagement />} />
+                <Route path="inquiries" element={<InquiryManagement />} />
+                <Route path="reports" element={<Reports />} />
+                <Route path="profile" element={<CompanyProfile />} />
+                <Route path="company" element={<CompanyProfile />} />
+              </Route>
+              {/* Other public routes */}
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/" element={<Index />} />
+              <Route path="/services" element={<Services />} />
+              <Route path="/gallery" element={<Gallery />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
           <PublicChatWidget />
         </BrowserRouter>
       </TooltipProvider>

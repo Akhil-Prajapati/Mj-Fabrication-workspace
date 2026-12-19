@@ -206,7 +206,7 @@ const InventoryList = ({
                   <span className="text-sm text-gray-600">
                     HSN: {item.hsnCode}
                   </span>
-                  <Badge variant={stockStatus.color as any}>
+                  <Badge variant={stockStatus.color as "default" | "secondary" | "destructive" | "outline"}>
                     {item.stockQuantity <= item.reorderLevel &&
                       item.stockQuantity > 0 && (
                         <AlertTriangle className="h-3 w-3 mr-1" />

@@ -25,8 +25,8 @@ const monthNames = [
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<any[]>([]);
-  const [recentInvoices, setRecentInvoices] = useState<any[]>([]);
+  const [stats, setStats] = useState<Array<{ title: string; value: string | number; change?: string; color?: string; icon?: React.ComponentType<{ className?: string }> }>>([]);
+  const [recentInvoices, setRecentInvoices] = useState<Array<{ id: string; invoiceNumber: string; customerName?: string; invoiceDate?: string; totalAmount?: number | string; status?: string }>>([]);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [updatingId, setUpdatingId] = useState<string | null>(null);

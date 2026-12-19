@@ -17,7 +17,7 @@ const SHED_TYPES = [
   {
     id: "factory",
     label: "Factory Shed",
-    image: "/assets/services/mj-blue-steel-shed.webp",
+    image: "/assets/services/mj-gidc-shed-erection.webp",
     title: "Industrial & Government Sheds",
     desc: "Wide open-span steel trusses built for factories, warehouses, and government depots — strong columns, proper drainage, and durable color-coated sheets.",
     specs: ["IS-grade MS columns & trusses", "Clear span designed for your plot", "Full guttering & sheet fitting"],
@@ -274,7 +274,7 @@ export const ServiceStories = () => {
               className="absolute bottom-0 right-0 w-[56%] sm:w-[48%] rounded-2xl overflow-hidden shadow-2xl border-4 border-[#F4F7FC] aspect-[16/10] bg-white"
             >
               <img
-                src="/assets/projects/mj-steel-main-gate.webp"
+                src="/assets/projects/mj-indian-compound-gate.webp"
                 alt="Heavy steel I-beam portal double main compound gate"
                 width={1360}
                 height={768}
@@ -503,7 +503,7 @@ export const ServiceStories = () => {
           <div className="lg:col-span-6 relative min-h-[280px] overflow-hidden bg-[#0F172A]">
             <GlareHover className="w-full h-full">
               <img
-                src="/assets/services/mj-warehouse-pipe-racks.webp"
+                src="/assets/services/mj-warehouse-racks-india.webp"
                 alt="Heavy-duty warehouse MS pipe and hollow section storage racks"
                 width={1376}
                 height={768}

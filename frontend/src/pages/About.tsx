@@ -47,8 +47,8 @@ const About = () => {
       <main>
         {/* GSAP Vertical-Shutter Banner */}
         <GsapPageBanner
-          imageSrc="/assets/hero/mj-balcony-railings.webp"
-          imageAlt="Multi-floor matte-charcoal steel balcony safety railings by MJ Fabrication"
+          imageSrc="/assets/manufacturing/mj-workshop-inspection.webp"
+          imageAlt="Fabrication supervisor in safety gear inspecting a welded steel gusset bracket in workshop"
           imageWidth={1344}
           imageHeight={756}
           imageOpacityClass="opacity-35"

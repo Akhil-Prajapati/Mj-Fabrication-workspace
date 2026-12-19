@@ -59,7 +59,7 @@ const DISPATCH_AREAS: DispatchArea[] = [
     subtitle: "West Ahmedabad Industrial",
     timing: "24–48 hrs",
     badge: "Industrial",
-    image: "/assets/services/mj-blue-steel-shed.webp",
+    image: "/assets/services/mj-gidc-shed-erection.webp",
     description:
       "Factory sheds, petrol pump canopies, heavy warehouse racks, parking shades & sliding gates delivered ready to fit.",
     areas: ["Sanand GIDC", "Changodar", "Sarkhej", "Bavla", "Kadi"],

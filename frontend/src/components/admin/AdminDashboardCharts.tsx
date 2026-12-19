@@ -15,6 +15,26 @@ import {
 import { fetcher } from "@/api/fetcher";
 import { TrendingUp, BarChart3 } from "lucide-react";
 
+interface ChartInvoice {
+  invoiceDate: string;
+  totalAmount?: number | string;
+  sgstAmount?: number | string;
+  cgstAmount?: number | string;
+  igstAmount?: number | string;
+}
+
+interface RevenuePoint {
+  month: number;
+  revenue: number;
+  orders: number;
+}
+
+interface GstSlice {
+  name: string;
+  value: number;
+  color: string;
+}
+
 const AdminDashboardCharts = ({
   month,
   year,
@@ -22,8 +42,8 @@ const AdminDashboardCharts = ({
   month: number;
   year: number;
 }) => {
-  const [revenueData, setRevenueData] = useState<any[]>([]);
-  const [gstData, setGstData] = useState<any[]>([]);
+  const [revenueData, setRevenueData] = useState<RevenuePoint[]>([]);
+  const [gstData, setGstData] = useState<GstSlice[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,18 +51,18 @@ const AdminDashboardCharts = ({
       setLoading(true);
       try {
         // Fetch all invoices for the selected year (for trend)
-        const invoices = await fetcher(
+        const invoices: ChartInvoice[] = (await fetcher(
           {
             path: `/api/v1/invoices`,
             shouldEncrypt: false,
             shouldDecrypt: true,
           },
           { method: "GET" }
-        );
+        )) || [];
         // Revenue trend for each month in the selected year
         const trend = Array.from({ length: 12 }, (_, i) => {
           const monthNum = i + 1;
-          const filtered = (invoices || []).filter((inv: any) => {
+          const filtered = invoices.filter((inv) => {
             const date = new Date(inv.invoiceDate);
             return (
               date.getMonth() + 1 === monthNum && date.getFullYear() === year
@@ -51,7 +71,7 @@ const AdminDashboardCharts = ({
           return {
             month: monthNum,
             revenue: filtered.reduce(
-              (sum: number, inv: any) => sum + (Number(inv.totalAmount) || 0),
+              (sum, inv) => sum + (Number(inv.totalAmount) || 0),
               0
             ),
             orders: filtered.length,
@@ -59,14 +79,14 @@ const AdminDashboardCharts = ({
         });
         setRevenueData(trend);
         // GST breakdown for selected month
-        const filtered = (invoices || []).filter((inv: any) => {
+        const filtered = invoices.filter((inv) => {
           const date = new Date(inv.invoiceDate);
           return date.getMonth() + 1 === month && date.getFullYear() === year;
         });
         let sgst = 0,
           cgst = 0,
           igst = 0;
-        filtered.forEach((inv: any) => {
+        filtered.forEach((inv) => {
           sgst += Number(inv.sgstAmount || 0);
           cgst += Number(inv.cgstAmount || 0);
           igst += Number(inv.igstAmount || 0);

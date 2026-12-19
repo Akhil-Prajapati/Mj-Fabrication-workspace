@@ -96,7 +96,17 @@ const InvoiceForm = ({
   const [newCustomer, setNewCustomer] = useState<Partial<Customer>>({});
   const [gstError, setGstError] = useState("");
 
-  const [inventoryItems, setInventoryItems] = useState<any[]>([]);
+  interface InventoryOption {
+    itemId: string;
+    itemName: string;
+    hsnCode?: string;
+    unit?: string;
+    unitPrice?: number;
+    rate?: number;
+    [key: string]: unknown;
+  }
+
+  const [inventoryItems, setInventoryItems] = useState<InventoryOption[]>([]);
   const [adjustment, setAdjustment] = useState<number>(0);
 
   // Indian states with state codes
@@ -157,7 +167,7 @@ const InvoiceForm = ({
 
   const addFromInventory = (inventoryItemId: string) => {
     const inventoryItem = inventoryItems.find(
-      (item: any) => item.itemId === inventoryItemId
+      (item: InventoryOption) => item.itemId === inventoryItemId
     );
     if (inventoryItem) {
       const newItem: InvoiceItem = {
@@ -335,7 +345,7 @@ const InvoiceForm = ({
           (inv) =>
             inv.itemName === item.itemName && inv.hsnCode === item.hsnCode
         );
-        let itemId = inventoryMatch ? inventoryMatch.itemId : undefined;
+        const itemId = inventoryMatch ? inventoryMatch.itemId : undefined;
         return { ...item, itemId };
       }),
     };
@@ -509,7 +519,7 @@ const InvoiceForm = ({
                   <SelectValue placeholder="Add from Inventory" />
                 </SelectTrigger>
                 <SelectContent>
-                  {inventoryItems.map((item: any) => {
+                  {inventoryItems.map((item: InventoryOption) => {
                     const count = invoice.items.filter(
                       (i) => i.itemName === item.itemName
                     ).length;

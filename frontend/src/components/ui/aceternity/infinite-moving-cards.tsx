@@ -13,7 +13,7 @@ export const InfiniteMovingCards = ({
     name: string;
     title: string;
     badge?: string;
-    icon?: any;
+    icon?: React.ComponentType<{ className?: string }>;
   }[];
   direction?: "left" | "right";
   speed?: "fast" | "normal" | "slow";

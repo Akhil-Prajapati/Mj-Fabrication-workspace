@@ -150,7 +150,7 @@ const formatCurrency = (amount: number | undefined): string => {
 };
 
 // Safe number formatting
-const safeNumber = (value: any): number => {
+const safeNumber = (value: unknown): number => {
   if (value === undefined || value === null) return 0;
   const num = Number(value);
   return isNaN(num) ? 0 : num;
