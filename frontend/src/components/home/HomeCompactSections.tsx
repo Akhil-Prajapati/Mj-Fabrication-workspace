@@ -425,17 +425,17 @@ export const HomeProcessStrip = () => {
         const steps = section.querySelectorAll<HTMLElement>(".gsap-step-card");
         gsap.fromTo(
           steps,
-          { y: 20, opacity: 0 },
+          { y: 18, opacity: 0.9 },
           {
             y: 0,
             opacity: 1,
-            stagger: 0.09,
-            duration: 0.65,
+            stagger: 0.08,
+            duration: 0.6,
             ease: GSAP_EASE.draft,
             clearProps: "transform",
             scrollTrigger: {
               trigger: section,
-              start: "top 80%",
+              start: "top 82%",
               once: true,
             },
           }
@@ -542,17 +542,17 @@ export const WhyMJBand = () => {
 
       gsap.fromTo(
         section.querySelectorAll(".gsap-why-card"),
-        { y: 18, opacity: 0 },
+        { y: 16, opacity: 0.9 },
         {
           y: 0,
           opacity: 1,
-          stagger: 0.07,
-          duration: 0.6,
+          stagger: 0.06,
+          duration: 0.55,
           ease: GSAP_EASE.draft,
           clearProps: "transform",
           scrollTrigger: {
             trigger: section,
-            start: "top 80%",
+            start: "top 82%",
             once: true,
           },
         }

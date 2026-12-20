@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender-routes.mjs",
     "build:dev": "vite build --mode development",
-    "build:prod": "vite build --mode production",
+    "build:prod": "vite build --mode production && node scripts/prerender-routes.mjs",
     "build:zip": "node build-and-zip.js",
     "optimize-images": "node optimize-images.js",
     "lint": "eslint .",
