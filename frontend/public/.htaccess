@@ -49,6 +49,10 @@
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    Header always set Content-Signal "search=yes, ai-train=no"
+    Header always append Link '<https://mjfabrication.in/llms.txt>; rel="describedby"; type="text/plain"'
+    Header always append Link '<https://mjfabrication.in/index.md>; rel="alternate"; type="text/markdown"'
+    Header always append Link '<https://mjfabrication.in/.well-known/mcp/server-card.json>; rel="service-meta"; type="application/json"'
 </IfModule>
 
 # Canonical HTTPS + non-www redirects + React Router SPA fallback
@@ -64,7 +68,12 @@
     RewriteCond %{HTTP_HOST} ^www\.mjfabrication\.in$ [NC]
     RewriteRule ^(.*)$ https://mjfabrication.in/$1 [L,R=301]
 
-    # Serve existing files and directories directly (assets, images, sitemap.xml, robots.txt, manifest.json)
+    # Serve Markdown representation on homepage when requested via Accept: text/markdown
+    RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
+    RewriteCond %{REQUEST_URI} ^/?$
+    RewriteRule ^$ /index.md [L,T=text/markdown]
+
+    # Serve existing files and directories directly (assets, images, sitemap.xml, robots.txt, llms.txt, index.md, manifest.json)
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
@@ -93,4 +102,6 @@ ServerSignature Off
     AddType font/woff2 .woff2
     AddType image/webp .webp
     AddType image/avif .avif
+    AddType text/markdown .md
+    AddCharset utf-8 .md .txt
 </IfModule>

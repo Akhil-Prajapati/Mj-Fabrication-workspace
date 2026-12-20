@@ -1,0 +1,32 @@
+# MJ Fabrication — Ahmedabad, Gujarat
+
+**Established:** 2003 | **GSTIN:** `24AFZPP4386C1ZY` | **Hours:** Mon–Sun, 9:00 AM – 7:00 PM IST
+
+**Address:** 31, Maheshwari Park Society, Amarpark RCC Road, Vasant Vihar 2, Nava Naroda, Ahmedabad, Gujarat 382330, India
+
+**Phone / WhatsApp:** [+91 97129 29748](tel:+919712929748) | **Email:** [mjfabworld62@gmail.com](mailto:mjfabworld62@gmail.com)
+
+## What We Fabricate
+- **Industrial & Government Sheds:** Factory roofing structures, truss sheds, portal frames, and mezzanine frames.
+- **Petrol Pump & Parking Shades:** Wide-span cantilevered petrol pump canopies, CNG/EV charging shelters, car/two-wheeler parking shades, and farmhouse gazebos/pergolas.
+- **AMC, GMC & School Campus Steelwork:** Walkway canopies, assembly sheds, window safety grills, corridor railings, and heavy exterior MS staircases.
+- **Doors, Gates & Storage Racks:** Pressed-steel chokhat frames, MS safety doors, heavy sliding compound gates, cantilevered pipe storage racks, and custom welded brackets/channels.
+- **B2B & EPC Contractor Support:** Single-bill GST fabrication subcontracting executed at our Nava Naroda workshop alongside trusted local Naroda, Odhav, and Vatva GIDC vendor partners for CNC cutting, bending, galvanizing, and powder coating.
+
+## Service Areas
+Nava Naroda, Naroda GIDC, Odhav GIDC, Vatva GIDC, Kathwada GIDC, Sanand, Changodar, Gandhinagar, GIFT City, Mehsana, Vadodara, Bharuch, Surat, Rajkot, Dholera SIR, Mundra & Kutch, and Gujarat-wide dispatch.
+
+## Process
+1. **Inquiry & Site Photo:** Share requirement, photo, or rough size via WhatsApp, call, or email.
+2. **Site Measure & Quote:** On-site measurement and clear written quote within 24 hours.
+3. **Fabrication & Coating:** In-house welding in Nava Naroda + local GIDC partner finishing as required.
+4. **Quality Check & Delivery:** Weld/dimension inspection, safe dispatch, and neat on-site installation.
+
+## Links
+- Home: https://mjfabrication.in/
+- Services: https://mjfabrication.in/services
+- Portfolio & 3D Studio: https://mjfabrication.in/gallery
+- About: https://mjfabrication.in/about
+- Contact & Quote: https://mjfabrication.in/contact
+- Terms & Privacy: https://mjfabrication.in/terms
+- llms.txt: https://mjfabrication.in/llms.txt

@@ -78,6 +78,7 @@ const Footer = () => {
                 { label: "Our Work", to: "/gallery" },
                 { label: "About Us", to: "/about" },
                 { label: "Contact", to: "/contact" },
+                { label: "Terms & Privacy", to: "/terms" },
               ].map((l) => (
                 <li key={l.to}>
                   <Link
@@ -161,7 +162,10 @@ const Footer = () => {
 
         <div className="pt-8 pr-0 sm:pr-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
           <p>© {new Date().getFullYear()} MJ Fabrication. All rights reserved.</p>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
+            <Link to="/terms" className="text-[#CBD5E1] hover:text-[#60A5FA] transition-colors">
+              Terms &amp; Privacy
+            </Link>
             <span>{COMPANY.hoursShort}</span>
             <Link
               to="/admin"

@@ -1,0 +1,37 @@
+# MJ Fabrication
+
+> GST-registered steel fabrication workshop in Nava Naroda, Ahmedabad, Gujarat (established 2003). Serving Ahmedabad, Gandhinagar, GIFT City, GIDC industrial estates, and project sites across Gujarat.
+
+## Business Identity
+- **Legal Name:** MJ Fabrication
+- **Established:** 2003
+- **GSTIN:** 24AFZPP4386C1ZY
+- **Address:** 31, Maheshwari Park Society, Amarpark RCC Road, Vasant Vihar 2, Nava Naroda, Ahmedabad, Gujarat 382330, India
+- **Phone / WhatsApp:** +91 97129 29748
+- **Email:** mjfabworld62@gmail.com
+- **Hours:** Monday to Sunday, 9:00 AM – 7:00 PM IST
+
+## Core Fabrication Services
+- Petrol pump canopy shades, CNG/EV station shelters, and forecourt roofing structures
+- Industrial sheds, factory roofing, truss structures, and portal frames (GIDC estates across Gujarat)
+- Subcontract & vendor fabrication support for commercial, institutional, energy, and EPC infrastructure contractors under one GST invoice
+- Car & two-wheeler parking canopies, terrace pergolas, and custom farmhouse gazebos
+- AMC, GMC & school campus steelwork (walkway canopies, assembly sheds, safety window grills, corridor railings, staircases)
+- Heavy cantilevered warehouse pipe/steel storage racks, MS safety doors, chokhat frames, and sliding compound gates
+- In-house welding, cutting, priming, and site installation in Nava Naroda — coordinated with trusted local Naroda, Odhav, and Vatva GIDC partners for CNC cutting, hydraulic bending, galvanizing, and oven powder coating
+
+## Service Areas
+Ahmedabad, Nava Naroda, Naroda GIDC, Odhav GIDC, Vatva GIDC, Kathwada GIDC, Sanand, Changodar, Gandhinagar, GIFT City, Mehsana, Vadodara, Bharuch, Surat, Rajkot, Dholera SIR, Mundra & Kutch, and Gujarat-wide dispatch.
+
+## Key Pages
+- [Home](https://mjfabrication.in/): Overview, capabilities, featured categories, process, and quick quote links
+- [Services](https://mjfabrication.in/services): Detailed steel fabrication services, RFQ scope builder, and 6-step process
+- [Our Work / Gallery](https://mjfabrication.in/gallery): Fabrication portfolio and interactive 3D structure scale preview
+- [About Us](https://mjfabrication.in/about): Workshop background since 2003, quality approach, and Gujarat service areas
+- [Contact](https://mjfabrication.in/contact): Free quote inquiry form, WhatsApp/phone contact, workshop map, and FAQs
+- [Terms & Privacy](https://mjfabrication.in/terms): Terms of service, quotation terms, and privacy policy
+
+## Machine-Readable Resources
+- [Markdown Overview](https://mjfabrication.in/index.md): Compact Markdown summary of this site
+- [Sitemap](https://mjfabrication.in/sitemap.xml): Canonical URL and image index
+- [MCP Server Card](https://mjfabrication.in/.well-known/mcp/server-card.json): Agent service metadata (SEP-1649)

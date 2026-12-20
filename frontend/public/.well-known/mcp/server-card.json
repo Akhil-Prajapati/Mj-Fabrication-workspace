@@ -1,0 +1,48 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schemas/server-card/v1.json",
+  "name": "mj-fabrication-info",
+  "title": "MJ Fabrication Business & Quote Assistant",
+  "version": "1.0.0",
+  "description": "Public business information, verified steel fabrication services, Gujarat service coverage, and WhatsApp quote-link helper for MJ Fabrication (Nava Naroda, Ahmedabad, Est. 2003).",
+  "vendor": "MJ Fabrication",
+  "endpoint": "https://mjfabrication.in/llms.txt",
+  "documentationUrl": "https://mjfabrication.in/llms.txt",
+  "websiteUrl": "https://mjfabrication.in/",
+  "transport": "webmcp",
+  "capabilities": {
+    "tools": true,
+    "resources": true,
+    "prompts": false
+  },
+  "resources": [
+    {
+      "uri": "https://mjfabrication.in/llms.txt",
+      "name": "Site Summary (llms.txt)",
+      "mimeType": "text/plain"
+    },
+    {
+      "uri": "https://mjfabrication.in/index.md",
+      "name": "Homepage Markdown",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "https://mjfabrication.in/sitemap.xml",
+      "name": "XML Sitemap",
+      "mimeType": "application/xml"
+    }
+  ],
+  "tools": [
+    {
+      "name": "list_fabrication_services",
+      "description": "Returns MJ Fabrication's verified fabrication services and Gujarat service areas."
+    },
+    {
+      "name": "get_business_contact",
+      "description": "Returns MJ Fabrication's address, phone, email, WhatsApp, business hours, and GSTIN."
+    },
+    {
+      "name": "build_whatsapp_quote_link",
+      "description": "Builds a pre-filled WhatsApp quote URL for a steel fabrication inquiry."
+    }
+  ]
+}
