@@ -96,7 +96,7 @@ export const BlueprintTransformSequence = () => {
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: section,
-            start: "top top",
+            start: "top 75px",
             end: "+=145%",
             scrub: 0.65,
             pin: true,
@@ -209,7 +209,7 @@ export const BlueprintTransformSequence = () => {
     >
       <div
         ref={stageRef}
-        className="relative w-full min-h-[620px] lg:h-screen lg:min-h-[680px] flex flex-col justify-center"
+        className="relative w-full min-h-[600px] lg:h-[calc(100svh-75px)] lg:min-h-[600px] flex flex-col justify-center"
         style={{ perspective: "1200px" }}
       >
         {/* Blueprint Background Layer */}

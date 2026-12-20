@@ -5,6 +5,7 @@ import ContactHero from "@/components/contact/ContactHero";
 import ContactInfo from "@/components/contact/ContactInfo";
 import ContactForm from "@/components/contact/ContactForm";
 import WhyChooseUs from "@/components/contact/WhyChooseUs";
+import FAQSection from "@/components/home/FAQSection";
 import SEO from "@/components/SEO";
 import { COMPANY } from "@/data/companyData";
 
@@ -55,6 +56,7 @@ const Contact = () => {
 
         <LocationSection />
         <WhyChooseUs />
+        <FAQSection />
       </main>
 
       <Footer />

@@ -1,14 +1,10 @@
-import { lazy, Suspense, useRef } from "react";
+import { useRef } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import {
   AnimatedCounter,
   EASE_OUT,
   RevealHeading,
 } from "../motion/IndustrialMotion";
-
-const SteelCADViewer = lazy(() =>
-  import("../motion/SteelCADViewer").then((m) => ({ default: m.SteelCADViewer }))
-);
 
 const STATS = [
   { value: 20, suffix: "+", label: "Years Experience", note: "Working since 2003" },
@@ -30,7 +26,7 @@ const AboutSummary = () => {
   const insetPhotoY = useTransform(scrollYProgress, [0, 1], [28, -22]);
 
   return (
-    <section className="relative py-20 lg:py-28 bg-white overflow-x-clip">
+    <section className="relative py-14 lg:py-20 bg-white overflow-x-clip">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[560px] opacity-[0.45] [mask-image:linear-gradient(to_bottom,black_68%,transparent)]"
@@ -45,7 +41,7 @@ const AboutSummary = () => {
         {/* Scroll-Linked Blueprint-to-Photo Intro */}
         <div
           ref={introRef}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center mb-20"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center mb-12 lg:mb-14"
         >
           {/* Left: Story + Self-Drawing Shed Blueprint Elevation */}
           <div className="lg:col-span-6 space-y-6">
@@ -171,7 +167,7 @@ const AboutSummary = () => {
         </div>
 
         {/* 4 Friendly Honest Trust Numbers */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-7 mb-24">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
           {STATS.map((stat, idx) => (
             <motion.div
               key={stat.label}
@@ -179,9 +175,9 @@ const AboutSummary = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.45, delay: idx * 0.06, ease: EASE_OUT }}
-              className="bg-[#F4F7FC] border border-[#DDE5F0] rounded-2xl p-5 sm:p-7 text-center hover:border-[#1558B0]/40 transition-colors"
+              className="bg-[#F4F7FC] border border-[#DDE5F0] rounded-2xl p-5 sm:p-6 text-center hover:border-[#1558B0]/40 transition-colors"
             >
-              <div className="font-display text-3xl sm:text-5xl font-extrabold text-[#1558B0] mb-2">
+              <div className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#1558B0] mb-1.5">
                 <AnimatedCounter value={stat.value} suffix={stat.suffix} />
               </div>
               <div className="text-sm sm:text-base font-bold text-[#0F172A]">
@@ -191,32 +187,6 @@ const AboutSummary = () => {
             </motion.div>
           ))}
         </div>
-
-        {/* Interactive 3D Industrial Worker & Structure Scale Studio */}
-        <div className="max-w-3xl mx-auto text-center mb-10 space-y-3">
-          <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFF3EB] text-[#C2410C] text-xs font-bold">
-            Interactive 3D Preview
-          </span>
-          <h3 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A]">
-            Inspect Real-World Size in 3D
-          </h3>
-          <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-            Rotate our 8 most-requested steel structures beside a safety-geared worker figure (5 ft 9 in) to feel height, clearance, and layout before you order.
-          </p>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="w-full min-h-[460px] rounded-3xl border border-[#DDE5F0] bg-[#F4F7FC] flex items-center justify-center">
-              <div className="flex flex-col items-center gap-3 text-sm text-[#475569]">
-                <div className="w-7 h-7 rounded-full border-2 border-[#1558B0]/25 border-t-[#1558B0] animate-spin" />
-                <span>Loading 3D studio…</span>
-              </div>
-            </div>
-          }
-        >
-          <SteelCADViewer />
-        </Suspense>
       </div>
     </section>
   );

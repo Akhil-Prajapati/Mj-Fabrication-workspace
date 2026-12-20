@@ -1,15 +1,15 @@
 import HeroCarousel from "@/components/home/HeroCarousel";
 import AboutSummary from "@/components/home/AboutSummary";
 import { BlueprintTransformSequence } from "@/components/home/BlueprintTransformSequence";
-import { ServiceStories } from "@/components/home/ServiceStories";
-import CanopyScrollShowcase from "@/components/home/CanopyScrollShowcase";
-import ProcessSection from "@/components/home/ProcessSection";
 import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
-import ProjectsGallery from "@/components/home/ProjectsGallery";
-import { RFQScopeBuilder } from "@/components/home/RFQScopeBuilder";
-import GlobalReach from "@/components/home/GlobalReach";
 import CustomerReviews from "@/components/home/CustomerReviews";
-import FAQSection from "@/components/home/FAQSection";
+import {
+  HomeCoreServices,
+  HomeFeaturedProjects,
+  HomeFinalCTA,
+  HomeProcessStrip,
+  WhyMJBand,
+} from "@/components/home/HomeCompactSections";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -44,8 +44,8 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="MJ Fabrication | Sheds, Shades & Steelwork in Ahmedabad"
-        description="MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad): sheds, parking & petrol pump shades, gazebos, grills, doors, railings & racks across Gujarat."
+        title="MJ Fabrication | Petrol Pump Shades, Industrial Sheds & Steelwork in Gujarat"
+        description="GST-registered steel fabrication vendor in Nava Naroda, Ahmedabad (Est. 2003). Petrol pump canopy shades, industrial & PEB sheds, EV parking shades, EPC site steelwork, AMC/GMC canopies, racks & gates across Gujarat."
         canonicalUrl="https://mjfabrication.in/"
         jsonLd={homeJsonLd}
       />
@@ -55,15 +55,13 @@ const Index = () => {
         <HeroCarousel />
         <AboutSummary />
         <BlueprintTransformSequence />
-        <ServiceStories />
-        <CanopyScrollShowcase />
-        <ProcessSection />
-        <MachineryInfrastructure />
-        <ProjectsGallery />
-        <RFQScopeBuilder />
-        <GlobalReach />
+        <HomeCoreServices />
+        <MachineryInfrastructure topColor="#F4F7FC" bottomColor="#F4F7FC" />
+        <HomeFeaturedProjects />
+        <HomeProcessStrip />
+        <WhyMJBand />
         <CustomerReviews />
-        <FAQSection />
+        <HomeFinalCTA />
       </main>
       <Footer />
     </div>

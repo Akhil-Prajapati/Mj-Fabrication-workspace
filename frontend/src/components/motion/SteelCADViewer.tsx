@@ -380,7 +380,10 @@ export const SteelCADViewer: React.FC<{ layoutId?: string }> = ({
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
+    controls.dampingFactor = 0.045;
+    controls.rotateSpeed = 0.7;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.75;
     controls.minDistance = 2.6;
     controls.maxDistance = 13.5;
     controls.maxPolarAngle = Math.PI / 2 - 0.04; // Never clip underground!
@@ -437,12 +440,26 @@ export const SteelCADViewer: React.FC<{ layoutId?: string }> = ({
     sparkPoints.frustumCulled = false;
     scene.add(sparkPoints);
 
-    // Camera transition state
+    // Camera transition state & smart auto-rotate pause while user interacts
     const camGoalPos = new THREE.Vector3();
     const camGoalTarget = new THREE.Vector3();
     let camLerping = false;
+    let resumeRotateTimer = 0;
+    const scheduleAutoRotateResume = (delayMs = 3500) => {
+      window.clearTimeout(resumeRotateTimer);
+      resumeRotateTimer = window.setTimeout(() => {
+        if (!reduced && !camLerping) {
+          controls.autoRotate = true;
+        }
+      }, delayMs);
+    };
     controls.addEventListener("start", () => {
       camLerping = false;
+      controls.autoRotate = false;
+      window.clearTimeout(resumeRotateTimer);
+    });
+    controls.addEventListener("end", () => {
+      scheduleAutoRotateResume(3500);
     });
 
     let currentBuilt: BuiltScene | null = null;
@@ -531,6 +548,7 @@ export const SteelCADViewer: React.FC<{ layoutId?: string }> = ({
 
     const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = mql.matches;
+    controls.autoRotate = !reduced;
     let isVisible = true;
     let isTabActive = !document.hidden;
     let rafId = 0;
@@ -544,10 +562,13 @@ export const SteelCADViewer: React.FC<{ layoutId?: string }> = ({
       if (!reduced) simTime += dt;
 
       if (camLerping) {
-        camera.position.lerp(camGoalPos, 0.12);
-        controls.target.lerp(camGoalTarget, 0.12);
+        const lerpAlpha = 1 - Math.exp(-5.5 * dt);
+        controls.autoRotate = false;
+        camera.position.lerp(camGoalPos, lerpAlpha);
+        controls.target.lerp(camGoalTarget, lerpAlpha);
         if (camera.position.distanceTo(camGoalPos) < 0.025) {
           camLerping = false;
+          scheduleAutoRotateResume(2800);
         }
       }
       controls.update();
@@ -625,6 +646,8 @@ export const SteelCADViewer: React.FC<{ layoutId?: string }> = ({
     };
     const onMql = (e: MediaQueryListEvent) => {
       reduced = e.matches;
+      controls.autoRotate = !reduced;
+      if (reduced) window.clearTimeout(resumeRotateTimer);
       startLoop();
     };
     document.addEventListener("visibilitychange", onVis);
@@ -635,6 +658,7 @@ export const SteelCADViewer: React.FC<{ layoutId?: string }> = ({
     return () => {
       apiRef.current = null;
       if (rafId) cancelAnimationFrame(rafId);
+      window.clearTimeout(resumeRotateTimer);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
@@ -661,7 +685,7 @@ export const SteelCADViewer: React.FC<{ layoutId?: string }> = ({
       <div className="px-5 sm:px-7 py-4 border-b border-[#DDE5F0] bg-[#F4F7FC] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="shrink-0">
           <div className="text-sm font-bold text-[#0F172A]">
-            Interactive 3D Studio · Three.js PBR
+            Interactive 3D Studio
           </div>
           <div className="text-xs text-[#475569]">
             Drag to orbit · Scroll/pinch to zoom · Worker = 5 ft 9 in

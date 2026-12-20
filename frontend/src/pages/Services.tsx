@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
 import { RFQScopeBuilder } from "@/components/home/RFQScopeBuilder";
+import ProcessSection from "@/components/home/ProcessSection";
 import SEO from "@/components/SEO";
 import { COMPANY, CORE_SERVICES } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
@@ -214,6 +215,7 @@ const Services = () => {
         </section>
 
         <RFQScopeBuilder />
+        <ProcessSection />
         <MachineryInfrastructure topColor="#FFFFFF" bottomColor="#1558B0" />
 
         {/* Friendly Bottom CTA */}

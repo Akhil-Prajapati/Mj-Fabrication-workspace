@@ -63,8 +63,8 @@ const MachineryInfrastructure = ({
         accentLine
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center mb-16 lg:mb-20">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center mb-12 lg:mb-14">
           <div className="lg:col-span-6 space-y-4">
             <span className="inline-block px-3.5 py-1 rounded-full bg-[#1558B0]/40 border border-[#60A5FA]/35 text-xs font-bold">
               <ShinyText

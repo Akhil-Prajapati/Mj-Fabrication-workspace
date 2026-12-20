@@ -4,7 +4,7 @@
 
   <url>
     <loc>https://mjfabrication.in/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -31,7 +31,7 @@
 
   <url>
     <loc>https://mjfabrication.in/services</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
     <image:image>
@@ -39,18 +39,22 @@
       <image:title>Welded Steel Entrance Canopy and Double Doors in Ahmedabad</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://mjfabrication.in/assets/services/mj-warehouse-pipe-racks.webp</image:loc>
+      <image:loc>https://mjfabrication.in/assets/services/mj-warehouse-racks-india.webp</image:loc>
       <image:title>Heavy Warehouse Pipe and Steel Storage Racks in Ahmedabad GIDC</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://mjfabrication.in/assets/projects/mj-steel-main-gate.webp</image:loc>
-      <image:title>Steel I-Beam Portal Double Main Gate Fabrication in Ahmedabad</image:title>
+      <image:loc>https://mjfabrication.in/assets/services/mj-gidc-shed-erection.webp</image:loc>
+      <image:title>Industrial Steel Shed Portal Frame Erection in Gujarat</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/projects/mj-indian-compound-gate.webp</image:loc>
+      <image:title>Heavy Mild Steel Sliding Main Gate Fabrication in Ahmedabad</image:title>
     </image:image>
   </url>
 
   <url>
     <loc>https://mjfabrication.in/gallery</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
     <image:image>
@@ -58,8 +62,12 @@
       <image:title>Mild Steel Balcony Safety Railings in Ahmedabad, Gujarat</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://mjfabrication.in/assets/projects/mj-steel-door-frame.webp</image:loc>
-      <image:title>Custom Steel Double Door Frame and Security Grill Panels</image:title>
+      <image:loc>https://mjfabrication.in/assets/projects/mj-ms-safety-door-chokhat.webp</image:loc>
+      <image:title>Mild Steel Safety Door and Pressed-Steel Chokhat Frame</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mjfabrication.in/assets/gallery/mj-ms-staircase-railing.webp</image:loc>
+      <image:title>Exterior Mild Steel Staircase and Tubular Handrails in Gujarat</image:title>
     </image:image>
     <image:image>
       <image:loc>https://mjfabrication.in/assets/projects/mj-geometric-compound-gate.webp</image:loc>
@@ -69,12 +77,12 @@
 
   <url>
     <loc>https://mjfabrication.in/about</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://mjfabrication.in/assets/hero/mj-balcony-railings.webp</image:loc>
-      <image:title>Multi-Floor Tower Balcony Railings by MJ Fabrication</image:title>
+      <image:loc>https://mjfabrication.in/assets/manufacturing/mj-workshop-inspection.webp</image:loc>
+      <image:title>Workshop Dimensional and Weld Inspection by MJ Fabrication</image:title>
     </image:image>
     <image:image>
       <image:loc>https://mjfabrication.in/assets/about/mj-farmhouse-gazebo.webp</image:loc>
@@ -84,7 +92,7 @@
 
   <url>
     <loc>https://mjfabrication.in/contact</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>

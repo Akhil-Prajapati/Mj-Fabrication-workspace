@@ -858,6 +858,18 @@ export const SEO_FAQS = [
     a: "We source IS-standard MS and SS pipes, tubes, angles, channels, plates, and roofing sheets through trusted local Ahmedabad & Gujarat steel dealers. Material gauge, wall thickness, and weight are checked before fabrication, and transparent billing details are shared with every project.",
   },
   {
+    q: "Do you fabricate petrol pump canopy shades, CNG/EV station sheds, and large parking canopies?",
+    a: "Yes. We design, fabricate, and erect wide-span cantilevered steel petrol pump canopies, fuel station forecourt shades, CNG and EV charging station shelters, and commercial car/two-wheeler parking shades across Ahmedabad, Gandhinagar, highways, and Gujarat.",
+  },
+  {
+    q: "Can MJ Fabrication supply structural steelwork for large EPC, energy, infrastructure, and corporate contractors?",
+    a: "Yes. As a GST-registered fabrication workshop (GSTIN: 24AFZPP4386C1ZY) operating since 2003 in Nava Naroda, Ahmedabad, we accept subcontract and vendor-empanelment enquiries for industrial sheds, canopies, pipe racks, staircases, gates, railings, and custom welded assemblies. Backed by trusted Naroda, Odhav, and Vatva GIDC vendor partners for CNC cutting, hydraulic bending, galvanizing, and powder coating, we coordinate execution under one clear GST invoice across Gujarat industrial belts including Sanand, Changodar, Vadodara, Bharuch, Surat, Rajkot, Dholera, and Kutch.",
+  },
+  {
+    q: "Which industrial estates and cities do you serve for shed and structural steel fabrication?",
+    a: "We regularly serve Nava Naroda, Naroda GIDC, Odhav, Kathwada, Vatva, Sanand, Changodar, Gandhinagar, GIFT City, and Mehsana — and dispatch fabricated steel structures and erection teams across Vadodara, Bharuch, Surat, Rajkot, and industrial corridors across Gujarat.",
+  },
+  {
     q: "Can I get a quote with just a photo or rough site measurements?",
     a: "Yes! WhatsApp us a photo and rough size at +91 97129 29748 (or email mjfabworld62@gmail.com). We are open Monday to Sunday, 9:00 AM to 7:00 PM, and GST registered (GSTIN: 24AFZPP4386C1ZY).",
   },
