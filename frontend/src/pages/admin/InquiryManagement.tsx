@@ -1,7 +1,18 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  Search,
+  Trash2,
+  FilePlus2,
+  Phone,
+  Mail,
+  Loader2,
+  Save,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -9,327 +20,312 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  enquiriesApi,
+  type EnquiryRecord,
+  type EnquiryStatus,
+} from "@/api/phpClient";
 import { toast } from "@/hooks/use-toast";
-import AdminLayout from "@/components/admin/AdminLayout";
-import { fetcher } from "@/api/fetcher";
 
-interface Inquiry {
-  id: string; // UUID from backend
-  customerName: string;
-  email: string;
-  phone: string;
-  serviceType: string;
-  message: string;
-  status: "new" | "contacted" | "quoted" | "completed" | "cancelled";
-  createdAt: string;
-  updatedAt?: string;
-  customProjectType?: string;
-  budgetRange?: string;
-}
+const STATUS_STYLE: Record<EnquiryStatus, string> = {
+  new: "bg-blue-50 text-blue-700 border-blue-200",
+  contacted: "bg-amber-50 text-amber-700 border-amber-200",
+  quoted: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  won: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  lost: "bg-slate-100 text-slate-500 border-slate-200",
+};
 
 const InquiryManagement = () => {
-  // State and navigation
   const navigate = useNavigate();
-  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
-  const [filterStatus, setFilterStatus] = useState("all");
-  const [page, setPage] = useState(0); // zero-based page index
-  const [total, setTotal] = useState(0);
-  const pageSize = 10;
+  const [rows, setRows] = useState<EnquiryRecord[]>([]);
+  const [filter, setFilter] = useState<string>("all");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [active, setActive] = useState<EnquiryRecord | null>(null);
+  const [editStatus, setEditStatus] = useState<EnquiryStatus>("new");
+  const [editNotes, setEditNotes] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  // API: Fetch inquiries
-  const fetchInquiries = async (page: number) => {
+  const load = async (st = filter) => {
+    setLoading(true);
     try {
-      const data = await fetcher(
-        {
-          path: `/api/v1/customer-inquiries?page=${page}&size=${pageSize}`,
-          shouldEncrypt: false,
-          shouldDecrypt: false,
-          shouldShowLoader: true,
-        },
-        {
-          method: "GET",
-        }
-      );
-      if (data && Array.isArray(data.content)) {
-        setInquiries(data.content);
-        setTotal(data.totalElements || 0);
-      } else if (Array.isArray(data)) {
-        setInquiries(data);
-        setTotal(data.length);
-      } else {
-        setInquiries([]);
-        setTotal(0);
-      }
-    } catch {
-      setInquiries([]);
-      setTotal(0);
+      const res = await enquiriesApi.list(st);
+      setRows(res.data || []);
+    } catch (err) {
       toast({
-        title: "Error",
-        description: "Failed to load inquiries from server.",
+        title: "Failed to load enquiries",
+        description: (err as Error).message,
+        variant: "destructive",
       });
+    } finally {
+      setLoading(false);
     }
   };
 
-  // API: Update inquiry status
-  const handleStatusChange = async (
-    inquiry: Inquiry,
-    value: Inquiry["status"]
-  ) => {
+  useEffect(() => {
+    load(filter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
+
+  const filtered = rows.filter((r) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      r.name.toLowerCase().includes(q) ||
+      r.phone.toLowerCase().includes(q) ||
+      (r.email || "").toLowerCase().includes(q) ||
+      (r.project_type || "").toLowerCase().includes(q) ||
+      (r.description || "").toLowerCase().includes(q)
+    );
+  });
+
+  const openDetail = (r: EnquiryRecord) => {
+    setActive(r);
+    setEditStatus(r.status);
+    setEditNotes(r.admin_notes || "");
+  };
+
+  const handleSave = async () => {
+    if (!active) return;
+    setSaving(true);
     try {
-      const statusUpper = value.toUpperCase() as Inquiry["status"];
-      console.log(statusUpper);
-      await fetcher(
-        {
-          path: `/api/v1/customer-inquiries/${inquiry.id}`,
-          shouldEncrypt: false,
-          shouldDecrypt: false,
-          shouldShowLoader: true,
-        },
-        {
-          method: "PUT",
-          json: { status: statusUpper },
-        }
-      );
-      setInquiries((prev) =>
-        prev.map((i) =>
-          i.id === inquiry.id ? { ...i, status: statusUpper } : i
-        )
-      );
+      await enquiriesApi.update(active.id, editStatus, editNotes);
+      toast({ title: "Enquiry updated" });
+      setActive(null);
+      await load(filter);
+    } catch (err) {
       toast({
-        title: "Status Updated",
-        description: "Inquiry status has been updated successfully.",
+        title: "Update failed",
+        description: (err as Error).message,
+        variant: "destructive",
       });
-    } catch {
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm("Delete this website enquiry?")) return;
+    try {
+      await enquiriesApi.remove(id);
+      toast({ title: "Enquiry deleted" });
+      await load(filter);
+    } catch (err) {
       toast({
-        title: "Error",
-        description: "Failed to update inquiry status in backend.",
+        title: "Delete failed",
+        description: (err as Error).message,
         variant: "destructive",
       });
     }
   };
 
-  // Filtering logic
-  const filteredInquiries =
-    filterStatus === "all"
-      ? inquiries
-      : inquiries.filter(
-          (inquiry) => inquiry.status.toLowerCase() === filterStatus
-        );
-
-  // Status color helper
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "new":
-        return "bg-green-100 text-green-800";
-      case "contacted":
-        return "bg-blue-100 text-blue-800";
-      case "quoted":
-        return "bg-yellow-100 text-yellow-800";
-      case "completed":
-        return "bg-purple-100 text-purple-800";
-      case "cancelled":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  // Project type display helper
-  const getProjectTypeDisplay = (type: string) => {
-    const types = {
-      shades: "Fabrication Shades",
-      "door-frames": "Door Frames",
-      "window-frames": "Window Frames",
-      staircases: "Staircase Fabrication",
-      custom: "Custom Fabrication Work",
-    };
-    return types[type as keyof typeof types] || type;
-  };
-
-  // Fetch on mount and page change
-  useEffect(() => {
-    fetchInquiries(page);
-  }, [page]);
-
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-gray-900">Inquiry Management</h1>
-        <div className="flex items-center space-x-4">
-          <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Inquiries</SelectItem>
-              <SelectItem value="new">New</SelectItem>
-              <SelectItem value="contacted">Contacted</SelectItem>
-              <SelectItem value="quoted">Quoted</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
-            </SelectContent>
-          </Select>
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 bg-white border border-[#DDE5F0] rounded-xl p-1">
+          {(["all", "new", "contacted", "quoted", "won", "lost"] as const).map(
+            (st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setFilter(st)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
+                  filter === st
+                    ? "bg-[#1558B0] text-white"
+                    : "text-slate-600 hover:bg-[#F4F7FC]"
+                }`}
+              >
+                {st}
+              </button>
+            )
+          )}
+        </div>
+        <div className="relative w-full sm:w-64">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Input
+            placeholder="Search name, phone, work..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 rounded-xl bg-white"
+          />
         </div>
       </div>
 
-      {/* Inquiries List */}
-      <div className="space-y-4 block overflow-y-auto max-h-[70vh]">
-        {filteredInquiries.length > 0 ? (
-          filteredInquiries.map((inquiry) => (
+      {loading ? (
+        <div className="py-12 text-center text-slate-500">
+          <Loader2 className="w-5 h-5 animate-spin inline mr-2 text-[#1558B0]" />
+          Loading enquiries...
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className="border-[#DDE5F0] rounded-2xl">
+          <CardContent className="py-12 text-center text-slate-400">
+            No website enquiries found.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filtered.map((enq) => (
             <Card
-              key={inquiry.id}
-              className="hover:shadow-lg transition-shadow"
+              key={enq.id}
+              className="border-[#DDE5F0] rounded-2xl hover:border-[#1558B0]/40 transition-colors"
             >
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="text-xl">
-                      {inquiry.customerName}
-                    </CardTitle>
-                    <p className="text-gray-600">
-                      {getProjectTypeDisplay(inquiry.serviceType)}
-                    </p>
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-[#0F172A] truncate">
+                      {enq.name}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                      <span className="inline-flex items-center gap-1">
+                        <Phone className="w-3.5 h-3.5" /> {enq.phone}
+                      </span>
+                      {enq.email && (
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <Mail className="w-3.5 h-3.5" /> {enq.email}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <span
-                    className={`px-3 py-1 text-sm rounded-full ${getStatusColor(
-                      inquiry.status
-                    )}`}
+                    className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border capitalize ${
+                      STATUS_STYLE[enq.status]
+                    }`}
                   >
-                    {inquiry.status.charAt(0).toUpperCase() +
-                      inquiry.status.slice(1)}
+                    {enq.status}
                   </span>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <h4 className="font-semibold text-gray-900 mb-2">
-                      Contact Information
-                    </h4>
-                    <p className="text-sm text-gray-600">
-                      <strong>Name:</strong> {inquiry.customerName}
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      <strong>Email:</strong> {inquiry.email}
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      <strong>Phone:</strong> {inquiry.phone}
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      <strong>Preferred Contact:</strong> {inquiry.budgetRange}
-                    </p>
-                    {inquiry.budgetRange && (
-                      <p className="text-sm text-gray-600">
-                        <strong>Budget Range:</strong> {inquiry.budgetRange}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-gray-900 mb-2">
-                      Project Details
-                    </h4>
-                    <p className="text-sm text-gray-600">
-                      <strong>Service Type:</strong>{" "}
-                      {getProjectTypeDisplay(inquiry.serviceType)}
-                    </p>
-                    {inquiry.customProjectType && (
-                      <p className="text-sm text-gray-600">
-                        <strong>Custom Project Type:</strong>{" "}
-                        {inquiry.customProjectType}
-                      </p>
-                    )}
-                    <p className="text-sm text-gray-600">{inquiry.message}</p>
-                    <p className="text-xs text-gray-500 mt-2">
-                      Submitted: {new Date(inquiry.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="flex justify-between items-center pt-4 border-t">
-                  <div className="space-x-2">
+                {enq.project_type && (
+                  <div className="text-xs font-semibold text-[#1558B0] bg-[#EFF6FF] inline-block px-2.5 py-1 rounded-lg capitalize">
+                    {enq.project_type.replace(/-/g, " ")}
+                  </div>
+                )}
+
+                {enq.description && (
+                  <p className="text-sm text-slate-600 line-clamp-3 whitespace-pre-line">
+                    {enq.description}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between pt-2 border-t border-[#EDF2F7] text-xs text-slate-400">
+                  <span>{enq.created_at?.slice(0, 10)}</span>
+                  <div className="flex items-center gap-1.5">
                     <Button
-                      variant="outline"
                       size="sm"
-                      onClick={() => window.open(`tel:${inquiry.phone}`)}
+                      variant="outline"
+                      className="h-8 text-xs rounded-lg gap-1 border-[#DDE5F0]"
+                      onClick={() => openDetail(enq)}
                     >
-                      Call
+                      Manage
                     </Button>
                     <Button
-                      variant="outline"
                       size="sm"
-                      onClick={() => window.open(`mailto:${inquiry.email}`)}
-                    >
-                      Email
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
+                      className="h-8 text-xs rounded-lg gap-1 bg-[#1558B0] hover:bg-[#0F448B]"
                       onClick={() =>
-                        window.open(
-                          `https://wa.me/${inquiry.phone.replace(/\D/g, "")}`
-                        )
+                        navigate(`/admin/invoices?new=quotation&enquiry_id=${enq.id}`)
                       }
                     >
-                      WhatsApp
+                      <FilePlus2 className="w-3.5 h-3.5" />
+                      Quote
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 hover:text-red-600"
+                      onClick={() => handleDelete(enq.id)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </Button>
                   </div>
-
-                  <Select
-                    value={inquiry.status.toUpperCase() || "NEW"}
-                    onValueChange={(value) =>
-                      handleStatusChange(inquiry, value as Inquiry["status"])
-                    }
-                  >
-                    <SelectTrigger className="w-32">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="NEW">New</SelectItem>
-                      <SelectItem value="CONTACTED">Contacted</SelectItem>
-                      <SelectItem value="QUOTED">Quoted</SelectItem>
-                      <SelectItem value="COMPLETED">Completed</SelectItem>
-                      <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                    </SelectContent>
-                  </Select>
                 </div>
               </CardContent>
             </Card>
-          ))
-        ) : (
-          <Card>
-            <CardContent className="text-center py-8">
-              <p className="text-gray-500">
-                {filterStatus === "all"
-                  ? "No inquiries received yet."
-                  : `No ${filterStatus} inquiries found.`}
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
-      {/* Pagination Controls */}
-      <div className="flex justify-center items-center space-x-2 mt-4">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page === 0}
-          onClick={() => setPage(page - 1)}
-        >
-          Previous
-        </Button>
-        <span>
-          Page {page + 1} of {Math.ceil(total / pageSize) || 1}
-        </span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={(page + 1) * pageSize >= total}
-          onClick={() => setPage(page + 1)}
-        >
-          Next
-        </Button>
-      </div>
+      <Dialog open={!!active} onOpenChange={(o) => !o && setActive(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Enquiry Details — {active?.name}</DialogTitle>
+          </DialogHeader>
+          {active && (
+            <div className="space-y-4">
+              <div className="text-sm bg-[#F8FAFC] border border-[#EDF2F7] rounded-xl p-3 space-y-1">
+                <p>
+                  <span className="font-semibold">Phone:</span> {active.phone}
+                </p>
+                {active.email && (
+                  <p>
+                    <span className="font-semibold">Email:</span> {active.email}
+                  </p>
+                )}
+                {active.budget_range && (
+                  <p>
+                    <span className="font-semibold">Budget:</span>{" "}
+                    {active.budget_range}
+                  </p>
+                )}
+                {active.description && (
+                  <p className="pt-1 text-slate-600 whitespace-pre-line">
+                    {active.description}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <Label>Status</Label>
+                <Select
+                  value={editStatus}
+                  onValueChange={(v) => setEditStatus(v as EnquiryStatus)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new">New</SelectItem>
+                    <SelectItem value="contacted">Contacted</SelectItem>
+                    <SelectItem value="quoted">Quoted</SelectItem>
+                    <SelectItem value="won">Won</SelectItem>
+                    <SelectItem value="lost">Lost</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label>Follow-up Notes</Label>
+                <Textarea
+                  rows={3}
+                  value={editNotes}
+                  onChange={(e) => setEditNotes(e.target.value)}
+                  placeholder="Site visit date, approximate measurement, follow-up notes..."
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setActive(null)}>
+                  Close
+                </Button>
+                <Button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="bg-[#1558B0] hover:bg-[#0F448B] gap-1.5"
+                >
+                  <Save className="w-4 h-4" />
+                  {saving ? "Saving..." : "Save Update"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

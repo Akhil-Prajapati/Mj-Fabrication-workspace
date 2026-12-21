@@ -1,18 +1,7 @@
 import { useEffect } from "react";
 import { useLocation, Navigate } from "react-router-dom";
-import { fetcher } from "@/api/fetcher";
+import { authApi } from "@/api/phpClient";
 import { useUserStore } from "@/stores/user-store";
-
-const PUBLIC_ROUTES = new Set([
-  "/",
-  "/about",
-  "/contact",
-  "/admin", // login page
-  // add more public routes as needed
-]);
-const DEFAULT_PUBLIC_ROUTE = "/admin";
-
-const isProtectedRoute = (pathname: string) => !PUBLIC_ROUTES.has(pathname);
 
 const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
@@ -23,33 +12,47 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const setIsLoading = useUserStore((state) => state.setIsLoading);
 
   useEffect(() => {
-    fetcher({ path: "/api/v1/auth/verify", shouldShowLoader: false })
-      .then((json) => {
-        if (!json || json.error || !json.verified) {
-          setStatus(false);
-          return;
-        }
-        setStatus(true);
-        if (json.user) {
-          setUser(json.user);
+    let active = true;
+    authApi
+      .restore()
+      .then((res) => {
+        if (!active) return;
+        if (res.authenticated && res.user) {
+          setUser({ ...res.user, name: res.user.displayName });
+          setIsAuthenticated(true);
+        } else {
+          setUser(null);
+          setIsAuthenticated(false);
         }
       })
-      .catch((error) => {
-        console.log("log", error);
-        setStatus(false);
+      .catch(() => {
+        if (!active) return;
+        setUser(null);
+        setIsAuthenticated(false);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
       });
-    // eslint-disable-next-line
-  }, [location.pathname]);
+    return () => {
+      active = false;
+    };
+  }, [location.pathname, setIsAuthenticated, setIsLoading, setUser]);
 
-  const setStatus = (isValid: boolean) => {
-    setIsAuthenticated(isValid);
-    setIsLoading(false);
-  };
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F7FC]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-[#1558B0]/25 border-t-[#1558B0] animate-spin" />
+          <p className="text-sm text-slate-600 font-medium">
+            Verifying session...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
-  if (isLoading) return <div>Loading...</div>;
-
-  if (!isAuthenticated && isProtectedRoute(location.pathname)) {
-    return <Navigate to={DEFAULT_PUBLIC_ROUTE} replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/admin" replace />;
   }
 
   return <>{children}</>;

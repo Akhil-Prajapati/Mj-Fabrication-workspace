@@ -1,210 +1,392 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link } from "react-router-dom";
+import {
+  FileText,
+  IndianRupee,
+  ArrowDownLeft,
+  ArrowUpRight,
+  MessageSquare,
+  Package,
+  HardHat,
+  Plus,
+  Users,
+  Truck,
+  AlertTriangle,
+  Loader2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FileText, Package, Users, Check, AlertTriangle } from "lucide-react";
-import AdminLayout from "@/components/admin/AdminLayout";
-import AdminDashboardCharts from "@/components/admin/AdminDashboardCharts";
-import { fetcher } from "@/api/fetcher";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  reportsApi,
+  formatINR,
+  type DashboardData,
+  type DocType,
+} from "@/api/phpClient";
+import { toast } from "@/hooks/use-toast";
 
-const monthNames = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+const DOC_LABEL: Record<DocType, string> = {
+  quotation: "Quote",
+  invoice: "Invoice",
+  challan: "Challan",
+  vendor_bill: "Vendor Bill",
+};
+
+const STATUS_BADGE: Record<string, string> = {
+  paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  partially_paid: "bg-amber-50 text-amber-700 border-amber-200",
+  unpaid: "bg-red-50 text-red-700 border-red-200",
+  overdue: "bg-red-100 text-red-800 border-red-300",
+  converted: "bg-blue-50 text-blue-700 border-blue-200",
+  draft: "bg-slate-100 text-slate-700 border-slate-200",
+  sent: "bg-sky-50 text-sky-700 border-sky-200",
+  accepted: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  cancelled: "bg-slate-100 text-slate-500 border-slate-200",
+  new: "bg-blue-50 text-blue-700 border-blue-200",
+  contacted: "bg-amber-50 text-amber-700 border-amber-200",
+  quoted: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  won: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  lost: "bg-slate-100 text-slate-500 border-slate-200",
+};
 
 const AdminDashboard = () => {
-  const navigate = useNavigate();
+  const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<Array<{ title: string; value: string | number; change?: string; color?: string; icon?: React.ComponentType<{ className?: string }> }>>([]);
-  const [recentInvoices, setRecentInvoices] = useState<Array<{ id: string; invoiceNumber: string; customerName?: string; invoiceDate?: string; totalAmount?: number | string; status?: string }>>([]);
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
-    // Fetch dashboard data from backend
-    const fetchDashboard = async () => {
-      setLoading(true);
-      try {
-        const data = await fetcher(
-          {
-            path: `/api/v1/dashboard?month=${selectedMonth}&year=${selectedYear}`,
-            shouldEncrypt: false,
-            shouldDecrypt: true,
-          },
-          { method: "GET" }
-        );
-        setStats(data.stats || []);
-        setRecentInvoices(data.recentInvoices || []);
-      } catch (err) {
-        setStats([]);
-        setRecentInvoices([]);
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    reportsApi
+      .dashboard()
+      .then((res) => {
+        if (active) setData(res);
+      })
+      .catch((err) => {
+        if (active) {
+          toast({
+            title: "Could not load dashboard",
+            description: err.message,
+            variant: "destructive",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
     };
-    fetchDashboard();
-  }, [navigate, selectedMonth, selectedYear]);
+  }, []);
 
   if (loading) {
-    return <div className="p-8 text-center text-lg">Loading dashboard...</div>;
+    return (
+      <div className="flex items-center justify-center py-20 text-slate-500 gap-2">
+        <Loader2 className="w-5 h-5 animate-spin text-[#1558B0]" />
+        Loading overview...
+      </div>
+    );
   }
+
+  const k = data?.kpis ?? {
+    month_sales: 0,
+    month_collected: 0,
+    month_vendor_bills: 0,
+    total_receivable: 0,
+    total_payable: 0,
+    open_quotes: 0,
+    new_enquiries: 0,
+    low_stock: 0,
+    active_workers: 0,
+    stock_value: 0,
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      {/* Quick Action Bar */}
+      <div className="bg-white border border-[#DDE5F0] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-gray-600 mt-1">
-            Welcome to MJ Fabrication Admin Panel
+          <h2 className="text-base font-bold text-[#0F172A]">Quick Actions</h2>
+          <p className="text-xs text-slate-500">
+            Period: {data?.month || "Current Month"}
           </p>
         </div>
-        {/* Month/Year Selector */}
-        <div className="flex gap-3 items-center">
-          <div className="relative">
-            <select
-              className="appearance-none border border-blue-300 rounded-lg px-4 py-2 pr-8 bg-white text-gray-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-150"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(Number(e.target.value))}
-            >
-              {monthNames.map((name, idx) => (
-                <option key={idx + 1} value={idx + 1}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-              ▼
-            </span>
-          </div>
-          <div className="flex gap-3">
-            <div className="relative">
-              <select
-                className="appearance-none border border-blue-300 rounded-lg px-4 py-2 pr-8 bg-white text-gray-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-150"
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(Number(e.target.value))}
-              >
-                {[...Array(5)].map((_, i) => {
-                  const year = new Date().getFullYear() - i;
-                  return (
-                    <option key={year} value={year}>
-                      {year}
-                    </option>
-                  );
-                })}
-              </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-                ▼
-              </span>
-            </div>
-          </div>
-          {/* Quick Action Buttons */}
-          <div className="relative">
-            <select
-              className="appearance-none border border-blue-300 rounded-lg px-4 py-2 pr-8 bg-white text-gray-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-150 min-w-[140px]"
-              defaultValue=""
-              onChange={(e) => {
-                if (e.target.value) navigate(e.target.value);
-              }}
-            >
-              <option value="" disabled>
-                Quick Actions
-              </option>
-              <option value="/admin/customers">Add Customer</option>
-              <option value="/admin/invoices">All Invoices</option>
-              <option value="/admin/inventory">All Inventory</option>
-            </select>
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
-              ▼
-            </span>
-          </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/invoices?new=quotation">
+            <Button size="sm" className="bg-[#1558B0] hover:bg-[#0F448B] rounded-xl gap-1.5">
+              <Plus className="w-4 h-4" /> New Quotation
+            </Button>
+          </Link>
+          <Link to="/admin/invoices?new=invoice">
+            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 border-[#DDE5F0]">
+              <FileText className="w-4 h-4 text-[#1558B0]" /> New Invoice
+            </Button>
+          </Link>
+          <Link to="/admin/clients">
+            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 border-[#DDE5F0]">
+              <Users className="w-4 h-4 text-emerald-600" /> Record Payment
+            </Button>
+          </Link>
+          <Link to="/admin/workers">
+            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 border-[#DDE5F0]">
+              <HardHat className="w-4 h-4 text-amber-600" /> Mark Attendance
+            </Button>
+          </Link>
+          <Link to="/admin/inventory">
+            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 border-[#DDE5F0]">
+              <Package className="w-4 h-4 text-slate-600" /> Stock In / Out
+            </Button>
+          </Link>
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, index) => {
-          let Icon = FileText;
-          if (stat.icon === "Package") Icon = Package;
-          if (stat.icon === "Check") Icon = Check;
-          if (stat.icon === "AlertTriangle") Icon = AlertTriangle;
-          return (
-            <Card key={index}>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">
-                      {stat.title}
-                    </p>
-                    <p className="text-2xl font-bold text-gray-900">
-                      {stat.value}
-                    </p>
-                    <p className="text-xs text-green-600">
-                      {stat.change} from last month
-                    </p>
-                  </div>
-                  <div className="text-3xl">
-                    <Icon />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+      {/* Primary KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          title="Sales This Month"
+          value={formatINR(k.month_sales)}
+          subtitle={`Collected: ${formatINR(k.month_collected)}`}
+          icon={IndianRupee}
+          accent="blue"
+        />
+        <KpiCard
+          title="Client Receivables"
+          value={formatINR(k.total_receivable)}
+          subtitle="Pending across invoices"
+          icon={ArrowDownLeft}
+          accent="emerald"
+          href="/admin/clients"
+        />
+        <KpiCard
+          title="Vendor Payables"
+          value={formatINR(k.total_payable)}
+          subtitle={`Month bills: ${formatINR(k.month_vendor_bills)}`}
+          icon={ArrowUpRight}
+          accent="orange"
+          href="/admin/vendors"
+        />
+        <KpiCard
+          title="Stock Value"
+          value={formatINR(k.stock_value)}
+          subtitle={
+            k.low_stock > 0
+              ? `${k.low_stock} item(s) low stock`
+              : "All materials healthy"
+          }
+          icon={k.low_stock > 0 ? AlertTriangle : Package}
+          accent={k.low_stock > 0 ? "red" : "slate"}
+          href="/admin/inventory"
+        />
       </div>
 
-      {/* Charts Section */}
-      <AdminDashboardCharts month={selectedMonth} year={selectedYear} />
+      {/* Secondary Snapshot Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <MiniStat
+          label="Open Quotations"
+          value={String(k.open_quotes)}
+          icon={FileText}
+          to="/admin/invoices?tab=quotation"
+        />
+        <MiniStat
+          label="New Website Enquiries"
+          value={String(k.new_enquiries)}
+          icon={MessageSquare}
+          to="/admin/inquiries"
+        />
+        <MiniStat
+          label="Active Workers"
+          value={String(k.active_workers)}
+          icon={HardHat}
+          to="/admin/workers"
+        />
+        <MiniStat
+          label="Low Stock Alerts"
+          value={String(k.low_stock)}
+          icon={Truck}
+          to="/admin/inventory"
+        />
+      </div>
 
-      {/* Recent Invoices */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Invoices</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {recentInvoices.slice(0, 2).map((inv, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between p-4 border rounded-lg"
-              >
-                <div>
-                  <p className="font-semibold">{inv.customer}</p>
-                  <p className="text-xs text-gray-400">{inv.date}</p>
-                </div>
-                <div className="text-right flex flex-col items-end gap-2">
-                  <p className="font-semibold">₹{inv.amount}</p>
+      {/* Recent Tables */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 border-[#DDE5F0] rounded-2xl shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-base font-bold text-[#0F172A]">
+              Recent Documents
+            </CardTitle>
+            <Link
+              to="/admin/invoices"
+              className="text-xs font-semibold text-[#1558B0] hover:underline"
+            >
+              View all
+            </Link>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-[#F8FAFC] border-y border-[#EDF2F7] text-xs text-slate-500">
+                  <tr>
+                    <th className="text-left py-2.5 px-4 font-semibold">Number</th>
+                    <th className="text-left py-2.5 px-4 font-semibold">Party</th>
+                    <th className="text-left py-2.5 px-4 font-semibold">Type</th>
+                    <th className="text-right py-2.5 px-4 font-semibold">Amount</th>
+                    <th className="text-center py-2.5 px-4 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EDF2F7]">
+                  {(data?.recent_documents || []).length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400">
+                        No documents yet. Create your first quotation.
+                      </td>
+                    </tr>
+                  ) : (
+                    data?.recent_documents.map((doc) => (
+                      <tr key={doc.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-2.5 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
+                          {doc.doc_number}
+                        </td>
+                        <td className="py-2.5 px-4 text-slate-700 truncate max-w-[180px]">
+                          {doc.party_name}
+                        </td>
+                        <td className="py-2.5 px-4 text-xs text-slate-500 whitespace-nowrap">
+                          {DOC_LABEL[doc.doc_type]}
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-semibold text-[#0F172A] whitespace-nowrap">
+                          {formatINR(doc.grand_total)}
+                        </td>
+                        <td className="py-2.5 px-4 text-center">
+                          <span
+                            className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border capitalize ${
+                              STATUS_BADGE[doc.status] || STATUS_BADGE.draft
+                            }`}
+                          >
+                            {doc.status.replace("_", " ")}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#DDE5F0] rounded-2xl shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-base font-bold text-[#0F172A]">
+              Recent Enquiries
+            </CardTitle>
+            <Link
+              to="/admin/inquiries"
+              className="text-xs font-semibold text-[#1558B0] hover:underline"
+            >
+              Open inbox
+            </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {(data?.recent_enquiries || []).length === 0 ? (
+              <p className="py-6 text-center text-sm text-slate-400">
+                No website enquiries yet.
+              </p>
+            ) : (
+              data?.recent_enquiries.map((enq) => (
+                <div
+                  key={enq.id}
+                  className="p-3 rounded-xl border border-[#EDF2F7] bg-[#F8FAFC] flex items-start justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#0F172A] truncate">
+                      {enq.name}
+                    </p>
+                    <p className="text-xs text-slate-500">{enq.phone}</p>
+                    {enq.project_type && (
+                      <p className="text-[11px] text-slate-600 mt-0.5 truncate">
+                        {enq.project_type.replace(/-/g, " ")}
+                      </p>
+                    )}
+                  </div>
                   <span
-                    className={`text-xs px-2 py-1 rounded-full ${
-                      inv.status === "PAID"
-                        ? "bg-green-100 text-green-800"
-                        : inv.status === "DRAFT"
-                        ? "bg-blue-100 text-blue-800"
-                        : inv.status === "OVERDUE"
-                        ? "bg-yellow-100 text-yellow-800"
-                        : "bg-gray-100 text-gray-800"
+                    className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize ${
+                      STATUS_BADGE[enq.status] || STATUS_BADGE.new
                     }`}
                   >
-                    {inv.status}
+                    {enq.status}
                   </span>
                 </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };
+
+function KpiCard({
+  title,
+  value,
+  subtitle,
+  icon: Icon,
+  accent,
+  href,
+}: {
+  title: string;
+  value: string;
+  subtitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+  accent: "blue" | "emerald" | "orange" | "red" | "slate";
+  href?: string;
+}) {
+  const palette = {
+    blue: "bg-blue-50 text-[#1558B0]",
+    emerald: "bg-emerald-50 text-emerald-700",
+    orange: "bg-orange-50 text-orange-700",
+    red: "bg-red-50 text-red-700",
+    slate: "bg-slate-100 text-slate-700",
+  }[accent];
+
+  const inner = (
+    <Card className="border-[#DDE5F0] rounded-2xl shadow-sm hover:border-[#1558B0]/40 transition-colors h-full">
+      <CardContent className="p-5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-slate-500">{title}</p>
+          <p className="text-2xl font-extrabold text-[#0F172A] mt-1 tracking-tight">
+            {value}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">{subtitle}</p>
+        </div>
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${palette}`}>
+          <Icon className="w-5 h-5" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  return href ? <Link to={href}>{inner}</Link> : inner;
+}
+
+function MiniStat({
+  label,
+  value,
+  icon: Icon,
+  to,
+}: {
+  label: string;
+  value: string;
+  icon: React.ComponentType<{ className?: string }>;
+  to: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className="bg-white border border-[#DDE5F0] rounded-2xl px-4 py-3.5 flex items-center justify-between hover:border-[#1558B0]/40 transition-colors"
+    >
+      <div>
+        <p className="text-xs text-slate-500 font-medium">{label}</p>
+        <p className="text-xl font-bold text-[#0F172A] mt-0.5">{value}</p>
+      </div>
+      <Icon className="w-5 h-5 text-slate-400" />
+    </Link>
+  );
+}
 
 export default AdminDashboard;

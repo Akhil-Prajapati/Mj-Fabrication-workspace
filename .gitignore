@@ -22,6 +22,10 @@ Thumbs.db
 # Node
 node_modules/
 
+# PHP backend secrets (never commit real DB credentials)
+frontend/public/api/config.php
+api/config.php
+
 # Env
 .env
 .env.*

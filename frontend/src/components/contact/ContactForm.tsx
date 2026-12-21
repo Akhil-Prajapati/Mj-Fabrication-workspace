@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { fetcher } from "@/api/fetcher";
+import { enquiriesApi } from "@/api/phpClient";
 import { MessageCircle, Mail, Send } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
@@ -88,55 +88,38 @@ const ContactForm = () => {
 
   const submitToBackend = async (showSuccessToast = true) => {
     try {
-      const result = await fetcher(
-        {
-          path: "/api/v1/customer-inquiries",
-          shouldEncrypt: false,
-          shouldDecrypt: false,
-          shouldShowLoader: false,
-          skipAuthRedirect: true,
-        },
-        {
-          method: "POST",
-          json: {
-            customerName: formData.name,
-            email: formData.email,
-            phone: formData.phone,
-            serviceType:
-              formData.projectType === "custom"
-                ? formData.customProjectType
-                : formData.projectType,
-            customProjectType: formData.customProjectType,
-            message: formData.description,
-            budgetRange: formData.budgetRange,
-            contactMethod: formData.contactMethod,
-            status: "NEW",
-          },
-        }
-      );
+      const result = await enquiriesApi.submit({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        project_type:
+          formData.projectType === "custom"
+            ? formData.customProjectType.trim()
+            : formData.projectType,
+        description: formData.description.trim(),
+        budget_range: formData.budgetRange,
+      });
       if (showSuccessToast) {
-        const saved = Boolean(result && !result.error && (result.id || result.data?.id || result.customerName));
+        const saved = Boolean(result?.id);
         trackEvent("form_submit_inquiry", {
           project_type: formData.projectType || "unspecified",
           contact_method: formData.contactMethod,
           budget_range: formData.budgetRange || "unspecified",
           backend_saved: saved,
         });
-        if (saved) {
-          toast({
-            title: "Request Received!",
-            description: "Our team will call or message you shortly.",
-          });
-        } else {
-          toast({
-            title: "Online Save Unavailable",
-            description: "Please tap Send on WhatsApp or call +91 97129 29748 directly.",
-            variant: "destructive",
-          });
-        }
+        toast({
+          title: "Request Received!",
+          description: "Our team will call or message you shortly.",
+        });
       }
     } catch {
-      // Optional backend logging during direct WhatsApp / Email dispatch
+      if (showSuccessToast) {
+        toast({
+          title: "Online Save Unavailable",
+          description: "Please tap Send on WhatsApp or call +91 97129 29748 directly.",
+          variant: "destructive",
+        });
+      }
     }
   };
 

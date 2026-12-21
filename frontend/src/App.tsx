@@ -18,13 +18,14 @@ const Contact = lazy(() => import("./pages/Contact"));
 const Terms = lazy(() => import("./pages/Terms"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Lazy-load all admin modules (recharts, @react-pdf/renderer, tables, forms)
+// Lazy-load all admin modules (Zybra-style PHP 8 + MySQL panel)
 const AuthGuard = lazy(() => import("@/components/auth/AuthGuard"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
-const InvoiceGeneration = lazy(() => import("./pages/admin/InvoiceGeneration"));
-const CustomerManagement = lazy(() => import("./pages/admin/CustomerManagement"));
+const BillingPage = lazy(() => import("./pages/admin/BillingPage"));
+const PartiesPage = lazy(() => import("./pages/admin/PartiesPage"));
+const WorkersPage = lazy(() => import("./pages/admin/WorkersPage"));
 const InventoryManagement = lazy(() => import("./pages/admin/InventoryManagement"));
 const InquiryManagement = lazy(() => import("./pages/admin/InquiryManagement"));
 const Reports = lazy(() => import("./pages/admin/Reports"));
@@ -80,8 +81,11 @@ const App = () => (
                 }
               >
                 <Route path="dashboard" element={<AdminDashboard />} />
-                <Route path="invoices" element={<InvoiceGeneration />} />
-                <Route path="customers" element={<CustomerManagement />} />
+                <Route path="invoices" element={<BillingPage />} />
+                <Route path="clients" element={<PartiesPage mode="client" />} />
+                <Route path="customers" element={<PartiesPage mode="client" />} />
+                <Route path="vendors" element={<PartiesPage mode="vendor" />} />
+                <Route path="workers" element={<WorkersPage />} />
                 <Route path="inventory" element={<InventoryManagement />} />
                 <Route path="inquiries" element={<InquiryManagement />} />
                 <Route path="reports" element={<Reports />} />

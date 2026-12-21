@@ -1,277 +1,397 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2, Save, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import AdminLayout from "@/components/admin/AdminLayout";
-import CompanyProfileForm from "@/components/company/CompanyProfileForm";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
-  Building2,
-  Mail,
-  Phone,
-  MapPin,
-  FileText,
-  CheckCircle,
-} from "lucide-react";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  companyApi,
+  authApi,
+  INDIAN_STATES,
+  type CompanyProfileData,
+} from "@/api/phpClient";
+import { toast } from "@/hooks/use-toast";
 
-interface CompanyProfile {
-  companyName: string;
-  address: string;
-  city: string;
-  state: string;
-  pincode: string;
-  phone: string;
-  email: string;
-  website: string;
-  gstNumber: string;
-  panNumber: string;
-  bankName: string;
-  accountNumber: string;
-  ifscCode: string;
-  accountHolderName: string;
-  logo: string;
-  signature: string;
-  termsAndConditions: string;
-}
+const EMPTY: CompanyProfileData = {
+  business_name: "MJ Fabrication",
+  tagline: "",
+  gstin: "",
+  state_code: "24",
+  state_name: "Gujarat",
+  address: "",
+  phone: "",
+  email: "",
+  bank_name: "",
+  bank_account: "",
+  bank_ifsc: "",
+  bank_branch: "",
+  quote_prefix: "MJF/QT",
+  invoice_prefix: "MJF/INV",
+  challan_prefix: "MJF/CH",
+  bill_prefix: "MJF/BILL",
+  terms: "",
+};
 
 const CompanyProfile = () => {
-  const navigate = useNavigate();
-  const [showForm, setShowForm] = useState(false);
-  const [profile, setProfile] = useState<CompanyProfile | null>(null);
+  const [form, setForm] = useState<CompanyProfileData>(EMPTY);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [passwords, setPasswords] = useState({
+    current: "",
+    next: "",
+    confirm: "",
+  });
+  const [pwSaving, setPwSaving] = useState(false);
 
   useEffect(() => {
-    // Load company profile from localStorage
-    const savedProfile = localStorage.getItem("companyProfile");
-    if (savedProfile) {
-      setProfile(JSON.parse(savedProfile));
+    companyApi
+      .get()
+      .then((res) => {
+        if (res.data && res.data.business_name) {
+          setForm({ ...EMPTY, ...res.data });
+        }
+      })
+      .catch((err) => {
+        toast({
+          title: "Could not load company profile",
+          description: err.message,
+          variant: "destructive",
+        });
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await companyApi.save(form);
+      if (res.data) setForm({ ...EMPTY, ...res.data });
+      toast({ title: "Company profile saved" });
+    } catch (err) {
+      toast({
+        title: "Save failed",
+        description: (err as Error).message,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
     }
-  }, [navigate]);
-
-  const handleSaveProfile = (updatedProfile: CompanyProfile) => {
-    setProfile(updatedProfile);
-    localStorage.setItem("companyProfile", JSON.stringify(updatedProfile));
-    setShowForm(false);
   };
 
-  const getCompletionPercentage = () => {
-    if (!profile) return 0;
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwords.next.length < 8) {
+      toast({ title: "New password must be at least 8 characters", variant: "destructive" });
+      return;
+    }
+    if (passwords.next !== passwords.confirm) {
+      toast({ title: "Passwords do not match", variant: "destructive" });
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await authApi.changePassword(passwords.current, passwords.next);
+      toast({ title: "Password updated successfully" });
+      setPasswords({ current: "", next: "", confirm: "" });
+    } catch (err) {
+      toast({
+        title: "Password change failed",
+        description: (err as Error).message,
+        variant: "destructive",
+      });
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
-    const fields = [
-      "companyName",
-      "address",
-      "phone",
-      "email",
-      "gstNumber",
-      "bankName",
-      "accountNumber",
-      "ifscCode",
-    ];
-
-    const filledFields = fields.filter(
-      (field) => profile[field as keyof CompanyProfile]
+  if (loading) {
+    return (
+      <div className="py-16 text-center text-slate-500">
+        <Loader2 className="w-5 h-5 animate-spin inline mr-2 text-[#1558B0]" />
+        Loading profile...
+      </div>
     );
-    return Math.round((filledFields.length / fields.length) * 100);
-  };
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Company Profile</h1>
-          <p className="text-gray-600 mt-1">
-            Manage your company information and invoice settings
-          </p>
-        </div>
-        {!showForm && (
-          <Button onClick={() => setShowForm(true)}>
-            {profile ? "Edit Profile" : "Setup Profile"}
-          </Button>
-        )}
-      </div>
+    <div className="space-y-6 max-w-4xl">
+      <Card className="border-[#DDE5F0] rounded-2xl">
+        <CardHeader>
+          <CardTitle className="text-lg">Business &amp; GST Settings</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSave} className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>Business Name *</Label>
+                <Input
+                  required
+                  value={form.business_name}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, business_name: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Tagline</Label>
+                <Input
+                  value={form.tagline || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, tagline: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>GSTIN</Label>
+                <Input
+                  value={form.gstin || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      gstin: e.target.value.toUpperCase(),
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Home State (for CGST/SGST vs IGST)</Label>
+                <Select
+                  value={form.state_code || "24"}
+                  onValueChange={(v) => {
+                    const st = INDIAN_STATES.find((s) => s.code === v);
+                    setForm((p) => ({
+                      ...p,
+                      state_code: v,
+                      state_name: st?.name || p.state_name,
+                    }));
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {INDIAN_STATES.map((s) => (
+                      <SelectItem key={s.code} value={s.code}>
+                        {s.code} — {s.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Phone</Label>
+                <Input
+                  value={form.phone || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, phone: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  value={form.email || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, email: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
 
-      {showForm ? (
-        <CompanyProfileForm
-          profile={profile}
-          onSave={handleSaveProfile}
-          onCancel={() => setShowForm(false)}
-        />
-      ) : profile ? (
-        <div className="space-y-6">
-          {/* Profile Completion */}
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold">Profile Completion</h3>
-                  <p className="text-sm text-gray-600">
-                    Complete your profile for better invoice generation
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl font-bold">
-                    {getCompletionPercentage()}%
-                  </div>
-                  <Badge
-                    variant={
-                      getCompletionPercentage() === 100
-                        ? "default"
-                        : "secondary"
+            <div className="space-y-1">
+              <Label>Registered Address</Label>
+              <Textarea
+                rows={2}
+                value={form.address || ""}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, address: e.target.value }))
+                }
+              />
+            </div>
+
+            <div className="pt-3 border-t border-[#EDF2F7]">
+              <h3 className="text-sm font-bold text-[#0F172A] mb-3">
+                Bank Details (Printed on Invoices)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label>Bank Name</Label>
+                  <Input
+                    value={form.bank_name || ""}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, bank_name: e.target.value }))
                     }
-                  >
-                    {getCompletionPercentage() === 100
-                      ? "Complete"
-                      : "Incomplete"}
-                  </Badge>
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Account Number</Label>
+                  <Input
+                    value={form.bank_account || ""}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, bank_account: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>IFSC Code</Label>
+                  <Input
+                    value={form.bank_ifsc || ""}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        bank_ifsc: e.target.value.toUpperCase(),
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Branch</Label>
+                  <Input
+                    value={form.bank_branch || ""}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, bank_branch: e.target.value }))
+                    }
+                  />
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Basic Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
-                Company Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <h4 className="font-semibold text-lg">
-                    {profile.companyName || "Company Name Not Set"}
-                  </h4>
-                  <div className="space-y-2 mt-3">
-                    <div className="flex items-center gap-2 text-sm">
-                      <MapPin className="h-4 w-4 text-gray-400" />
-                      <span>
-                        {profile.address
-                          ? `${profile.address}, ${profile.city}, ${profile.state} ${profile.pincode}`
-                          : "Address not set"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <Phone className="h-4 w-4 text-gray-400" />
-                      <span>{profile.phone || "Phone not set"}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <Mail className="h-4 w-4 text-gray-400" />
-                      <span>{profile.email || "Email not set"}</span>
-                    </div>
-                  </div>
+            <div className="pt-3 border-t border-[#EDF2F7]">
+              <h3 className="text-sm font-bold text-[#0F172A] mb-3">
+                Document Number Prefixes
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Quotation</Label>
+                  <Input
+                    value={form.quote_prefix}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, quote_prefix: e.target.value }))
+                    }
+                  />
                 </div>
-
-                <div>
-                  {profile.logo && (
-                    <div className="border rounded-lg p-4 text-center">
-                      <img
-                        src={profile.logo}
-                        alt="Company Logo"
-                        className="h-20 mx-auto"
-                      />
-                      <p className="text-sm text-gray-600 mt-2">Company Logo</p>
-                    </div>
-                  )}
+                <div className="space-y-1">
+                  <Label className="text-xs">Invoice</Label>
+                  <Input
+                    value={form.invoice_prefix}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, invoice_prefix: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Challan</Label>
+                  <Input
+                    value={form.challan_prefix}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, challan_prefix: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Vendor Bill</Label>
+                  <Input
+                    value={form.bill_prefix}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, bill_prefix: e.target.value }))
+                    }
+                  />
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Tax Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Tax Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-600">
-                    GST Number
-                  </label>
-                  <p className="text-lg">{profile.gstNumber || "Not set"}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">
-                    PAN Number
-                  </label>
-                  <p className="text-lg">{profile.panNumber || "Not set"}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            <div className="space-y-1">
+              <Label>Default Terms &amp; Conditions</Label>
+              <Textarea
+                rows={3}
+                value={form.terms || ""}
+                onChange={(e) => setForm((p) => ({ ...p, terms: e.target.value }))}
+              />
+            </div>
 
-          {/* Bank Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Bank Details</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-600">
-                    Bank Name
-                  </label>
-                  <p className="text-lg">{profile.bankName || "Not set"}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">
-                    Account Number
-                  </label>
-                  <p className="text-lg">
-                    {profile.accountNumber || "Not set"}
-                  </p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">
-                    IFSC Code
-                  </label>
-                  <p className="text-lg">{profile.ifscCode || "Not set"}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600">
-                    Account Holder
-                  </label>
-                  <p className="text-lg">
-                    {profile.accountHolderName || "Not set"}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                disabled={saving}
+                className="bg-[#1558B0] hover:bg-[#0F448B] rounded-xl gap-1.5"
+              >
+                <Save className="w-4 h-4" />
+                {saving ? "Saving..." : "Save Profile"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
-          {/* Terms and Conditions */}
-          {profile.termsAndConditions && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Terms and Conditions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="whitespace-pre-line text-sm bg-gray-50 p-4 rounded-lg">
-                  {profile.termsAndConditions}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Setup Required</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-gray-600 mb-4">
-              Set up your company profile to start generating professional
-              invoices with all required details.
-            </p>
-            <Button onClick={() => setShowForm(true)}>
-              Setup Company Profile
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      {/* Security / Change Password */}
+      <Card className="border-[#DDE5F0] rounded-2xl">
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Lock className="w-4 h-4 text-[#1558B0]" />
+            Change Admin Password
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handlePasswordChange} className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div className="space-y-1">
+              <Label>Current Password</Label>
+              <Input
+                type="password"
+                required
+                value={passwords.current}
+                onChange={(e) =>
+                  setPasswords((p) => ({ ...p, current: e.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>New Password (min 8)</Label>
+              <Input
+                type="password"
+                required
+                minLength={8}
+                value={passwords.next}
+                onChange={(e) =>
+                  setPasswords((p) => ({ ...p, next: e.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Confirm New Password</Label>
+              <Input
+                type="password"
+                required
+                minLength={8}
+                value={passwords.confirm}
+                onChange={(e) =>
+                  setPasswords((p) => ({ ...p, confirm: e.target.value }))
+                }
+              />
+            </div>
+            <div className="sm:col-span-3 flex justify-end">
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={pwSaving}
+                className="rounded-xl border-[#DDE5F0]"
+              >
+                {pwSaving ? "Updating..." : "Update Password"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 };
