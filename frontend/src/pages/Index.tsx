@@ -3,11 +3,11 @@ import AboutSummary from "@/components/home/AboutSummary";
 import { BlueprintTransformSequence } from "@/components/home/BlueprintTransformSequence";
 import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
 import CustomerReviews from "@/components/home/CustomerReviews";
+import SisterHomeSpotlight from "@/components/home/SisterHomeSpotlight";
 import {
   HomeCoreServices,
   HomeFeaturedProjects,
   HomeFinalCTA,
-  HomeProcessStrip,
   WhyMJBand,
 } from "@/components/home/HomeCompactSections";
 import Header from "@/components/Header";
@@ -58,7 +58,7 @@ const Index = () => {
         <HomeCoreServices />
         <MachineryInfrastructure topColor="#F4F7FC" bottomColor="#F4F7FC" />
         <HomeFeaturedProjects />
-        <HomeProcessStrip />
+        <SisterHomeSpotlight />
         <WhyMJBand />
         <CustomerReviews />
         <HomeFinalCTA />

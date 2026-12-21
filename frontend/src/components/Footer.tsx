@@ -162,7 +162,15 @@ const Footer = () => {
 
         <div className="pt-8 pr-0 sm:pr-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
           <p>© {new Date().getFullYear()} MJ Fabrication. All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-5">
+            <a
+              href="https://dandkscientific.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#93C5FD] hover:text-white transition-colors"
+            >
+              Sister Venture: D &amp; K Scientific ↗
+            </a>
             <Link to="/terms" className="text-[#CBD5E1] hover:text-[#60A5FA] transition-colors">
               Terms &amp; Privacy
             </Link>

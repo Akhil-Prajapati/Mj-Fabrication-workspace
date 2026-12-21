@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Pause,
@@ -435,20 +436,43 @@ const HeroCarousel = () => {
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 sm:gap-4" style={{ textShadow: "none" }}>
-                <Link
-                  to={slide.primaryLink}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1558B0] hover:bg-[#104791] text-white font-medium text-sm transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220]"
-                >
-                  <span>{slide.primaryCta}</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-                </Link>
+                {slide.primaryLink.startsWith("http") ? (
+                  <a
+                    href={slide.primaryLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white font-medium text-sm transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220]"
+                  >
+                    <span>{slide.primaryCta}</span>
+                    <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
+                  </a>
+                ) : (
+                  <Link
+                    to={slide.primaryLink}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1558B0] hover:bg-[#104791] text-white font-medium text-sm transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220]"
+                  >
+                    <span>{slide.primaryCta}</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                  </Link>
+                )}
 
-                <Link
-                  to={slide.secondaryLink}
-                  className="inline-flex items-center px-5 py-3 rounded-full bg-[#0B1220]/30 border border-white/35 hover:border-white/75 hover:bg-white/15 backdrop-blur-[2px] text-white font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  {slide.secondaryCta}
-                </Link>
+                {slide.secondaryLink.startsWith("http") ? (
+                  <a
+                    href={slide.secondaryLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center px-5 py-3 rounded-full bg-[#0B1220]/30 border border-white/35 hover:border-white/75 hover:bg-white/15 backdrop-blur-[2px] text-white font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    {slide.secondaryCta}
+                  </a>
+                ) : (
+                  <Link
+                    to={slide.secondaryLink}
+                    className="inline-flex items-center px-5 py-3 rounded-full bg-[#0B1220]/30 border border-white/35 hover:border-white/75 hover:bg-white/15 backdrop-blur-[2px] text-white font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    {slide.secondaryCta}
+                  </Link>
+                )}
               </div>
             </div>
           </div>

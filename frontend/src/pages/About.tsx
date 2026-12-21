@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, MapPin } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MachineryInfrastructure from "@/components/home/MachineryInfrastructure";
+import SisterAboutStory from "@/components/about/SisterAboutStory";
 import GlobalReach from "@/components/home/GlobalReach";
 import SEO from "@/components/SEO";
 import { COMPANY, WHY_CHOOSE_US } from "@/data/companyData";
@@ -288,7 +289,8 @@ const About = () => {
         </section>
 
         <MachineryInfrastructure topColor="#F4F7FC" bottomColor="#1558B0" />
-        <GlobalReach topColor="#1558B0" bottomColor="#0F172A" />
+        <GlobalReach topColor="#1558B0" bottomColor="#FFFFFF" />
+        <SisterAboutStory />
       </main>
 
       <Footer />

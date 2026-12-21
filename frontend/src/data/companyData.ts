@@ -176,6 +176,28 @@ export const HERO_SLIDES: HeroSlide[] = [
       objectPositionClass: "object-[70%_center] lg:object-center",
     },
   },
+  {
+    id: 5,
+    image: "/images/dk-engineering-cad.webp",
+    badge: "Sister Engineering Venture · Nava Naroda",
+    title: "D & K Scientific — CAD Design, CFD & Precision Machining",
+    description:
+      "Need ASME/ANSI engineering drawings, fluid simulation, 5-axis CNC / VMC job work, or dairy & pharma SS components? Explore our separate sister firm serving India and export markets.",
+    primaryCta: "Visit D & K Scientific",
+    primaryLink: "https://dandkscientific.com/",
+    secondaryCta: "MJ Fabrication Services",
+    secondaryLink: "/services",
+    contrast: {
+      preset: "mixed-daylight",
+      sideGradient:
+        "linear-gradient(90deg, rgba(11,18,32,0.92) 0%, rgba(11,18,32,0.74) 36%, rgba(11,18,32,0.26) 64%, rgba(11,18,32,0.04) 100%)",
+      bottomGradient:
+        "linear-gradient(0deg, rgba(11,18,32,0.56) 0%, rgba(11,18,32,0.14) 26%, transparent 48%)",
+      textShadow: "0 2px 18px rgba(11,18,32,0.55)",
+      mobileOverlayOpacity: 0.48,
+      objectPositionClass: "object-[68%_center] lg:object-center",
+    },
+  },
 ];
 
 export interface ServiceItem {
