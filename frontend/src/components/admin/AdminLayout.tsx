@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation, Outlet } from "react-router-dom";
+import gsap from "gsap";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -35,13 +36,28 @@ import {
   FilePlus2,
   Receipt,
   ClipboardList,
+  CalendarDays,
+  Wallet,
+  UsersRound,
+  Wrench,
 } from "lucide-react";
 import { authApi } from "@/api/phpClient";
 import { useUserStore } from "@/stores/user-store";
 import { GlobalSearch } from "@/components/admin/GlobalSearch";
 import { cn } from "@/lib/utils";
 
-const NAV_GROUPS = [
+interface NavItemDef {
+  name: string;
+  path: string;
+  icon: typeof LayoutDashboard;
+  children?: Array<{
+    name: string;
+    path: string;
+    icon: typeof LayoutDashboard;
+  }>;
+}
+
+const NAV_GROUPS: Array<{ label: string; items: NavItemDef[] }> = [
   {
     label: "Overview",
     items: [
@@ -52,7 +68,7 @@ const NAV_GROUPS = [
   {
     label: "Accounts & Billing",
     items: [
-      { name: "Quotes & Billing", path: "/admin/invoices", icon: FileText },
+      { name: "Invoices & Quotes", path: "/admin/invoices", icon: FileText },
       { name: "Clients & Payments", path: "/admin/clients", icon: Users },
       { name: "Vendors", path: "/admin/vendors", icon: Truck },
     ],
@@ -60,8 +76,34 @@ const NAV_GROUPS = [
   {
     label: "Workshop",
     items: [
-      { name: "Workers", path: "/admin/workers", icon: HardHat },
-      { name: "Materials & Stock", path: "/admin/inventory", icon: Package },
+      {
+        name: "Workshop Mgmt",
+        path: "/admin/workers",
+        icon: Wrench,
+        children: [
+          { name: "Workers & Payroll", path: "/admin/workers", icon: HardHat },
+          {
+            name: "Attendance Calendar",
+            path: "/admin/workers?tab=attendance",
+            icon: CalendarDays,
+          },
+          {
+            name: "Advances & Payouts",
+            path: "/admin/workers?tab=transactions",
+            icon: Wallet,
+          },
+          {
+            name: "Hired Teams",
+            path: "/admin/workers?tab=teams",
+            icon: UsersRound,
+          },
+          {
+            name: "Materials & Stock",
+            path: "/admin/inventory",
+            icon: Package,
+          },
+        ],
+      },
     ],
   },
   {
@@ -80,6 +122,13 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+const AdminTabLoader = () => (
+  <div className="min-h-[55vh] flex flex-col items-center justify-center gap-3">
+    <div className="h-8 w-8 rounded-full border-2 border-[#1558B0]/20 border-t-[#1558B0] animate-spin" />
+    <p className="text-xs font-medium text-slate-500">Loading module...</p>
+  </div>
+);
+
 const AdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
@@ -89,11 +138,27 @@ const AdminLayout = () => {
       return false;
     }
   });
+  const outletRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const user = useUserStore((s) => s.user);
   const setUser = useUserStore((s) => s.setUser);
   const setIsAuthenticated = useUserStore((s) => s.setIsAuthenticated);
+
+  // Smooth GSAP content reveal on tab switch (sidebar stays pinned and untouched)
+  useEffect(() => {
+    const el = outletRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.28, ease: "power2.out", clearProps: "transform" }
+      );
+    }, el);
+    return () => ctx.revert();
+  }, [location.pathname]);
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -108,6 +173,13 @@ const AdminLayout = () => {
   };
 
   const handleLogout = async () => {
+    if (import.meta.env.DEV) {
+      try {
+        sessionStorage.setItem("mjf_local_dev_logged_out", "1");
+      } catch {
+        // ignore storage restrictions
+      }
+    }
     try {
       await authApi.logout();
     } catch {
@@ -118,14 +190,40 @@ const AdminLayout = () => {
     navigate("/admin");
   };
 
-  const isActive = (path: string) =>
-    location.pathname === path ||
-    (path === "/admin/clients" && location.pathname === "/admin/customers") ||
-    (path === "/admin/profile" && location.pathname === "/admin/company");
+  const isActive = (path: string) => {
+    const [basePath, qs] = path.split("?");
+    if (qs) {
+      return (
+        location.pathname === basePath && location.search === `?${qs}`
+      );
+    }
+    if (basePath === "/admin/workers") {
+      return (
+        location.pathname === "/admin/workers" &&
+        (!location.search || location.search === "?tab=directory")
+      );
+    }
+    return (
+      location.pathname === basePath ||
+      (basePath === "/admin/clients" &&
+        location.pathname === "/admin/customers") ||
+      (basePath === "/admin/profile" && location.pathname === "/admin/company")
+    );
+  };
 
-  const activeItem = NAV_GROUPS.flatMap((g) => g.items).find((i) =>
-    isActive(i.path)
-  );
+  const isWorkshopRoute =
+    location.pathname.startsWith("/admin/workers") ||
+    location.pathname.startsWith("/admin/inventory");
+
+  const [workshopOpen, setWorkshopOpen] = useState(isWorkshopRoute);
+
+  useEffect(() => {
+    if (isWorkshopRoute) setWorkshopOpen(true);
+  }, [isWorkshopRoute]);
+
+  const activeItem = NAV_GROUPS.flatMap((g) =>
+    g.items.flatMap((i) => (i.children ? i.children : [i]))
+  ).find((i) => isActive(i.path));
   const activeTitle = activeItem?.name || "Admin Portal";
 
   const displayName =
@@ -134,37 +232,50 @@ const AdminLayout = () => {
   const initials = getInitials(displayName);
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex print:bg-white">
-      {/* Deep Navy Sidebar */}
+    <div className="min-h-screen bg-[#F4F7FC] flex print:bg-white">
+      {/* Website-Matched Clean White Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col bg-[#0B172A] border-r border-[#1C2E47] text-slate-200 transition-[width,transform] duration-200 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 print:hidden",
-          sidebarOpen ? "translate-x-0 w-[252px]" : "-translate-x-full w-[252px]",
-          collapsed ? "lg:w-[72px]" : "lg:w-[252px]"
+          "fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-[#DDE5F0] text-slate-700 transition-[width,transform] duration-200 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 print:hidden",
+          sidebarOpen ? "translate-x-0 w-[256px]" : "-translate-x-full w-[256px]",
+          collapsed ? "lg:w-[76px]" : "lg:w-[256px]"
         )}
       >
-        {/* Brand Area */}
+        {/* Original MJ Fabrication Logo Area */}
         <div
           className={cn(
-            "flex h-16 shrink-0 items-center border-b border-[#1C2E47]",
-            collapsed ? "lg:justify-center lg:px-2 px-4 justify-between" : "justify-between px-4"
+            "flex h-16 shrink-0 items-center border-b border-[#E5ECF5]",
+            collapsed
+              ? "lg:justify-center lg:px-2 px-4 justify-between"
+              : "justify-between px-4"
           )}
         >
           <Link
             to="/admin/dashboard"
-            className="flex items-center gap-3 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA6A1A] rounded-lg"
+            title="MJ Fabrication Admin"
+            className="flex items-center gap-3 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0] rounded-lg"
           >
-            <div className="h-9 w-9 shrink-0 rounded-lg bg-gradient-to-br from-[#EA6A1A] to-[#C2410C] flex items-center justify-center shadow-[0_2px_8px_rgba(234,106,26,0.35)]">
-              <span className="font-display text-white font-extrabold text-sm tracking-tight">
-                MJ
-              </span>
-            </div>
-            <div className={cn("min-w-0", collapsed && "lg:hidden")}>
-              <h2 className="font-display text-[14px] font-bold text-white leading-tight truncate">
+            <img
+              src="/images/mj-logo-clean.webp"
+              alt="MJ Fabrication Logo"
+              width={381}
+              height={131}
+              className={cn(
+                "w-auto shrink-0 object-contain transition-all duration-200",
+                collapsed ? "h-6 lg:h-[18px]" : "h-6"
+              )}
+            />
+            <div
+              className={cn(
+                "min-w-0 border-l border-[#DDE5F0] pl-2.5",
+                collapsed && "lg:hidden"
+              )}
+            >
+              <h2 className="font-display text-[13.5px] font-extrabold text-[#0F172A] leading-tight truncate">
                 MJ Fabrication
               </h2>
-              <p className="text-[11px] text-slate-400 font-medium truncate">
-                Accounts &amp; Workshop
+              <p className="text-[10.5px] text-slate-500 font-medium truncate">
+                Billing &amp; Workshop
               </p>
             </div>
           </Link>
@@ -174,27 +285,154 @@ const AdminLayout = () => {
             size="icon"
             aria-label="Close sidebar"
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden h-8 w-8 rounded-lg text-slate-400 hover:bg-[#16263E] hover:text-white"
+            className="lg:hidden h-8 w-8 rounded-lg text-slate-500 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
           >
             <X className="h-4 w-4" />
           </Button>
         </div>
 
         {/* Navigation Groups */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          {NAV_GROUPS.map((group) => (
+        <nav
+          className={cn(
+            "flex-1 overflow-y-auto px-3 py-5",
+            collapsed ? "lg:px-2.5 space-y-6 lg:space-y-4" : "space-y-6"
+          )}
+        >
+          {NAV_GROUPS.map((group, gIdx) => (
             <div key={group.label}>
+              {gIdx > 0 && collapsed && (
+                <div className="hidden lg:block h-px bg-[#E5ECF5] mx-2 mb-3.5" />
+              )}
               <p
                 className={cn(
-                  "px-2.5 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500",
+                  "px-3 mb-2 text-[10.5px] font-bold uppercase tracking-[0.06em] text-slate-400",
                   collapsed && "lg:hidden"
                 )}
               >
                 {group.label}
               </p>
-              <div className="space-y-0.5">
+              <div className="space-y-1.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  if (item.children && item.children.length > 0) {
+                    const anyChildActive = item.children.some((c) =>
+                      isActive(c.path)
+                    );
+                    if (collapsed) {
+                      return (
+                        <DropdownMenu key={item.name}>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              title={item.name}
+                              aria-label={item.name}
+                              className={cn(
+                                "group relative flex items-center rounded-xl text-[13.5px] font-medium transition-colors lg:h-11 lg:w-11 lg:mx-auto lg:justify-center",
+                                anyChildActive
+                                  ? "bg-[#1558B0] text-white shadow-[0_2px_8px_rgba(21,88,176,0.28)]"
+                                  : "text-slate-700 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+                              )}
+                            >
+                              <Icon strokeWidth={1.85} className="h-[18px] w-[18px]" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent side="right" align="start" className="w-52">
+                            <DropdownMenuLabel className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                              {item.name}
+                            </DropdownMenuLabel>
+                            {item.children.map((sub) => {
+                              const SubIcon = sub.icon;
+                              return (
+                                <DropdownMenuItem
+                                  key={sub.path}
+                                  onClick={() => navigate(sub.path)}
+                                  className={cn(
+                                    isActive(sub.path) &&
+                                      "bg-[#EAF2FD] text-[#1558B0] font-semibold"
+                                  )}
+                                >
+                                  <SubIcon className="mr-2 h-4 w-4" />
+                                  {sub.name}
+                                </DropdownMenuItem>
+                              );
+                            })}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      );
+                    }
+
+                    return (
+                      <div key={item.name} className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => setWorkshopOpen((o) => !o)}
+                          aria-expanded={workshopOpen}
+                          className={cn(
+                            "group w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[13.5px] font-medium transition-colors",
+                            anyChildActive && !workshopOpen
+                              ? "bg-[#1558B0] text-white shadow-[0_2px_8px_rgba(21,88,176,0.28)]"
+                              : anyChildActive
+                              ? "bg-[#EAF2FD] text-[#1558B0]"
+                              : "text-slate-700 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+                          )}
+                        >
+                          <span className="flex items-center gap-3 min-w-0">
+                            <Icon
+                              strokeWidth={1.85}
+                              className={cn(
+                                "h-[18px] w-[18px] shrink-0",
+                                anyChildActive && !workshopOpen
+                                  ? "text-white"
+                                  : anyChildActive
+                                  ? "text-[#1558B0]"
+                                  : "text-slate-400 group-hover:text-[#1558B0]"
+                              )}
+                            />
+                            <span className="truncate">{item.name}</span>
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              "h-4 w-4 shrink-0 transition-transform duration-200",
+                              workshopOpen && "rotate-180"
+                            )}
+                          />
+                        </button>
+
+                        {workshopOpen && (
+                          <div className="ml-5 pl-3 border-l border-[#DDE5F0] space-y-1 pt-0.5">
+                            {item.children.map((sub) => {
+                              const SubIcon = sub.icon;
+                              const subActive = isActive(sub.path);
+                              return (
+                                <Link
+                                  key={sub.path}
+                                  to={sub.path}
+                                  onClick={() => setSidebarOpen(false)}
+                                  className={cn(
+                                    "group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12.5px] font-medium transition-colors",
+                                    subActive
+                                      ? "bg-[#1558B0] text-white shadow-sm"
+                                      : "text-slate-600 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+                                  )}
+                                >
+                                  <SubIcon
+                                    className={cn(
+                                      "h-3.5 w-3.5 shrink-0",
+                                      subActive
+                                        ? "text-white"
+                                        : "text-slate-400 group-hover:text-[#1558B0]"
+                                    )}
+                                  />
+                                  <span className="truncate">{sub.name}</span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
                   const active = isActive(item.path);
                   const linkNode = (
                     <Link
@@ -203,28 +441,22 @@ const AdminLayout = () => {
                       onClick={() => setSidebarOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group relative flex items-center rounded-lg text-[13.5px] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA6A1A]",
+                        "group relative flex items-center rounded-xl text-[13.5px] font-medium transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0]/40",
                         collapsed
-                          ? "lg:h-10 lg:w-10 lg:mx-auto lg:justify-center lg:px-0 gap-3 px-3 py-2"
-                          : "gap-3 px-3 py-2",
+                          ? "lg:h-11 lg:w-11 lg:mx-auto lg:justify-center lg:px-0 gap-3 px-3.5 py-2.5"
+                          : "gap-3 px-3.5 py-2.5",
                         active
-                          ? "bg-[#16263E] text-white"
-                          : "text-slate-300/80 hover:bg-[#132238] hover:text-white"
+                          ? "bg-[#1558B0] text-white shadow-[0_2px_8px_rgba(21,88,176,0.28)]"
+                          : "text-slate-700 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
                       )}
                     >
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-[#EA6A1A]"
-                        />
-                      )}
                       <Icon
-                        strokeWidth={1.75}
+                        strokeWidth={1.85}
                         className={cn(
-                          "h-4 w-4 shrink-0 transition-colors",
+                          "h-[18px] w-[18px] shrink-0 transition-colors duration-150",
                           active
-                            ? "text-[#F59150]"
-                            : "text-slate-400 group-hover:text-slate-200"
+                            ? "text-white"
+                            : "text-slate-400 group-hover:text-[#1558B0]"
                         )}
                       />
                       <span className={cn("truncate", collapsed && "lg:hidden")}>
@@ -238,7 +470,7 @@ const AdminLayout = () => {
                       <TooltipTrigger asChild>{linkNode}</TooltipTrigger>
                       <TooltipContent
                         side="right"
-                        className="hidden lg:block bg-[#0F172A] text-white border-[#1C2E47] text-xs font-medium"
+                        className="hidden lg:block bg-[#0F172A] text-white border-[#1E293B] text-xs font-medium"
                       >
                         {item.name}
                       </TooltipContent>
@@ -253,13 +485,13 @@ const AdminLayout = () => {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="shrink-0 border-t border-[#1C2E47] p-3 space-y-2">
+        <div className="shrink-0 border-t border-[#E5ECF5] p-3 space-y-2">
           <button
             type="button"
             onClick={toggleCollapsed}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             className={cn(
-              "hidden lg:flex w-full items-center rounded-lg py-2 text-xs font-medium text-slate-400 transition-colors hover:bg-[#132238] hover:text-slate-100",
+              "hidden lg:flex w-full items-center rounded-xl py-2 text-xs font-medium text-slate-500 transition-colors hover:bg-[#EAF2FD] hover:text-[#1558B0]",
               collapsed ? "justify-center px-0" : "gap-2.5 px-3"
             )}
           >
@@ -275,18 +507,18 @@ const AdminLayout = () => {
 
           <div
             className={cn(
-              "flex items-center rounded-lg bg-[#112036] border border-[#1C2E47] p-2",
+              "flex items-center rounded-xl bg-[#F4F7FC] border border-[#DDE5F0] p-2",
               collapsed ? "lg:justify-center gap-2.5 lg:gap-0" : "gap-2.5"
             )}
           >
-            <div className="h-8 w-8 shrink-0 rounded-full bg-[#1C2E47] border border-[#EA6A1A]/40 flex items-center justify-center text-[11px] font-bold text-[#F59150]">
+            <div className="h-8 w-8 shrink-0 rounded-full bg-[#1558B0] flex items-center justify-center text-[11px] font-bold text-white">
               {initials}
             </div>
             <div className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>
-              <p className="text-xs font-semibold text-white truncate">
+              <p className="text-xs font-semibold text-[#0F172A] truncate">
                 {displayName}
               </p>
-              <p className="text-[11px] text-slate-400 capitalize truncate">
+              <p className="text-[11px] text-slate-500 capitalize truncate">
                 {userRole}
               </p>
             </div>
@@ -296,7 +528,7 @@ const AdminLayout = () => {
               title="Logout"
               aria-label="Logout"
               className={cn(
-                "h-7 w-7 shrink-0 inline-flex items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-500/15 hover:text-red-300",
+                "h-7 w-7 shrink-0 inline-flex items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-[#DC2626]",
                 collapsed && "lg:hidden"
               )}
             >
@@ -309,7 +541,7 @@ const AdminLayout = () => {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
         {/* Sticky Clean Header */}
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-sm border-b border-border px-4 sm:px-6 lg:px-7 flex items-center justify-between gap-3 print:hidden">
+        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-sm border-b border-[#DDE5F0] px-4 sm:px-6 lg:px-7 flex items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <Button
               variant="ghost"
@@ -325,7 +557,7 @@ const AdminLayout = () => {
                 MJ Fabrication
               </span>
               <span className="hidden xl:inline text-slate-300">/</span>
-              <h1 className="font-display text-[15px] sm:text-base font-semibold text-[#0F172A] truncate">
+              <h1 className="font-display text-[15px] sm:text-base font-bold text-[#0F172A] truncate">
                 {activeTitle}
               </h1>
             </div>
@@ -334,12 +566,12 @@ const AdminLayout = () => {
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <GlobalSearch />
 
-            {/* Quick Create Menu */}
+            {/* Quick Create Menu — Invoice PRIMARY */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   size="sm"
-                  className="h-9 gap-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-[hsl(var(--primary-hover))] px-3"
+                  className="h-9 gap-1.5 rounded-lg bg-[#1558B0] text-white hover:bg-[#0F448B] px-3 shadow-sm"
                 >
                   <Plus className="h-4 w-4" />
                   <span className="hidden sm:inline">New</span>
@@ -350,19 +582,27 @@ const AdminLayout = () => {
                 <DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Quick Create
                 </DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => navigate("/admin/invoices?new=quotation")}>
-                  <FilePlus2 className="mr-2 h-4 w-4 text-[#C2410C]" />
-                  New Quotation
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/admin/invoices?new=invoice")}>
-                  <Receipt className="mr-2 h-4 w-4 text-slate-500" />
+                <DropdownMenuItem
+                  onClick={() => navigate("/admin/invoices?new=invoice")}
+                >
+                  <Receipt className="mr-2 h-4 w-4 text-[#1558B0]" />
                   New Tax Invoice
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/admin/invoices?new=challan")}>
+                <DropdownMenuItem
+                  onClick={() => navigate("/admin/invoices?new=quotation")}
+                >
+                  <FilePlus2 className="mr-2 h-4 w-4 text-slate-500" />
+                  New Quotation
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => navigate("/admin/invoices?new=challan")}
+                >
                   <ClipboardList className="mr-2 h-4 w-4 text-slate-500" />
                   Delivery Challan
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/admin/invoices?new=vendor_bill")}>
+                <DropdownMenuItem
+                  onClick={() => navigate("/admin/invoices?new=vendor_bill")}
+                >
                   <Truck className="mr-2 h-4 w-4 text-slate-500" />
                   Vendor Bill
                 </DropdownMenuItem>
@@ -383,7 +623,7 @@ const AdminLayout = () => {
               target="_blank"
               rel="noopener noreferrer"
               title="Open public website"
-              className="hidden md:inline-flex items-center gap-1.5 h-9 rounded-lg border border-border bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-muted hover:text-[#0F172A] whitespace-nowrap"
+              className="hidden md:inline-flex items-center gap-1.5 h-9 rounded-lg border border-[#DDE5F0] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-[#EAF2FD] hover:text-[#1558B0] hover:border-[#1558B0]/30 whitespace-nowrap"
             >
               Website
               <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
@@ -395,7 +635,7 @@ const AdminLayout = () => {
                 <button
                   type="button"
                   aria-label="Account menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-[#0B172A] text-[11px] font-bold text-white transition-colors hover:border-[#EA6A1A] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1558B0] text-[11px] font-bold text-white transition-all hover:bg-[#0F448B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0]/40"
                 >
                   {initials}
                 </button>
@@ -429,7 +669,7 @@ const AdminLayout = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={handleLogout}
-                  className="text-[#B42318] focus:bg-[#FEF3F2] focus:text-[#B42318]"
+                  className="text-[#DC2626] focus:bg-red-50 focus:text-[#DC2626]"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   Sign out
@@ -440,14 +680,18 @@ const AdminLayout = () => {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto print:p-0 print:max-w-none">
-          <Outlet />
+          <div ref={outletRef}>
+            <Suspense fallback={<AdminTabLoader />}>
+              <Outlet />
+            </Suspense>
+          </div>
         </main>
       </div>
 
       {/* Mobile drawer scrim */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px] z-40 lg:hidden print:hidden"
+          className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px] z-40 lg:hidden print:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />

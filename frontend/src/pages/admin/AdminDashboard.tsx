@@ -143,15 +143,15 @@ const AdminDashboard = () => {
         actions={
           <>
             <Button asChild size="sm" variant="outline">
-              <Link to="/admin/invoices?new=invoice">
-                <FileText className="h-4 w-4 text-slate-500" />
-                New Invoice
+              <Link to="/admin/invoices?new=quotation">
+                <FileText className="h-4 w-4 text-[#1558B0]" />
+                New Quotation
               </Link>
             </Button>
             <Button asChild size="sm">
-              <Link to="/admin/invoices?new=quotation">
+              <Link to="/admin/invoices?new=invoice">
                 <Plus className="h-4 w-4" />
-                New Quotation
+                New Invoice
               </Link>
             </Button>
           </>

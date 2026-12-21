@@ -165,7 +165,7 @@ const InquiryManagement = () => {
         <SegmentedTabs
           items={FILTER_TABS}
           value={filter}
-          onChange={setFilter}
+          onChange={(v) => setFilter(v as FilterValue)}
         />
         <div className="relative w-full lg:w-72">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

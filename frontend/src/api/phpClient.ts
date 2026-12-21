@@ -287,6 +287,62 @@ export interface WorkerTransaction {
   notes: string;
 }
 
+export interface AttendanceCalendarDay {
+  work_date: string;
+  present_count: number;
+  half_day_count: number;
+  absent_count: number;
+  total_marked: number;
+}
+
+export type TeamPricingMode =
+  | "fixed"
+  | "per_sqft"
+  | "per_kg"
+  | "per_day"
+  | "members_x_days";
+
+export interface TeamRecord {
+  id: number;
+  team_name: string;
+  leader_name: string;
+  phone: string;
+  work_specialty: string;
+  default_rate: number;
+  rate_unit: string;
+  status: "active" | "inactive";
+  notes: string;
+  total_work?: number;
+  total_paid?: number;
+  balance_due?: number;
+  jobs_count?: number;
+}
+
+export interface TeamJobRecord {
+  id: number;
+  team_id: number;
+  site_name: string;
+  work_date: string;
+  pricing_mode: TeamPricingMode;
+  qty: number;
+  members: number;
+  rate: number;
+  total_amount: number;
+  status: "active" | "completed";
+  notes: string;
+}
+
+export interface TeamPaymentRecord {
+  id: number;
+  team_id: number;
+  job_id: number | null;
+  tx_type: "advance" | "payout";
+  amount: number;
+  payment_date: string;
+  payment_mode: "cash" | "upi" | "bank";
+  notes: string;
+}
+
 export interface DashboardData {
   month: string;
   kpis: {
@@ -483,6 +539,7 @@ export const financeApi = {
     request<{ data: DocumentDetail }>(`/finance.php?id=${id}`),
   create: (payload: {
     doc_type: DocType;
+    doc_number?: string;
     party_id: number;
     doc_date: string;
     due_date?: string;
@@ -543,6 +600,10 @@ export const workersApi = {
     request<{ date: string; data: AttendanceRow[] }>(
       `/workers.php?action=attendance&date=${encodeURIComponent(date)}`
     ),
+  attendanceMonth: (month: string) =>
+    request<{ month: string; data: AttendanceCalendarDay[] }>(
+      `/workers.php?action=attendance_month&month=${encodeURIComponent(month)}`
+    ),
   saveAttendance: (
     work_date: string,
     records: Array<{
@@ -555,6 +616,64 @@ export const workersApi = {
     request<{ work_date: string }>("/workers.php?action=attendance", {
       method: "POST",
       body: JSON.stringify({ work_date, records }),
+    }),
+  teams: () => request<{ data: TeamRecord[] }>("/workers.php?action=teams"),
+  teamDetail: (id: number) =>
+    request<{
+      team: TeamRecord;
+      jobs: TeamJobRecord[];
+      payments: TeamPaymentRecord[];
+    }>(`/workers.php?action=team_detail&id=${id}`),
+  saveTeam: (payload: Partial<TeamRecord>, id?: number) =>
+    request<{ id?: number }>(
+      id ? `/workers.php?action=team&id=${id}` : "/workers.php?action=team",
+      {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+  deleteTeam: (id: number) =>
+    request<{ success: boolean }>(`/workers.php?action=team&id=${id}`, {
+      method: "DELETE",
+    }),
+  addTeamJob: (payload: {
+    team_id: number;
+    site_name: string;
+    work_date: string;
+    pricing_mode: TeamPricingMode;
+    qty: number;
+    members: number;
+    rate: number;
+    status?: "active" | "completed";
+    notes?: string;
+  }) =>
+    request<{ id: number; total_amount: number }>(
+      "/workers.php?action=team_job",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+  deleteTeamJob: (id: number) =>
+    request<{ success: boolean }>(`/workers.php?action=team_job&id=${id}`, {
+      method: "DELETE",
+    }),
+  addTeamPayment: (payload: {
+    team_id: number;
+    job_id?: number | null;
+    tx_type: "advance" | "payout";
+    amount: number;
+    payment_date: string;
+    payment_mode: "cash" | "upi" | "bank";
+    notes?: string;
+  }) =>
+    request<{ id: number }>("/workers.php?action=team_payment", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteTeamPayment: (id: number) =>
+    request<{ success: boolean }>(`/workers.php?action=team_payment&id=${id}`, {
+      method: "DELETE",
     }),
   transactions: (workerId?: number) =>
     request<{ data: WorkerTransaction[] }>(

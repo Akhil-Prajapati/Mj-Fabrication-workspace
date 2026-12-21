@@ -9,6 +9,11 @@ import { authApi, ApiError } from "@/api/phpClient";
 import { useUserStore } from "@/stores/user-store";
 import SEO from "@/components/SEO";
 
+const isLocalDevHost = () =>
+  import.meta.env.DEV &&
+  typeof window !== "undefined" &&
+  ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+
 const AdminLogin = () => {
   const [credentials, setCredentials] = useState({
     username: "",
@@ -19,25 +24,59 @@ const AdminLogin = () => {
   const navigate = useNavigate();
   const setUser = useUserStore((s) => s.setUser);
   const setIsAuthenticated = useUserStore((s) => s.setIsAuthenticated);
+  const localDevEnabled = isLocalDevHost();
+
+  const enterLocalDev = () => {
+    try {
+      sessionStorage.removeItem("mjf_local_dev_logged_out");
+    } catch {
+      // ignore storage restrictions
+    }
+    setUser({
+      id: 0,
+      username: "local-dev",
+      displayName: "Local Dev Owner",
+      name: "Local Dev Owner",
+      email: "",
+      role: "owner",
+    });
+    setIsAuthenticated(true);
+    navigate("/admin/dashboard", { replace: true });
+  };
 
   // If already logged in via HttpOnly cookie, go straight to dashboard
   useEffect(() => {
     let active = true;
+    const autoBypass = () => {
+      if (!isLocalDevHost()) return false;
+      try {
+        return sessionStorage.getItem("mjf_local_dev_logged_out") !== "1";
+      } catch {
+        return true;
+      }
+    };
+
     authApi
       .restore()
       .then((res) => {
-        if (active && res.authenticated && res.user) {
+        if (!active) return;
+        if (res.authenticated && res.user) {
           setUser({ ...res.user, name: res.user.displayName });
           setIsAuthenticated(true);
           navigate("/admin/dashboard", { replace: true });
+        } else if (autoBypass()) {
+          enterLocalDev();
         }
       })
       .catch(() => {
-        // Stay on login screen
+        if (active && autoBypass()) {
+          enterLocalDev();
+        }
       });
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, setIsAuthenticated, setUser]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -81,41 +120,45 @@ const AdminLogin = () => {
         noIndex
       />
 
-      {/* Left Deep Navy Brand Panel (Desktop) */}
-      <div className="hidden lg:flex lg:col-span-5 xl:col-span-5 relative flex-col justify-between bg-[#0B172A] text-white p-10 xl:p-12 overflow-hidden">
+      {/* Left Brand Blue Panel (Desktop) — matches website identity */}
+      <div className="hidden lg:flex lg:col-span-5 xl:col-span-5 relative flex-col justify-between bg-[#0F172A] text-white p-10 xl:p-12 overflow-hidden">
         {/* Subtle blueprint grid texture */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
           style={{
             backgroundImage:
-              "linear-gradient(to right, #94A3B8 1px, transparent 1px), linear-gradient(to bottom, #94A3B8 1px, transparent 1px)",
+              "linear-gradient(to right, #93C5FD 1px, transparent 1px), linear-gradient(to bottom, #93C5FD 1px, transparent 1px)",
             backgroundSize: "36px 36px",
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#EA6A1A]/15 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#1558B0]/35 blur-3xl"
         />
 
         <div className="relative flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#EA6A1A] to-[#C2410C] flex items-center justify-center shadow-[0_4px_14px_rgba(234,106,26,0.4)]">
-            <span className="font-display font-extrabold text-sm text-white">
-              MJ
-            </span>
+          <div className="rounded-xl bg-white px-3 py-2 shadow-sm">
+            <img
+              src="/images/mj-logo-clean.webp"
+              alt="MJ Fabrication Logo"
+              width={381}
+              height={131}
+              className="h-6 w-auto object-contain"
+            />
           </div>
           <div>
             <p className="font-display text-base font-bold leading-tight">
               MJ Fabrication
             </p>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-300">
               Internal Operations Portal
             </p>
           </div>
         </div>
 
         <div className="relative space-y-5 max-w-md">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#1C2E47] bg-[#112036] px-3 py-1 text-[11px] font-medium text-[#F59150]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#1E3A5F] bg-[#1558B0]/25 px-3 py-1 text-[11px] font-medium text-[#93C5FD]">
             <Lock className="h-3 w-3" />
             Authorized Personnel Only
           </div>
@@ -153,11 +196,13 @@ const AdminLogin = () => {
             </Button>
 
             <div className="flex lg:hidden items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[#EA6A1A] to-[#C2410C] flex items-center justify-center">
-                <span className="font-display text-white font-extrabold text-xs">
-                  MJ
-                </span>
-              </div>
+              <img
+                src="/images/mj-logo-clean.webp"
+                alt="MJ Fabrication Logo"
+                width={381}
+                height={131}
+                className="h-6 w-auto object-contain"
+              />
             </div>
           </div>
 
@@ -237,6 +282,18 @@ const AdminLogin = () => {
                   "Sign In to Portal"
                 )}
               </Button>
+
+              {localDevEnabled && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={enterLocalDev}
+                  className="w-full h-10 rounded-lg font-semibold"
+                  disabled={isLoading}
+                >
+                  Continue without login (Local Dev)
+                </Button>
+              )}
             </form>
           </div>
 

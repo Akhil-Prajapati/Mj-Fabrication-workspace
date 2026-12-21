@@ -1,17 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import gsap from "gsap";
 import {
-  Plus,
-  Printer,
+  ArrowLeft,
   ArrowRightLeft,
-  IndianRupee,
-  Trash2,
-  Search,
-  X,
-  FileText,
-  Receipt,
-  Clock,
   CheckCircle2,
+  Clock,
+  Download,
+  FileText,
+  IndianRupee,
+  Plus,
+  PlusCircle,
+  Printer,
+  Receipt,
+  Search,
+  Trash2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,20 +36,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  financeApi,
-  partiesApi,
-  materialsApi,
   companyApi,
+  financeApi,
   formatINR,
-  todayISO,
   INDIAN_STATES,
+  materialsApi,
+  partiesApi,
+  todayISO,
+  type CompanyProfileData,
   type DocType,
-  type DocumentSummary,
   type DocumentDetail,
   type DocumentItemInput,
-  type PartyRecord,
+  type DocumentSummary,
   type MaterialRecord,
-  type CompanyProfileData,
+  type PartyRecord,
 } from "@/api/phpClient";
 import { toast } from "@/hooks/use-toast";
 import { PaginationBar } from "@/components/admin/PaginationBar";
@@ -69,12 +73,26 @@ const DOC_LABELS: Record<DocType, string> = {
   vendor_bill: "Vendor Bill",
 };
 
+const PRINT_TITLES: Record<DocType, string> = {
+  quotation: "Quotation",
+  invoice: "Invoice",
+  challan: "Delivery Challan",
+  vendor_bill: "Vendor Bill",
+};
+
 const TAB_ITEMS = [
   { value: "all", label: "All" },
-  { value: "quotation", label: "Quotations" },
   { value: "invoice", label: "Invoices" },
+  { value: "quotation", label: "Quotations" },
   { value: "challan", label: "Challans" },
   { value: "vendor_bill", label: "Vendor Bills" },
+] as const;
+
+const CREATE_TYPE_TABS = [
+  { value: "invoice", label: "Invoice" },
+  { value: "quotation", label: "Estimate / Quote" },
+  { value: "challan", label: "Challan" },
+  { value: "vendor_bill", label: "Vendor Bill" },
 ] as const;
 
 const EMPTY_ITEM = (): DocumentItemInput => ({
@@ -89,21 +107,67 @@ const EMPTY_ITEM = (): DocumentItemInput => ({
   gst_rate: 18,
 });
 
+function formatDMY(iso: string | undefined | null): string {
+  if (!iso) return "";
+  const parts = iso.slice(0, 10).split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function formatPlainAmount(val: number | string | undefined | null): string {
+  const num = Number(val ?? 0);
+  if (!Number.isFinite(num)) return "0.00";
+  return new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(num);
+}
+
 function inrWords(amount: number): string {
   const num = Math.round(Number(amount) || 0);
   if (num === 0) return "Zero Rupees only";
   const a = [
-    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
-    "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
-    "Seventeen", "Eighteen", "Nineteen",
+    "",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+    "Nineteen",
   ];
-  const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const b = [
+    "",
+    "",
+    "Twenty",
+    "Thirty",
+    "Forty",
+    "Fifty",
+    "Sixty",
+    "Seventy",
+    "Eighty",
+    "Ninety",
+  ];
   const twoDigits = (n: number): string =>
     n < 20 ? a[n] : `${b[Math.floor(n / 10)]}${n % 10 ? " " + a[n % 10] : ""}`;
   const threeDigits = (n: number): string => {
     const h = Math.floor(n / 100);
     const r = n % 100;
-    return `${h ? a[h] + " Hundred" : ""}${h && r ? " " : ""}${r ? twoDigits(r) : ""}`;
+    return `${h ? a[h] + " Hundred" : ""}${h && r ? " " : ""}${
+      r ? twoDigits(r) : ""
+    }`;
   };
   let n = num;
   const crore = Math.floor(n / 10000000);
@@ -121,8 +185,15 @@ function inrWords(amount: number): string {
   return `${parts.join(" ")} Rupees only`;
 }
 
+function extractPanFromGstin(gstin?: string): string {
+  const g = (gstin || "").trim().toUpperCase();
+  if (g.length === 15) return g.slice(2, 12);
+  return "";
+}
+
 const BillingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [viewMode, setViewMode] = useState<"list" | "create" | "view">("list");
   const [tab, setTab] = useState<"all" | DocType>(
     (searchParams.get("tab") as "all" | DocType) || "all"
   );
@@ -135,20 +206,34 @@ const BillingPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Create modal
-  const [createOpen, setCreateOpen] = useState(false);
-  const [docType, setDocType] = useState<DocType>("quotation");
-  const [partyId, setPartyId] = useState<string>("");
+  // Full-page Create form state
+  const [docType, setDocType] = useState<DocType>("invoice");
+  const [docNumber, setDocNumber] = useState("");
+  const [partyId, setPartyId] = useState("");
   const [docDate, setDocDate] = useState(todayISO());
   const [dueDate, setDueDate] = useState(todayISO());
   const [placeOfSupply, setPlaceOfSupply] = useState("24");
   const [siteName, setSiteName] = useState("");
-  const [notes, setNotes] = useState("");
+  const [billingAddress, setBillingAddress] = useState("");
+  const [shippingAddress, setShippingAddress] = useState("");
+  const [taxMode, setTaxMode] = useState<"exclusive" | "inclusive">("exclusive");
+  const [itemAccounts, setItemAccounts] = useState<string[]>(["Sales"]);
+  const [discountType, setDiscountType] = useState<"percent" | "amount">("percent");
+  const [discountValue, setDiscountValue] = useState<number>(0);
+  const [receiveNow, setReceiveNow] = useState(false);
+  const [receiveMode, setReceiveMode] = useState<"bank" | "upi" | "cash" | "cheque">("bank");
+  const [receiveRef, setReceiveRef] = useState("");
+  const [notes, setNotes] = useState("Thank you for your business.");
+  const [terms, setTerms] = useState("");
+  const [showAdditional, setShowAdditional] = useState(false);
   const [items, setItems] = useState<DocumentItemInput[]>([EMPTY_ITEM()]);
   const [enquiryId, setEnquiryId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loadingLastItems, setLoadingLastItems] = useState(false);
+  const viewWrapRef = useRef<HTMLDivElement>(null);
+  const customerPanelRef = useRef<HTMLDivElement>(null);
 
-  // Payment modal
+  // Payment modal (small focused action dialog)
   const [payDoc, setPayDoc] = useState<DocumentSummary | null>(null);
   const [payForm, setPayForm] = useState({
     amount: "",
@@ -158,14 +243,14 @@ const BillingPage = () => {
     notes: "",
   });
 
-  // Print preview modal
+  // Full-page Print / View state
   const [viewDoc, setViewDoc] = useState<DocumentDetail | null>(null);
 
-  // Delete confirm
+  // Delete confirm dialog
   const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Keep local tab synced with URL ?tab= changes (e.g. from global search or sidebar links)
+  // Sync URL ?tab= changes (e.g. from global search or sidebar)
   useEffect(() => {
     const paramTab = searchParams.get("tab") as "all" | DocType | null;
     if (
@@ -190,7 +275,11 @@ const BillingPage = () => {
       setDocs(dRes.data || []);
       setParties(pRes.data || []);
       setMaterials(mRes.data || []);
-      setCompany(cRes.data || null);
+      const comp = cRes.data || null;
+      setCompany(comp);
+      if (comp?.terms && !terms) {
+        setTerms(comp.terms);
+      }
     } catch (err) {
       toast({
         title: "Failed to load billing data",
@@ -207,42 +296,80 @@ const BillingPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
-  // Open new document modal from ?new=quotation&enquiry_id=X
+  const openCreatePage = (type: DocType, enq?: string | null) => {
+    setDocType(type);
+    setDocNumber("");
+    setPartyId("");
+    setDocDate(todayISO());
+    setDueDate(todayISO());
+    setPlaceOfSupply(company?.state_code || "24");
+    setSiteName("");
+    setBillingAddress("");
+    setShippingAddress("");
+    setTaxMode("exclusive");
+    setItemAccounts([type === "vendor_bill" ? "Purchase" : "Sales"]);
+    setDiscountType("percent");
+    setDiscountValue(0);
+    setReceiveNow(false);
+    setReceiveMode("bank");
+    setReceiveRef("");
+    setNotes("Thank you for your business.");
+    setTerms(company?.terms || "General Terms & Conditions apply.");
+    setShowAdditional(false);
+    setEnquiryId(enq ? Number(enq) : null);
+    setItems([EMPTY_ITEM()]);
+    setViewMode("create");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // GSAP entrance animation when switching between List / Create / View modes
+  useEffect(() => {
+    const el = viewWrapRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.28, ease: "power2.out", clearProps: "transform" }
+      );
+    }, el);
+    return () => ctx.revert();
+  }, [viewMode]);
+
+  // GSAP reveal when customer details strip opens
+  useEffect(() => {
+    const el = customerPanelRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { opacity: 0, y: -6 },
+        { opacity: 1, y: 0, duration: 0.24, ease: "power2.out", clearProps: "transform" }
+      );
+    }, el);
+    return () => ctx.revert();
+  }, [partyId, showAdditional]);
+
+  // Open full Create page from ?new=quotation&enquiry_id=X
   useEffect(() => {
     const newParam = searchParams.get("new") as DocType | null;
     if (
       newParam &&
       ["quotation", "invoice", "challan", "vendor_bill"].includes(newParam)
     ) {
-      setDocType(newParam);
-      const eq = searchParams.get("enquiry_id");
-      setEnquiryId(eq ? Number(eq) : null);
-      setItems([EMPTY_ITEM()]);
-      setCreateOpen(true);
+      openCreatePage(newParam, searchParams.get("enquiry_id"));
       const next = new URLSearchParams(searchParams);
       next.delete("new");
       next.delete("enquiry_id");
       setSearchParams(next, { replace: true });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, setSearchParams]);
 
   const companyState = company?.state_code || "24";
   const isInterstate = placeOfSupply !== companyState;
-
-  const liveTotals = items.reduce(
-    (acc, it) => {
-      const base = (Number(it.quantity) || 0) * (Number(it.rate) || 0);
-      const disc = base * ((Number(it.discount_percent) || 0) / 100);
-      const taxable = base - disc;
-      const tax = taxable * ((Number(it.gst_rate) || 0) / 100);
-      return {
-        taxable: acc.taxable + taxable,
-        tax: acc.tax + tax,
-        grand: acc.grand + taxable + tax,
-      };
-    },
-    { taxable: 0, tax: 0, grand: 0 }
-  );
 
   // Real summary computed strictly from loaded documents
   const summaryTotal = docs.reduce((s, d) => s + Number(d.grand_total || 0), 0);
@@ -264,18 +391,20 @@ const BillingPage = () => {
 
   const pagedDocs = filtered.slice((page - 1) * pageSize, page * pageSize);
 
-  const applicableParties = parties.filter((p) => {
-    if (docType === "vendor_bill") {
-      return p.party_type === "vendor" || p.party_type === "both";
-    }
-    return p.party_type === "client" || p.party_type === "both";
-  });
+  const applicableParties = parties.filter((p) =>
+    docType === "vendor_bill"
+      ? p.party_type === "vendor" || p.party_type === "both"
+      : p.party_type === "client" || p.party_type === "both"
+  );
+  const selectedParty = parties.find((p) => String(p.id) === partyId) || null;
 
   const partyOptions: ComboboxOption[] = applicableParties.map((p) => ({
     value: String(p.id),
     label: p.name,
     sublabel: [p.company_name, p.gstin, p.phone].filter(Boolean).join(" · "),
-    keywords: `${p.name} ${p.company_name || ""} ${p.gstin || ""} ${p.phone || ""}`,
+    keywords: `${p.name} ${p.company_name || ""} ${p.gstin || ""} ${
+      p.phone || ""
+    }`,
   }));
 
   const stateOptions: ComboboxOption[] = INDIAN_STATES.map((s) => ({
@@ -289,7 +418,7 @@ const BillingPage = () => {
     label: m.name,
     sublabel: [
       m.hsn_code ? `HSN: ${m.hsn_code}` : "",
-      `${m.unit}`,
+      m.unit,
       Number(m.sell_rate || m.buy_rate || 0) > 0
         ? formatINR(docType === "vendor_bill" ? m.buy_rate : m.sell_rate)
         : "",
@@ -321,41 +450,189 @@ const BillingPage = () => {
     });
   };
 
+  const handleSelectParty = (val: string) => {
+    setPartyId(val);
+    const p = parties.find((x) => String(x.id) === val);
+    if (!p) {
+      setBillingAddress("");
+      setShippingAddress("");
+      return;
+    }
+    if (p.state_code) setPlaceOfSupply(p.state_code);
+    const stateName =
+      INDIAN_STATES.find((s) => s.code === (p.state_code || "24"))?.name ||
+      "Gujarat";
+    const pan = extractPanFromGstin(p.gstin);
+    const billParts = [
+      p.address || "",
+      p.gstin ? `GSTIN : ${p.gstin}` : "",
+      pan ? `PAN : ${pan}` : "",
+      p.phone ? `Ph : ${p.phone}` : "",
+    ].filter(Boolean);
+    setBillingAddress(billParts.join(", "));
+    setShippingAddress(p.address ? `${p.address}, ${stateName}, India` : `${stateName}, India`);
+  };
+
+  const lastDocForParty = partyId
+    ? docs.find(
+        (d) =>
+          String(d.party_id) === partyId &&
+          d.doc_type === (docType === "vendor_bill" ? "vendor_bill" : "invoice")
+      )
+    : undefined;
+
+  const handleLoadLastInvoiceItems = async () => {
+    if (!lastDocForParty) return;
+    setLoadingLastItems(true);
+    try {
+      const res = await financeApi.get(lastDocForParty.id);
+      const prevItems = res.data?.items || [];
+      if (prevItems.length === 0) {
+        toast({ title: "No line items found on previous invoice" });
+        return;
+      }
+      setItems(
+        prevItems.map((it) => ({
+          material_id: it.material_id ?? null,
+          item_name: it.item_name,
+          description: it.description || "",
+          hsn_code: it.hsn_code || "",
+          quantity: Number(it.quantity) || 1,
+          unit: it.unit || "nos",
+          rate: Number(it.rate) || 0,
+          discount_percent: Number(it.discount_percent) || 0,
+          gst_rate: Number(it.gst_rate ?? 18),
+        }))
+      );
+      setItemAccounts(
+        prevItems.map(() => (docType === "vendor_bill" ? "Purchase" : "Sales"))
+      );
+      toast({
+        title: `Loaded items from ${lastDocForParty.doc_number}`,
+      });
+    } catch (err) {
+      toast({
+        title: "Could not load previous items",
+        description: (err as Error).message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingLastItems(false);
+    }
+  };
+
+  // Compute live subtotal / discount / GST / round off / grand total (supports Tax Exclusive & Tax Inclusive)
+  const rawBaseTotal = items.reduce((sum, it) => {
+    const qty = Number(it.quantity) || 0;
+    const rate = Number(it.rate) || 0;
+    const gst = Number(it.gst_rate) || 0;
+    const effRate = taxMode === "inclusive" ? rate / (1 + gst / 100) : rate;
+    return sum + qty * effRate;
+  }, 0);
+
+  const effectiveDiscountAmt =
+    discountType === "percent"
+      ? rawBaseTotal * (Math.min(100, Math.max(0, Number(discountValue) || 0)) / 100)
+      : Math.min(rawBaseTotal, Math.max(0, Number(discountValue) || 0));
+
+  const effectiveDiscountPct =
+    rawBaseTotal > 0 ? (effectiveDiscountAmt / rawBaseTotal) * 100 : 0;
+
+  const liveTotals = items.reduce(
+    (acc, it) => {
+      const qty = Number(it.quantity) || 0;
+      const rate = Number(it.rate) || 0;
+      const gst = Number(it.gst_rate) || 0;
+      const effRate = taxMode === "inclusive" ? rate / (1 + gst / 100) : rate;
+      const base = qty * effRate;
+      const disc = base * (effectiveDiscountPct / 100);
+      const taxable = base - disc;
+      const tax = taxable * (gst / 100);
+      return {
+        subtotal: acc.subtotal + base,
+        discount: acc.discount + disc,
+        taxable: acc.taxable + taxable,
+        tax: acc.tax + tax,
+        grand: acc.grand + taxable + tax,
+      };
+    },
+    { subtotal: 0, discount: 0, taxable: 0, tax: 0, grand: 0 }
+  );
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!partyId) {
-      toast({ title: "Select a client/vendor", variant: "destructive" });
+      toast({
+        title: `Please select a ${
+          docType === "vendor_bill" ? "vendor" : "customer"
+        }`,
+        variant: "destructive",
+      });
       return;
     }
-    const cleanItems = items.filter((i) => i.item_name.trim() !== "");
+    const cleanItems = items
+      .filter((i) => i.item_name.trim() !== "")
+      .map((it) => {
+        const gst = Number(it.gst_rate) || 0;
+        const rate = Number(it.rate) || 0;
+        const normalizedRate =
+          taxMode === "inclusive" ? Number((rate / (1 + gst / 100)).toFixed(4)) : rate;
+        return {
+          ...it,
+          rate: normalizedRate,
+          discount_percent: Number(effectiveDiscountPct.toFixed(4)),
+        };
+      });
     if (cleanItems.length === 0) {
-      toast({ title: "Add at least one item", variant: "destructive" });
+      toast({ title: "Add at least one line item", variant: "destructive" });
       return;
     }
     setSaving(true);
     try {
       const res = await financeApi.create({
         doc_type: docType,
+        doc_number: docNumber.trim() || undefined,
         party_id: Number(partyId),
         doc_date: docDate,
         due_date: dueDate,
         place_of_supply: placeOfSupply,
         site_name: siteName,
         notes,
+        terms,
         enquiry_id: enquiryId,
         items: cleanItems,
       });
+
+      if (
+        receiveNow &&
+        (docType === "invoice" || docType === "vendor_bill") &&
+        res.grand_total > 0
+      ) {
+        try {
+          await financeApi.recordPayment({
+            party_id: Number(partyId),
+            document_id: res.id,
+            direction: docType === "vendor_bill" ? "out" : "in",
+            amount: Number(res.grand_total),
+            payment_date: docDate,
+            payment_mode: receiveMode,
+            reference_no: receiveRef.trim(),
+            notes: `Settled on ${res.doc_number}`,
+          });
+        } catch {
+          // Document saved; user can record payment from list view if needed
+        }
+      }
+
       toast({
-        title: `${DOC_LABELS[docType]} created`,
+        title: `${DOC_LABELS[docType]} saved`,
         description: `${res.doc_number} · ${formatINR(res.grand_total)}`,
       });
-      setCreateOpen(false);
-      setPartyId("");
-      setSiteName("");
-      setNotes("");
-      setEnquiryId(null);
-      setItems([EMPTY_ITEM()]);
       await loadAll(tab);
+      const created = await financeApi.get(res.id);
+      setViewDoc(created.data);
+      setViewMode("view");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       toast({
         title: "Failed to save document",
@@ -378,6 +655,10 @@ const BillingPage = () => {
         description: res.doc_number,
       });
       await loadAll(tab);
+      if (viewMode === "view") {
+        const nextDoc = await financeApi.get(res.id);
+        setViewDoc(nextDoc.data);
+      }
     } catch (err) {
       toast({
         title: "Conversion failed",
@@ -422,6 +703,8 @@ const BillingPage = () => {
     try {
       const res = await financeApi.get(id);
       setViewDoc(res.data);
+      setViewMode("view");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       toast({
         title: "Could not load document",
@@ -437,8 +720,13 @@ const BillingPage = () => {
     try {
       await financeApi.remove(deleteTarget.id);
       toast({ title: "Document deleted" });
+      const deletedId = deleteTarget.id;
       setDeleteTarget(null);
       await loadAll(tab);
+      if (viewDoc?.id === deletedId) {
+        setViewDoc(null);
+        setViewMode("list");
+      }
     } catch (err) {
       toast({
         title: "Delete failed",
@@ -450,26 +738,1181 @@ const BillingPage = () => {
     }
   };
 
+  /* ------------------------------------------------------------------------ */
+  /*                    VIEW 1: FULL-PAGE ZYBRA CREATE EDITOR                 */
+  /* ------------------------------------------------------------------------ */
+  if (viewMode === "create") {
+    return (
+      <div ref={viewWrapRef} className="space-y-5">
+        <PageHeader
+          title={`New ${DOC_LABELS[docType]}${
+            enquiryId ? ` · Enquiry #${enquiryId}` : ""
+          }`}
+          description={
+            isInterstate
+              ? "Interstate supply — IGST will be applied automatically."
+              : "Intrastate supply — CGST + SGST will be split equally."
+          }
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <SegmentedTabs
+                items={CREATE_TYPE_TABS}
+                value={docType}
+                onChange={(key) => {
+                  const next = key as DocType;
+                  setDocType(next);
+                  setPartyId("");
+                  setBillingAddress("");
+                  setShippingAddress("");
+                  setItemAccounts(
+                    items.map(() => (next === "vendor_bill" ? "Purchase" : "Sales"))
+                  );
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setViewMode("list")}
+                className="gap-1.5"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back
+              </Button>
+            </div>
+          }
+        />
+
+        {/* Full-Width Zybra-Style Document Sheet */}
+        <form
+          onSubmit={handleCreate}
+          className="bg-white border border-border rounded-2xl shadow-sm"
+        >
+          <div className="px-6 py-4 border-b border-[#E5ECF5] flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-base font-bold text-[#0F172A]">
+              {PRINT_TITLES[docType]}
+            </h3>
+            <span className="text-xs font-medium text-slate-500">
+              Tax mode:{" "}
+              <strong className="text-[#1558B0]">
+                {isInterstate
+                  ? "Inter-State (IGST)"
+                  : "Intra-State (CGST + SGST)"}
+              </strong>
+            </span>
+          </div>
+
+          <div className="p-5 sm:p-6 space-y-5">
+            {/* Top Meta Grid — clean, spacious, zero overlap at any width */}
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+                <div className="sm:col-span-2 lg:col-span-4 space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold text-[#DC2626]">
+                    {docType === "vendor_bill"
+                      ? "Vendor Name *"
+                      : "Customer Name *"}
+                  </Label>
+                  <SearchableCombobox
+                    options={partyOptions}
+                    value={partyId}
+                    onChange={(val) => handleSelectParty(val)}
+                    placeholder={`Select ${
+                      docType === "vendor_bill" ? "Vendor" : "Customer"
+                    }`}
+                    searchPlaceholder="Search name, GSTIN, phone..."
+                    emptyText="No matching party found."
+                  />
+                </div>
+
+                <div className="lg:col-span-2 space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold text-[#DC2626]">
+                    {docType === "quotation" ? "Quote Date" : "Invoice Date"}
+                  </Label>
+                  <DatePickerField
+                    aria-label="Document date"
+                    value={docDate}
+                    onChange={setDocDate}
+                    className="h-9 text-sm w-full"
+                  />
+                </div>
+
+                <div className="lg:col-span-2 space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Due Date
+                  </Label>
+                  <DatePickerField
+                    aria-label="Due date"
+                    value={dueDate}
+                    onChange={setDueDate}
+                    className="h-9 text-sm w-full"
+                  />
+                </div>
+
+                <div className="lg:col-span-2 space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold text-[#DC2626]">
+                    {docType === "quotation" ? "Quote #" : "Invoice #"}
+                  </Label>
+                  <Input
+                    placeholder="Auto (e.g. INV-011)"
+                    className="h-9 text-sm w-full"
+                    value={docNumber}
+                    onChange={(e) => setDocNumber(e.target.value)}
+                  />
+                </div>
+
+                <div className="lg:col-span-2 space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Place of Supply
+                  </Label>
+                  <SearchableCombobox
+                    options={stateOptions}
+                    value={placeOfSupply}
+                    onChange={(val) => setPlaceOfSupply(val)}
+                    placeholder="Select State"
+                    searchPlaceholder="Search state..."
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div className="w-full sm:max-w-xs space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Reference / PO / Site
+                  </Label>
+                  <Input
+                    placeholder="e.g. PO #42 or Naroda Shed"
+                    className="h-9 text-sm"
+                    value={siteName}
+                    onChange={(e) => setSiteName(e.target.value)}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAdditional((s) => !s)}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#DDE5F0] bg-white hover:bg-[#EAF2FD] hover:border-[#1558B0]/30 text-xs font-semibold text-[#1558B0] transition-colors self-start sm:self-end shrink-0"
+                >
+                  Additional Fields
+                  <PlusCircle
+                    className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                      showAdditional ? "rotate-45" : ""
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {/* Auto-Filled Billing & Shipping Address Strip (opens automatically on customer select) */}
+            {(showAdditional || selectedParty) && (
+              <div
+                ref={customerPanelRef}
+                className="space-y-3 border-t border-b border-[#E5ECF5] py-4 bg-[#F8FAFD] -mx-5 sm:-mx-6 px-5 sm:px-6"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                  <Label className="md:col-span-2 text-xs font-semibold text-slate-700">
+                    Billing Address :
+                  </Label>
+                  <Input
+                    className="md:col-span-10 h-9 bg-white text-xs"
+                    placeholder="Auto-filled when you select a customer..."
+                    value={billingAddress}
+                    onChange={(e) => setBillingAddress(e.target.value)}
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                  <Label className="md:col-span-2 text-xs font-semibold text-slate-700">
+                    Shipping Address :
+                  </Label>
+                  <Input
+                    className="md:col-span-10 h-9 bg-white text-xs"
+                    placeholder="Site or delivery address..."
+                    value={shippingAddress}
+                    onChange={(e) => setShippingAddress(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Utility Strip above table: Add last Invoice's Items + Tax Exclusive / Inclusive */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                {lastDocForParty && (
+                  <button
+                    type="button"
+                    disabled={loadingLastItems}
+                    onClick={handleLoadLastInvoiceItems}
+                    className="text-xs font-semibold text-[#1558B0] hover:underline disabled:opacity-50"
+                  >
+                    {loadingLastItems
+                      ? "Loading items..."
+                      : `Add last ${
+                          docType === "vendor_bill" ? "Bill's" : "Invoice's"
+                        } Items (${lastDocForParty.doc_number})`}
+                  </button>
+                )}
+              </div>
+              <div className="w-44">
+                <Select
+                  value={taxMode}
+                  onValueChange={(v) =>
+                    setTaxMode(v as "exclusive" | "inclusive")
+                  }
+                >
+                  <SelectTrigger className="h-8 text-xs bg-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="exclusive" className="text-xs">
+                      Tax Exclusive
+                    </SelectItem>
+                    <SelectItem value="inclusive" className="text-xs">
+                      Tax Inclusive
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Full-Width Bordered Line Items Table (matching Zybra columns) */}
+            <div className="border border-[#CBD5E1] rounded-xl overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-[#F4F7FC] border-b border-[#CBD5E1] text-[11px] uppercase tracking-[0.04em] text-slate-600">
+                      <th className="py-2.5 px-3 text-left font-bold border-r border-[#E2E8F0] w-[26%]">
+                        Item
+                      </th>
+                      <th className="py-2.5 px-3 text-left font-bold border-r border-[#E2E8F0] w-[20%]">
+                        Description / HSN
+                      </th>
+                      <th className="py-2.5 px-2 text-right font-bold border-r border-[#E2E8F0] w-[9%]">
+                        Qty
+                      </th>
+                      <th className="py-2.5 px-2 text-right font-bold border-r border-[#E2E8F0] w-[10%]">
+                        Rate (₹)
+                      </th>
+                      <th className="py-2.5 px-2 text-left font-bold border-r border-[#E2E8F0] w-[11%]">
+                        Account
+                      </th>
+                      <th className="py-2.5 px-2 text-center font-bold border-r border-[#E2E8F0] w-[11%]">
+                        Tax ({isInterstate ? "IGST" : "GST"})
+                      </th>
+                      <th className="py-2.5 px-3 text-right font-bold w-[13%]">
+                        Total
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((it, idx) => {
+                      const qty = Number(it.quantity) || 0;
+                      const rate = Number(it.rate) || 0;
+                      const gst = Number(it.gst_rate) || 0;
+                      const effRate =
+                        taxMode === "inclusive" ? rate / (1 + gst / 100) : rate;
+                      const base = qty * effRate;
+                      const lineTotal = base * (1 + gst / 100);
+                      return (
+                        <tr
+                          key={idx}
+                          className="border-b border-[#E5ECF5] align-top"
+                        >
+                          <td className="p-2.5 border-r border-[#E5ECF5]">
+                            <SearchableCombobox
+                              options={materialOptions}
+                              value={
+                                it.material_id
+                                  ? String(it.material_id)
+                                  : it.item_name
+                              }
+                              allowCustomText
+                              placeholder="Search items or type..."
+                              searchPlaceholder="Type item name or HSN..."
+                              emptyText="No match — press Enter to use custom name."
+                              buttonClassName="h-9 text-xs border-input"
+                              onChange={(val, opt) => {
+                                if (opt) {
+                                  pickMaterial(idx, val);
+                                } else {
+                                  updateItem(idx, {
+                                    material_id: null,
+                                    item_name: val,
+                                  });
+                                }
+                              }}
+                            />
+                            {it.item_name && (
+                              <div className="text-[10.5px] text-slate-400 mt-1 px-1 truncate">
+                                Selected: {it.item_name}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-2.5 border-r border-[#EEF0F3] space-y-1.5">
+                            <input
+                              type="text"
+                              placeholder="Optional note / spec"
+                              value={it.description || ""}
+                              onChange={(e) =>
+                                updateItem(idx, { description: e.target.value })
+                              }
+                              className="w-full h-8 px-2.5 rounded-lg border border-input text-xs text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+                            />
+                            <div className="flex items-center gap-1.5 px-1">
+                              <span className="text-[10px] text-slate-400 font-medium">
+                                HSN:
+                              </span>
+                              <input
+                                type="text"
+                                placeholder="7308"
+                                value={it.hsn_code || ""}
+                                onChange={(e) =>
+                                  updateItem(idx, { hsn_code: e.target.value })
+                                }
+                                className="w-24 h-5 px-1.5 rounded border border-dashed border-[#D5D9E0] font-mono text-[10px] text-slate-700 focus:outline-none focus:border-ring"
+                              />
+                            </div>
+                          </td>
+                          <td className="p-2.5 border-r border-[#EEF0F3] space-y-1">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={it.quantity}
+                              onChange={(e) =>
+                                updateItem(idx, {
+                                  quantity: Number(e.target.value || 0),
+                                })
+                              }
+                              className="w-full h-9 px-2 rounded-lg border border-input text-right text-xs tabular-nums focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+                            />
+                            <input
+                              type="text"
+                              value={it.unit}
+                              onChange={(e) =>
+                                updateItem(idx, { unit: e.target.value })
+                              }
+                              className="w-full h-5 px-1 rounded text-right text-[10px] text-slate-500 uppercase bg-transparent focus:outline-none focus:bg-[#F6F7F9]"
+                            />
+                          </td>
+                          <td className="p-2.5 border-r border-[#EEF0F3]">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={it.rate}
+                              onChange={(e) =>
+                                updateItem(idx, {
+                                  rate: Number(e.target.value || 0),
+                                })
+                              }
+                              className="w-full h-9 px-2 rounded-lg border border-input text-right text-xs tabular-nums focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+                            />
+                          </td>
+                          <td className="p-2.5 border-r border-[#E5ECF5]">
+                            <Select
+                              value={
+                                itemAccounts[idx] ||
+                                (docType === "vendor_bill" ? "Purchase" : "Sales")
+                              }
+                              onValueChange={(v) =>
+                                setItemAccounts((prev) => {
+                                  const copy = [...prev];
+                                  copy[idx] = v;
+                                  return copy;
+                                })
+                              }
+                            >
+                              <SelectTrigger className="h-9 text-xs px-2">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Sales" className="text-xs">
+                                  Sales
+                                </SelectItem>
+                                <SelectItem value="Job Work" className="text-xs">
+                                  Job Work
+                                </SelectItem>
+                                <SelectItem value="Purchase" className="text-xs">
+                                  Purchase
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </td>
+                          <td className="p-2.5 border-r border-[#E5ECF5]">
+                            <Select
+                              value={String(it.gst_rate)}
+                              onValueChange={(v) =>
+                                updateItem(idx, { gst_rate: Number(v) })
+                              }
+                            >
+                              <SelectTrigger className="h-9 text-xs px-2">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="0" className="text-xs">
+                                  0% (Nil)
+                                </SelectItem>
+                                <SelectItem value="5" className="text-xs">
+                                  {isInterstate ? "IGST 5%" : "GST 5%"}
+                                </SelectItem>
+                                <SelectItem value="12" className="text-xs">
+                                  {isInterstate ? "IGST 12%" : "GST 12%"}
+                                </SelectItem>
+                                <SelectItem value="18" className="text-xs">
+                                  {isInterstate ? "IGST 18%" : "GST 18%"}
+                                </SelectItem>
+                                <SelectItem value="28" className="text-xs">
+                                  {isInterstate ? "IGST 28%" : "GST 28%"}
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </td>
+                          <td className="p-2.5 text-right">
+                            <div className="flex items-center justify-end gap-1.5 h-9">
+                              <span className="font-semibold text-[#0F172A] tabular-nums">
+                                {formatPlainAmount(lineTotal)}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="Remove row"
+                                title="Remove row"
+                                onClick={() => {
+                                  setItems((p) =>
+                                    p.length > 1
+                                      ? p.filter((_, i) => i !== idx)
+                                      : p
+                                  );
+                                  setItemAccounts((p) =>
+                                    p.length > 1
+                                      ? p.filter((_, i) => i !== idx)
+                                      : p
+                                  );
+                                }}
+                                className="w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:bg-red-50 hover:text-[#DC2626]"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-[#F4F7FC]">
+                      <td colSpan={2} className="py-2.5 px-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setItems((p) => [...p, EMPTY_ITEM()]);
+                            setItemAccounts((p) => [
+                              ...p,
+                              docType === "vendor_bill" ? "Purchase" : "Sales",
+                            ]);
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1558B0] hover:underline"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Row
+                        </button>
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-semibold text-slate-700 tabular-nums">
+                        {items
+                          .reduce((s, r) => s + (Number(r.quantity) || 0), 0)
+                          .toFixed(2)}
+                      </td>
+                      <td colSpan={3} />
+                      <td className="py-2.5 px-3 text-right font-bold text-[#0F172A] tabular-nums">
+                        {formatPlainAmount(liveTotals.subtotal)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            {/* Bottom Summary Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-1">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Terms and Conditions
+                    </Label>
+                    <Textarea
+                      rows={3}
+                      className="text-xs"
+                      value={terms}
+                      onChange={(e) => setTerms(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Notes / Remarks
+                    </Label>
+                    <Textarea
+                      rows={3}
+                      className="text-xs"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Inline "I have received the payment" checkbox (matching Zybra) */}
+                {(docType === "invoice" || docType === "vendor_bill") && (
+                  <div className="rounded-xl border border-[#DDE5F0] bg-[#F8FAFD] p-3.5 space-y-3">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1558B0] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={receiveNow}
+                        onChange={(e) => setReceiveNow(e.target.checked)}
+                        className="h-4 w-4 rounded border-slate-300 text-[#1558B0] focus:ring-[#1558B0]"
+                      />
+                      {docType === "vendor_bill"
+                        ? "I have paid this vendor bill"
+                        : "I have received the payment"}
+                    </label>
+                    {receiveNow && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label className="text-[11px] text-slate-600">
+                            Payment Mode
+                          </Label>
+                          <Select
+                            value={receiveMode}
+                            onValueChange={(v) =>
+                              setReceiveMode(
+                                v as "bank" | "upi" | "cash" | "cheque"
+                              )
+                            }
+                          >
+                            <SelectTrigger className="h-8 bg-white text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="bank" className="text-xs">
+                                Bank / NEFT / RTGS
+                              </SelectItem>
+                              <SelectItem value="upi" className="text-xs">
+                                UPI
+                              </SelectItem>
+                              <SelectItem value="cash" className="text-xs">
+                                Cash
+                              </SelectItem>
+                              <SelectItem value="cheque" className="text-xs">
+                                Cheque
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] text-slate-600">
+                            UTR / Reference No.
+                          </Label>
+                          <Input
+                            placeholder="Optional reference"
+                            className="h-8 bg-white text-xs"
+                            value={receiveRef}
+                            onChange={(e) => setReceiveRef(e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-5 bg-[#F8FAFD] border border-[#DDE5F0] rounded-xl p-4 space-y-2.5 text-[13px]">
+                <div className="flex justify-between text-slate-600 tabular-nums">
+                  <span>Subtotal</span>
+                  <span className="font-medium text-[#0F172A]">
+                    {formatINR(liveTotals.subtotal)}
+                  </span>
+                </div>
+
+                {/* Discount row (% or ₹ toggle matching Zybra) */}
+                <div className="flex items-center justify-between gap-2 text-slate-600">
+                  <div className="flex items-center gap-1.5">
+                    <span>Discount</span>
+                    <select
+                      aria-label="Discount type"
+                      value={discountType}
+                      onChange={(e) =>
+                        setDiscountType(e.target.value as "percent" | "amount")
+                      }
+                      className="h-6 rounded border border-[#DDE5F0] bg-white px-1 text-[11px] font-semibold text-slate-700"
+                    >
+                      <option value="percent">%</option>
+                      <option value="amount">₹</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={discountValue}
+                      onChange={(e) =>
+                        setDiscountValue(Number(e.target.value || 0))
+                      }
+                      className="w-20 h-7 px-2 rounded border border-[#DDE5F0] bg-white text-right text-xs tabular-nums focus:outline-none focus:border-[#1558B0]"
+                    />
+                    <span className="w-20 text-right tabular-nums text-xs text-slate-500">
+                      -{formatPlainAmount(liveTotals.discount)}
+                    </span>
+                  </div>
+                </div>
+
+                {isInterstate ? (
+                  <div className="flex justify-between text-slate-600 tabular-nums">
+                    <span>IGST</span>
+                    <span>{formatINR(liveTotals.tax)}</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex justify-between text-slate-600 tabular-nums">
+                      <span>CGST</span>
+                      <span>{formatINR(liveTotals.tax / 2)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600 tabular-nums">
+                      <span>SGST</span>
+                      <span>{formatINR(liveTotals.tax / 2)}</span>
+                    </div>
+                  </>
+                )}
+                <div className="flex justify-between text-slate-500 text-xs tabular-nums">
+                  <span>Round Off</span>
+                  <span>
+                    {(Math.round(liveTotals.grand) - liveTotals.grand).toFixed(
+                      2
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between items-baseline font-display font-bold text-2xl text-[#0F172A] pt-2.5 border-t border-border tabular-nums">
+                  <span>Total</span>
+                  <span>{formatINR(Math.round(liveTotals.grand))}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Action Bar */}
+          <div className="px-6 py-4 border-t border-[#EEF0F3] bg-[#F8F9FB] rounded-b-2xl flex justify-end gap-2.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setViewMode("list")}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" disabled={saving} className="px-6">
+              {saving ? "Saving..." : `Save ${DOC_LABELS[docType]}`}
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /*               VIEW 2: FULL-PAGE EXACT ZYBRA PRINT / PDF VIEW             */
+  /* ------------------------------------------------------------------------ */
+  if (viewMode === "view" && viewDoc) {
+    const posStateName =
+      INDIAN_STATES.find((s) => s.code === viewDoc.place_of_supply)?.name ||
+      "Gujarat";
+    const totalQty = viewDoc.items.reduce(
+      (s, i) => s + Number(i.quantity || 0),
+      0
+    );
+    const partyPan = extractPanFromGstin(viewDoc.party_gstin);
+    const companyPan =
+      company?.pan || extractPanFromGstin(company?.gstin) || "";
+    const uniqueRates = Array.from(
+      new Set(viewDoc.items.map((i) => Number(i.gst_rate || 0)))
+    );
+    const primaryRate = uniqueRates.length === 1 ? uniqueRates[0] : 18;
+    const halfPrimaryRate = primaryRate / 2;
+    const totalRowsFiller = Math.max(0, 10 - viewDoc.items.length);
+
+    return (
+      <div ref={viewWrapRef} className="space-y-4">
+        {/* Action Bar (hidden when printing) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setViewMode("list")}
+              className="gap-1.5"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </Button>
+            <div>
+              <h2 className="font-display text-base font-semibold text-[#0F172A]">
+                {DOC_LABELS[viewDoc.doc_type]} —{" "}
+                <span className="tabular-nums">{viewDoc.doc_number}</span>
+              </h2>
+              <p className="text-xs text-slate-500">
+                Choose &ldquo;Save as PDF&rdquo; inside the print dialog for an
+                exact A4 PDF matching Zybra.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {viewDoc.doc_type === "quotation" &&
+              viewDoc.status !== "converted" && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleConvert(viewDoc, "challan")}
+                  >
+                    Convert to Challan
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleConvert(viewDoc, "invoice")}
+                  >
+                    Convert to Invoice
+                  </Button>
+                </>
+              )}
+            <Button
+              size="sm"
+              onClick={() => window.print()}
+              className="gap-1.5"
+            >
+              <Printer className="w-4 h-4" />
+              Print / Save PDF
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => window.print()}
+              className="gap-1.5"
+            >
+              <Download className="w-4 h-4" />
+              Download A4
+            </Button>
+          </div>
+        </div>
+
+        {/* Exact A4 Zybra-Style Sheet */}
+        <div className="max-w-[820px] mx-auto print:max-w-none print:mx-0">
+          <div className="zybra-print-sheet bg-white border border-black text-black font-sans text-[11px] leading-[1.35] shadow-md print:shadow-none">
+            {/* Top Header */}
+            <div className="px-3.5 pt-3 pb-2.5 flex justify-between items-start border-b border-black">
+              <div className="space-y-0.5 max-w-[78%]">
+                <h1 className="text-[20px] font-extrabold tracking-tight leading-tight uppercase">
+                  {company?.business_name || "MJ FABRICATION"}
+                </h1>
+                {company?.address && (
+                  <p className="text-[11px] whitespace-pre-line">
+                    {company.address}
+                  </p>
+                )}
+                <p className="text-[11px]">
+                  {company?.phone ? `M: ${company.phone}` : ""}
+                  {company?.phone && company?.email ? " , " : ""}
+                  {company?.email ? `Email: ${company.email}` : ""}
+                </p>
+                <p className="text-[11px] font-bold">
+                  {company?.gstin ? `GSTIN: ${company.gstin}` : ""}
+                  {company?.gstin && companyPan ? " , " : ""}
+                  {companyPan ? `PAN: ${companyPan}` : ""}
+                </p>
+              </div>
+              <div className="text-right text-[13px] font-medium pt-0.5">
+                {PRINT_TITLES[viewDoc.doc_type]}
+              </div>
+            </div>
+
+            {/* Bill To & Doc Meta */}
+            <div className="grid grid-cols-2 border-b border-black">
+              <div className="border-r border-black">
+                <div className="zybra-print-bar bg-[#5AA9F8] text-black font-bold text-[11px] px-2.5 py-0.5 border-b border-black">
+                  {viewDoc.doc_type === "vendor_bill" ? "Vendor" : "Bill To"}
+                </div>
+                <div className="px-2.5 py-2 space-y-0.5 text-[11px]">
+                  <p className="font-bold text-[12px]">{viewDoc.party_name}</p>
+                  {viewDoc.party_company && <p>{viewDoc.party_company}</p>}
+                  {viewDoc.party_address && (
+                    <p className="whitespace-pre-line">
+                      {viewDoc.party_address}
+                    </p>
+                  )}
+                  {partyPan && <p>PAN: {partyPan}</p>}
+                  <p>
+                    Place of Supply: {posStateName} ({viewDoc.place_of_supply})
+                  </p>
+                  {viewDoc.party_gstin && (
+                    <p className="font-bold">GSTIN: {viewDoc.party_gstin}</p>
+                  )}
+                  {viewDoc.site_name && (
+                    <p>
+                      <span className="font-semibold">Site:</span>{" "}
+                      {viewDoc.site_name}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="px-2.5 py-2 space-y-0.5 text-[11px]">
+                <p>
+                  <span className="font-bold">
+                    {PRINT_TITLES[viewDoc.doc_type]} No:
+                  </span>{" "}
+                  {viewDoc.doc_number}
+                </p>
+                <p>
+                  <span className="font-bold">
+                    {PRINT_TITLES[viewDoc.doc_type]} Date:
+                  </span>{" "}
+                  {formatDMY(viewDoc.doc_date)}
+                </p>
+                <p>
+                  <span className="font-bold">Payment Terms:</span> Due on
+                  Receipt
+                </p>
+                <p>
+                  <span className="font-bold">
+                    {PRINT_TITLES[viewDoc.doc_type]} Due Date:
+                  </span>{" "}
+                  {formatDMY(viewDoc.due_date)}
+                </p>
+              </div>
+            </div>
+
+            {/* Line Items Table */}
+            <table className="w-full border-collapse table-fixed">
+              <thead>
+                <tr className="zybra-print-bar bg-[#5AA9F8] text-black border-b border-black text-[11px]">
+                  <th
+                    rowSpan={2}
+                    className="border-r border-black px-1.5 py-1 text-left w-[5%]"
+                  >
+                    Sr.
+                  </th>
+                  <th
+                    rowSpan={2}
+                    className="border-r border-black px-2 py-1 text-center w-[31%]"
+                  >
+                    Item &amp; Description
+                  </th>
+                  <th
+                    rowSpan={2}
+                    className="border-r border-black px-1.5 py-1 text-center w-[12%]"
+                  >
+                    HSN / SAC
+                  </th>
+                  <th
+                    rowSpan={2}
+                    className="border-r border-black px-1.5 py-1 text-center w-[14%]"
+                  >
+                    Qty
+                  </th>
+                  {Number(viewDoc.is_interstate) === 1 ? (
+                    <th
+                      colSpan={2}
+                      className="border-r border-b border-black px-1 py-0.5 text-center w-[22%]"
+                    >
+                      IGST
+                    </th>
+                  ) : (
+                    <>
+                      <th
+                        colSpan={2}
+                        className="border-r border-b border-black px-1 py-0.5 text-center w-[12%]"
+                      >
+                        CGST
+                      </th>
+                      <th
+                        colSpan={2}
+                        className="border-r border-b border-black px-1 py-0.5 text-center w-[12%]"
+                      >
+                        SGST
+                      </th>
+                    </>
+                  )}
+                  <th rowSpan={2} className="px-2 py-1 text-center w-[14%]">
+                    Amount
+                  </th>
+                </tr>
+                <tr className="zybra-print-bar bg-[#5AA9F8] text-black border-b border-black text-[10px]">
+                  <th className="border-r border-black px-1 py-0.5 text-center">
+                    %
+                  </th>
+                  <th className="border-r border-black px-1 py-0.5 text-center">
+                    Amt
+                  </th>
+                  {Number(viewDoc.is_interstate) !== 1 && (
+                    <>
+                      <th className="border-r border-black px-1 py-0.5 text-center">
+                        %
+                      </th>
+                      <th className="border-r border-black px-1 py-0.5 text-center">
+                        Amt
+                      </th>
+                    </>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {viewDoc.items.map((it, idx) => {
+                  const base = Number(it.quantity) * Number(it.rate);
+                  const taxable = Number(
+                    it.taxable_amount ??
+                      base * (1 - Number(it.discount_percent || 0) / 100)
+                  );
+                  const tax = Number(it.tax_amount || 0);
+                  const halfRate = Number(it.gst_rate || 0) / 2;
+                  return (
+                    <tr key={it.id} className="text-[11px] align-top">
+                      <td className="border-r border-black px-1.5 py-2 text-left">
+                        {idx + 1}
+                      </td>
+                      <td className="border-r border-black px-2 py-2">
+                        <div className="font-medium">{it.item_name}</div>
+                        {it.description && (
+                          <div className="text-[10px] text-slate-700 mt-0.5">
+                            {it.description}
+                          </div>
+                        )}
+                      </td>
+                      <td className="border-r border-black px-1.5 py-2 text-center">
+                        {it.hsn_code || ""}
+                      </td>
+                      <td className="border-r border-black px-1.5 py-2 text-right tabular-nums whitespace-nowrap">
+                        {Number(it.quantity).toFixed(2)}{" "}
+                        <span className="text-[8.5px] uppercase font-medium">
+                          {it.unit}
+                        </span>
+                      </td>
+                      {Number(viewDoc.is_interstate) === 1 ? (
+                        <>
+                          <td className="border-r border-black px-1 py-2 text-center tabular-nums">
+                            {Number(it.gst_rate)}%
+                          </td>
+                          <td className="border-r border-black px-1.5 py-2 text-right tabular-nums">
+                            {formatPlainAmount(tax)}
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="border-r border-black px-1 py-2 text-center tabular-nums">
+                            {halfRate}%
+                          </td>
+                          <td className="border-r border-black px-1 py-2 text-right tabular-nums">
+                            {formatPlainAmount(tax / 2)}
+                          </td>
+                          <td className="border-r border-black px-1 py-2 text-center tabular-nums">
+                            {halfRate}%
+                          </td>
+                          <td className="border-r border-black px-1 py-2 text-right tabular-nums">
+                            {formatPlainAmount(tax / 2)}
+                          </td>
+                        </>
+                      )}
+                      <td className="px-2 py-2 text-right tabular-nums">
+                        {formatPlainAmount(taxable)}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {/* Tall empty spacer matching Zybra A4 body height */}
+                {Array.from({ length: totalRowsFiller }).map((_, i) => (
+                  <tr key={`pad-${i}`} className="h-[34px]">
+                    <td className="border-r border-black" />
+                    <td className="border-r border-black" />
+                    <td className="border-r border-black" />
+                    <td className="border-r border-black" />
+                    <td className="border-r border-black" />
+                    <td className="border-r border-black" />
+                    {Number(viewDoc.is_interstate) !== 1 && (
+                      <>
+                        <td className="border-r border-black" />
+                        <td className="border-r border-black" />
+                      </>
+                    )}
+                    <td />
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="zybra-print-bar bg-[#5AA9F8] text-black font-bold border-y border-black text-[11px]">
+                  <td colSpan={3} className="border-r border-black px-2 py-1">
+                    Total
+                  </td>
+                  <td className="border-r border-black px-1.5 py-1 text-right tabular-nums">
+                    {totalQty.toFixed(2)}
+                  </td>
+                  {Number(viewDoc.is_interstate) === 1 ? (
+                    <td
+                      colSpan={2}
+                      className="border-r border-black px-1.5 py-1 text-right tabular-nums"
+                    >
+                      {formatINR(viewDoc.igst_total)}
+                    </td>
+                  ) : (
+                    <>
+                      <td
+                        colSpan={2}
+                        className="border-r border-black px-1 py-1 text-right tabular-nums"
+                      >
+                        {formatINR(viewDoc.cgst_total)}
+                      </td>
+                      <td
+                        colSpan={2}
+                        className="border-r border-black px-1 py-1 text-right tabular-nums"
+                      >
+                        {formatINR(viewDoc.sgst_total)}
+                      </td>
+                    </>
+                  )}
+                  <td className="px-2 py-1 text-right tabular-nums">
+                    {formatINR(viewDoc.taxable_total)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+
+            {/* Bottom Split Section */}
+            <div className="grid grid-cols-12">
+              <div className="col-span-7 px-2.5 py-2 space-y-2.5 border-r border-black text-[11px]">
+                <div>
+                  <p className="font-bold">Total in words:</p>
+                  <p>{inrWords(viewDoc.grand_total)}</p>
+                </div>
+
+                {company?.bank_name && (
+                  <div>
+                    <p className="font-bold">Bank Details:</p>
+                    <p>Bank Name: {company.bank_name}</p>
+                    <p>Account Number: {company.bank_account}</p>
+                    <p>IFSC: {company.bank_ifsc}</p>
+                  </div>
+                )}
+
+                <div>
+                  <p className="font-bold">Notes:</p>
+                  <p className="whitespace-pre-line">
+                    {viewDoc.notes || "Thank you for your business."}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="font-bold">Terms &amp; Conditions:</p>
+                  <p className="whitespace-pre-line">
+                    {viewDoc.terms ||
+                      company?.terms ||
+                      "General Terms & Conditions apply."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="col-span-5 flex flex-col justify-between">
+                <div className="text-[11px] tabular-nums">
+                  <div className="flex justify-between px-2.5 pt-1.5 pb-0.5">
+                    <span className="font-semibold">Subtotal:</span>
+                    <span>{formatINR(viewDoc.taxable_total)}</span>
+                  </div>
+                  {Number(viewDoc.is_interstate) === 1 ? (
+                    <div className="flex justify-between px-2.5 py-0.5">
+                      <span className="font-semibold">
+                        IGST {primaryRate}%:
+                      </span>
+                      <span>{formatINR(viewDoc.igst_total)}</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex justify-between px-2.5 py-0.5">
+                        <span className="font-semibold">
+                          CGST {halfPrimaryRate}%:
+                        </span>
+                        <span>{formatINR(viewDoc.cgst_total)}</span>
+                      </div>
+                      <div className="flex justify-between px-2.5 py-0.5">
+                        <span className="font-semibold">
+                          SGST {halfPrimaryRate}%:
+                        </span>
+                        <span>{formatINR(viewDoc.sgst_total)}</span>
+                      </div>
+                    </>
+                  )}
+                  <div className="zybra-print-bar flex justify-between bg-[#5AA9F8] text-black font-bold px-2.5 py-1 border-y border-black mt-1">
+                    <span>Total :</span>
+                    <span>{formatINR(viewDoc.grand_total)}</span>
+                  </div>
+                  {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
+                    Number(viewDoc.paid_amount) > 0 && (
+                      <div className="flex justify-between px-2.5 pt-1 text-[#067647] font-semibold print:text-black">
+                        <span>Paid:</span>
+                        <span>{formatINR(viewDoc.paid_amount)}</span>
+                      </div>
+                    )}
+                </div>
+
+                <div className="px-3 py-4 text-center space-y-11">
+                  <p className="text-[11px]">
+                    For, {company?.business_name || "MJ FABRICATION"}
+                  </p>
+                  <p className="text-[11px] font-bold">Authorized signature</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p className="text-[10px] text-black mt-1 pl-2">
+            *This is a computer generated receipt
+          </p>
+        </div>
+
+        <ConfirmDialog
+          open={!!deleteTarget}
+          onOpenChange={(o) => !o && setDeleteTarget(null)}
+          title={`Delete ${deleteTarget?.doc_number || "document"}?`}
+          description="This document will be permanently deleted from billing records."
+          confirmLabel="Delete Document"
+          loading={deleting}
+          onConfirm={handleConfirmDelete}
+        />
+      </div>
+    );
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /*                        VIEW 3: PAGINATED LIST VIEW                       */
+  /* ------------------------------------------------------------------------ */
   return (
-    <div className="space-y-5">
+    <div ref={viewWrapRef} className="space-y-5">
       <PageHeader
-        title="Quotes & Billing"
-        description="Create GST quotations, tax invoices, delivery challans, and record supplier bills with printable A4 layouts."
+        title="Invoices & Quotes"
+        description="Create GST tax invoices, quotations, delivery challans, and vendor bills with exact A4 printable layouts."
         actions={
-          <Button
-            size="sm"
-            onClick={() => {
-              setDocType(tab === "all" ? "quotation" : tab);
-              setItems([EMPTY_ITEM()]);
-              setCreateOpen(true);
-            }}
-          >
-            <Plus className="w-4 h-4" /> New Document
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openCreatePage("quotation")}
+            >
+              New Quote
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => openCreatePage(tab === "all" ? "invoice" : tab)}
+            >
+              <Plus className="w-4 h-4" />{" "}
+              {tab === "all" ? "New Invoice" : `New ${DOC_LABELS[tab]}`}
+            </Button>
+          </div>
         }
       />
 
-      {/* Summary Strip (real loaded records) */}
+      {/* Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label={tab === "all" ? "Total Documents" : `${DOC_LABELS[tab]}s`}
@@ -508,11 +1951,12 @@ const BillingPage = () => {
           items={TAB_ITEMS}
           value={tab}
           onChange={(key) => {
-            setTab(key);
+            const nextTab = key as "all" | DocType;
+            setTab(nextTab);
             setPage(1);
             const next = new URLSearchParams(searchParams);
-            if (key === "all") next.delete("tab");
-            else next.set("tab", key);
+            if (nextTab === "all") next.delete("tab");
+            else next.set("tab", nextTab);
             setSearchParams(next, { replace: true });
           }}
         />
@@ -581,13 +2025,14 @@ const BillingPage = () => {
                         !search && (
                           <Button
                             size="sm"
-                            onClick={() => {
-                              setDocType(tab === "all" ? "quotation" : tab);
-                              setItems([EMPTY_ITEM()]);
-                              setCreateOpen(true);
-                            }}
+                            onClick={() =>
+                              openCreatePage(tab === "all" ? "invoice" : tab)
+                            }
                           >
-                            <Plus className="w-4 h-4" /> New Document
+                            <Plus className="w-4 h-4" />{" "}
+                            {tab === "all"
+                              ? "New Invoice"
+                              : `New ${DOC_LABELS[tab]}`}
                           </Button>
                         )
                       }
@@ -622,7 +2067,7 @@ const BillingPage = () => {
                         )}
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap tabular-nums">
-                        {doc.doc_date}
+                        {formatDMY(doc.doc_date)}
                       </td>
                       <td className="py-3 px-4 text-right font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
                         {formatINR(doc.grand_total)}
@@ -710,407 +2155,6 @@ const BillingPage = () => {
           onPageSizeChange={setPageSize}
         />
       </Card>
-
-      {/* Create Document Modal — Tabular GST Editor */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-6xl w-[96vw] max-h-[92vh] overflow-y-auto p-0 gap-0 rounded-2xl border-border">
-          <DialogHeader className="px-6 py-4 border-b border-[#EEF0F3] bg-white sticky top-0 z-10">
-            <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
-              <div>
-                <DialogTitle className="font-display text-lg font-semibold text-[#0F172A]">
-                  New {DOC_LABELS[docType]}
-                  {enquiryId ? ` · From Enquiry #${enquiryId}` : ""}
-                </DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {isInterstate
-                    ? "Interstate supply — IGST will be applied automatically."
-                    : "Intrastate supply — CGST + SGST will be split equally."}
-                </p>
-              </div>
-              <SegmentedTabs
-                items={[
-                  { value: "quotation", label: "Quotation" },
-                  { value: "invoice", label: "Invoice" },
-                  { value: "challan", label: "Challan" },
-                  { value: "vendor_bill", label: "Vendor Bill" },
-                ]}
-                value={docType}
-                onChange={(key) => {
-                  setDocType(key);
-                  setPartyId("");
-                }}
-              />
-            </div>
-          </DialogHeader>
-
-          <form onSubmit={handleCreate} className="p-5 sm:p-6 space-y-5 bg-white">
-            {/* Top Header Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-              <div className="md:col-span-4 space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  {docType === "vendor_bill" ? "Vendor Name *" : "Customer Name *"}
-                </Label>
-                <SearchableCombobox
-                  options={partyOptions}
-                  value={partyId}
-                  onChange={(val) => {
-                    setPartyId(val);
-                    const p = parties.find((x) => String(x.id) === val);
-                    if (p?.state_code) setPlaceOfSupply(p.state_code);
-                  }}
-                  placeholder={`Select ${
-                    docType === "vendor_bill" ? "Vendor" : "Customer"
-                  }`}
-                  searchPlaceholder="Search name, GSTIN, phone..."
-                  emptyText="No matching party found."
-                />
-              </div>
-
-              <div className="md:col-span-2 space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  {docType === "quotation" ? "Quote Date" : "Invoice Date"}
-                </Label>
-                <DatePickerField
-                  aria-label="Document date"
-                  value={docDate}
-                  onChange={setDocDate}
-                  className="h-9 text-sm"
-                />
-              </div>
-
-              <div className="md:col-span-2 space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Due Date
-                </Label>
-                <DatePickerField
-                  aria-label="Due date"
-                  value={dueDate}
-                  onChange={setDueDate}
-                  className="h-9 text-sm"
-                />
-              </div>
-
-              <div className="md:col-span-2 space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Place of Supply
-                </Label>
-                <SearchableCombobox
-                  options={stateOptions}
-                  value={placeOfSupply}
-                  onChange={(val) => setPlaceOfSupply(val)}
-                  placeholder="Select State"
-                  searchPlaceholder="Search state..."
-                />
-              </div>
-
-              <div className="md:col-span-2 space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Site / Reference
-                </Label>
-                <Input
-                  placeholder="e.g. Naroda Shed"
-                  className="h-9 text-sm"
-                  value={siteName}
-                  onChange={(e) => setSiteName(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {/* Bordered Line Items Table */}
-            <div className="border border-border rounded-xl overflow-visible">
-              <div className="overflow-x-auto overflow-y-visible">
-                <table className="w-full min-w-[780px] border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-[#F8F9FB] border-b border-border text-[11px] uppercase tracking-[0.04em] text-slate-500">
-                      <th className="py-2.5 px-3 text-left font-semibold border-r border-[#EEF0F3] w-[32%]">
-                        Item
-                      </th>
-                      <th className="py-2.5 px-3 text-left font-semibold border-r border-[#EEF0F3] w-[20%]">
-                        Description / HSN
-                      </th>
-                      <th className="py-2.5 px-2 text-right font-semibold border-r border-[#EEF0F3] w-[10%]">
-                        Qty
-                      </th>
-                      <th className="py-2.5 px-2 text-right font-semibold border-r border-[#EEF0F3] w-[12%]">
-                        Rate (₹)
-                      </th>
-                      <th className="py-2.5 px-2 text-center font-semibold border-r border-[#EEF0F3] w-[12%]">
-                        Tax ({isInterstate ? "IGST" : "GST"})
-                      </th>
-                      <th className="py-2.5 px-3 text-right font-semibold w-[14%]">
-                        Total
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((it, idx) => {
-                      const base =
-                        (Number(it.quantity) || 0) * (Number(it.rate) || 0);
-                      const taxable =
-                        base * (1 - (Number(it.discount_percent) || 0) / 100);
-                      const lineTotal =
-                        taxable * (1 + (Number(it.gst_rate) || 0) / 100);
-                      return (
-                        <tr
-                          key={idx}
-                          className="border-b border-[#EEF0F3] align-top"
-                        >
-                          <td className="p-2 border-r border-[#EEF0F3]">
-                            <SearchableCombobox
-                              options={materialOptions}
-                              value={
-                                it.material_id
-                                  ? String(it.material_id)
-                                  : it.item_name
-                              }
-                              allowCustomText
-                              placeholder="Search items or type..."
-                              searchPlaceholder="Type item name or HSN..."
-                              emptyText="No match — press Enter to use custom name."
-                              buttonClassName="h-8 text-xs border-input"
-                              onChange={(val, opt) => {
-                                if (opt) {
-                                  pickMaterial(idx, val);
-                                } else {
-                                  updateItem(idx, {
-                                    material_id: null,
-                                    item_name: val,
-                                  });
-                                }
-                              }}
-                            />
-                            {it.item_name && (
-                              <div className="text-[10.5px] text-slate-400 mt-1 px-1 truncate">
-                                Selected: {it.item_name}
-                              </div>
-                            )}
-                          </td>
-                          <td className="p-2 border-r border-[#EEF0F3] space-y-1">
-                            <input
-                              type="text"
-                              placeholder="Optional note / spec"
-                              value={it.description || ""}
-                              onChange={(e) =>
-                                updateItem(idx, { description: e.target.value })
-                              }
-                              className="w-full h-8 px-2 rounded-lg border border-input text-xs text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-                            />
-                            <div className="flex items-center gap-1.5 px-1">
-                              <span className="text-[10px] text-slate-400 font-medium">
-                                HSN:
-                              </span>
-                              <input
-                                type="text"
-                                placeholder="7308"
-                                value={it.hsn_code || ""}
-                                onChange={(e) =>
-                                  updateItem(idx, { hsn_code: e.target.value })
-                                }
-                                className="w-24 h-5 px-1.5 rounded border border-dashed border-[#D5D9E0] font-mono text-[10px] text-slate-700 focus:outline-none focus:border-ring"
-                              />
-                            </div>
-                          </td>
-                          <td className="p-2 border-r border-[#EEF0F3] space-y-1">
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              value={it.quantity}
-                              onChange={(e) =>
-                                updateItem(idx, {
-                                  quantity: Number(e.target.value || 0),
-                                })
-                              }
-                              className="w-full h-8 px-2 rounded-lg border border-input text-right text-xs tabular-nums focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-                            />
-                            <input
-                              type="text"
-                              value={it.unit}
-                              onChange={(e) =>
-                                updateItem(idx, { unit: e.target.value })
-                              }
-                              className="w-full h-5 px-1 rounded text-right text-[10px] text-slate-500 uppercase bg-transparent focus:outline-none focus:bg-[#F6F7F9]"
-                            />
-                          </td>
-                          <td className="p-2 border-r border-[#EEF0F3]">
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              value={it.rate}
-                              onChange={(e) =>
-                                updateItem(idx, {
-                                  rate: Number(e.target.value || 0),
-                                })
-                              }
-                              className="w-full h-8 px-2 rounded-lg border border-input text-right text-xs tabular-nums focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-                            />
-                          </td>
-                          <td className="p-2 border-r border-[#EEF0F3]">
-                            <Select
-                              value={String(it.gst_rate)}
-                              onValueChange={(v) =>
-                                updateItem(idx, { gst_rate: Number(v) })
-                              }
-                            >
-                              <SelectTrigger className="h-8 text-xs px-2">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="0" className="text-xs">
-                                  0% (Nil)
-                                </SelectItem>
-                                <SelectItem value="5" className="text-xs">
-                                  {isInterstate ? "IGST 5%" : "GST 5%"}
-                                </SelectItem>
-                                <SelectItem value="12" className="text-xs">
-                                  {isInterstate ? "IGST 12%" : "GST 12%"}
-                                </SelectItem>
-                                <SelectItem value="18" className="text-xs">
-                                  {isInterstate ? "IGST 18%" : "GST 18%"}
-                                </SelectItem>
-                                <SelectItem value="28" className="text-xs">
-                                  {isInterstate ? "IGST 28%" : "GST 28%"}
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </td>
-                          <td className="p-2 text-right">
-                            <div className="flex items-center justify-end gap-1.5 h-8">
-                              <span className="font-semibold text-[#0F172A] tabular-nums">
-                                {formatINR(lineTotal)}
-                              </span>
-                              <button
-                                type="button"
-                                aria-label="Remove line item"
-                                title="Remove row"
-                                onClick={() =>
-                                  setItems((p) =>
-                                    p.length > 1
-                                      ? p.filter((_, i) => i !== idx)
-                                      : p
-                                  )
-                                }
-                                className="w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:bg-[#FEF3F2] hover:text-[#B42318]"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-[#F8F9FB]">
-                      <td colSpan={2} className="py-2.5 px-3">
-                        <button
-                          type="button"
-                          onClick={() => setItems((p) => [...p, EMPTY_ITEM()])}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Add Row
-                        </button>
-                      </td>
-                      <td className="py-2.5 px-2 text-right font-semibold text-slate-700 tabular-nums">
-                        {items
-                          .reduce((s, r) => s + (Number(r.quantity) || 0), 0)
-                          .toFixed(2)}
-                      </td>
-                      <td colSpan={2} />
-                      <td className="py-2.5 px-3 text-right font-bold text-[#0F172A] tabular-nums">
-                        {formatINR(liveTotals.taxable)}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-
-            {/* Bottom Summary Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start pt-1">
-              <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Terms &amp; Conditions
-                  </Label>
-                  <Textarea
-                    rows={3}
-                    className="text-xs bg-[#F8F9FB] text-slate-600"
-                    value={company?.terms || "General Terms & Conditions apply."}
-                    readOnly
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Notes / Remarks
-                  </Label>
-                  <Textarea
-                    rows={3}
-                    className="text-xs"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Thank you for your business."
-                  />
-                </div>
-              </div>
-
-              <div className="md:col-span-5 bg-[#F8F9FB] border border-border rounded-xl p-4 space-y-2 text-[13px]">
-                <div className="flex justify-between text-slate-600 tabular-nums">
-                  <span>Subtotal</span>
-                  <span className="font-medium text-[#0F172A]">
-                    {formatINR(liveTotals.taxable)}
-                  </span>
-                </div>
-                {isInterstate ? (
-                  <div className="flex justify-between text-slate-600 tabular-nums">
-                    <span>IGST</span>
-                    <span>{formatINR(liveTotals.tax)}</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex justify-between text-slate-600 tabular-nums">
-                      <span>CGST</span>
-                      <span>{formatINR(liveTotals.tax / 2)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600 tabular-nums">
-                      <span>SGST</span>
-                      <span>{formatINR(liveTotals.tax / 2)}</span>
-                    </div>
-                  </>
-                )}
-                <div className="flex justify-between text-slate-500 text-xs tabular-nums">
-                  <span>Round Off</span>
-                  <span>
-                    {(Math.round(liveTotals.grand) - liveTotals.grand).toFixed(
-                      2
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between items-baseline font-display font-bold text-xl text-[#0F172A] pt-2.5 border-t border-border tabular-nums">
-                  <span>Total</span>
-                  <span>{formatINR(Math.round(liveTotals.grand))}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer Action Bar */}
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#EEF0F3]">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setCreateOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={saving} className="px-5">
-                {saving ? "Saving..." : `Save ${DOC_LABELS[docType]}`}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* Record Payment Modal */}
       <Dialog open={!!payDoc} onOpenChange={(o) => !o && setPayDoc(null)}>
@@ -1209,414 +2253,6 @@ const BillingPage = () => {
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Printable A4 GST Document Modal */}
-      <Dialog open={!!viewDoc} onOpenChange={(o) => !o && setViewDoc(null)}>
-        <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto print:max-w-none print:shadow-none print:border-0">
-          {viewDoc && (
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 print:hidden border-b border-[#EEF0F3] pb-3 pr-8">
-                <span className="font-semibold text-[#0F172A]">
-                  {DOC_LABELS[viewDoc.doc_type]} —{" "}
-                  <span className="tabular-nums">{viewDoc.doc_number}</span>
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {viewDoc.doc_type === "quotation" &&
-                    viewDoc.status !== "converted" && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            handleConvert(viewDoc, "challan");
-                            setViewDoc(null);
-                          }}
-                        >
-                          Convert to Challan
-                        </Button>
-                        <Button
-                          size="sm"
-                          onClick={() => {
-                            handleConvert(viewDoc, "invoice");
-                            setViewDoc(null);
-                          }}
-                        >
-                          Convert to Invoice
-                        </Button>
-                      </>
-                    )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => window.print()}
-                  >
-                    <Printer className="w-4 h-4" /> Print A4
-                  </Button>
-                </div>
-              </div>
-
-              {/* A4 Printable Sheet (Executive Clean GST Invoice Layout) */}
-              <div className="bg-white border border-slate-800 text-[11px] text-slate-900 overflow-x-auto">
-                {/* Top Header */}
-                <div className="p-4 flex justify-between items-start border-b border-slate-800">
-                  <div className="space-y-0.5 max-w-[75%]">
-                    <h2 className="text-xl font-extrabold tracking-tight text-[#0F172A]">
-                      {company?.business_name || "MJ FABRICATION"}
-                    </h2>
-                    {company?.address && (
-                      <p className="text-[11px] leading-snug whitespace-pre-line">
-                        {company.address}
-                      </p>
-                    )}
-                    <p className="text-[11px]">
-                      {company?.phone ? `M: ${company.phone}` : ""}
-                      {company?.phone && company?.email ? " , " : ""}
-                      {company?.email ? `Email: ${company.email}` : ""}
-                    </p>
-                    <p className="text-[11px] font-bold">
-                      {company?.gstin ? `GSTIN: ${company.gstin}` : ""}
-                      {company?.gstin && company?.pan ? " , " : ""}
-                      {company?.pan ? `PAN: ${company.pan}` : ""}
-                    </p>
-                  </div>
-                  <div className="text-right font-bold uppercase tracking-wide text-xs text-[#0F172A]">
-                    {DOC_LABELS[viewDoc.doc_type]}
-                  </div>
-                </div>
-
-                {/* Party & Doc Meta Box */}
-                <div className="grid grid-cols-2 border-b border-slate-800">
-                  <div className="border-r border-slate-800">
-                    <div className="bg-[#E9EEF5] text-[#0F172A] font-bold px-2.5 py-1 border-b border-slate-800">
-                      {viewDoc.doc_type === "vendor_bill" ? "Vendor" : "Bill To"}
-                    </div>
-                    <div className="p-2.5 space-y-0.5 leading-snug">
-                      <p className="font-bold text-xs">{viewDoc.party_name}</p>
-                      {viewDoc.party_company && <p>{viewDoc.party_company}</p>}
-                      {viewDoc.party_address && (
-                        <p className="whitespace-pre-line">
-                          {viewDoc.party_address}
-                        </p>
-                      )}
-                      {viewDoc.party_phone && <p>Ph: {viewDoc.party_phone}</p>}
-                      <p>
-                        Place of Supply:{" "}
-                        {INDIAN_STATES.find(
-                          (s) => s.code === viewDoc.place_of_supply
-                        )?.name || "Gujarat"}{" "}
-                        ({viewDoc.place_of_supply})
-                      </p>
-                      {viewDoc.party_gstin && (
-                        <p className="font-bold">GSTIN: {viewDoc.party_gstin}</p>
-                      )}
-                      {viewDoc.site_name && (
-                        <p className="pt-1">
-                          <span className="font-semibold">Site:</span>{" "}
-                          {viewDoc.site_name}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="p-2.5 space-y-1 text-xs tabular-nums">
-                    <p>
-                      <span className="font-bold">
-                        {viewDoc.doc_type === "quotation"
-                          ? "Quote No:"
-                          : viewDoc.doc_type === "challan"
-                          ? "Challan No:"
-                          : viewDoc.doc_type === "vendor_bill"
-                          ? "Bill No:"
-                          : "Invoice No:"}
-                      </span>{" "}
-                      {viewDoc.doc_number}
-                    </p>
-                    <p>
-                      <span className="font-bold">Date:</span> {viewDoc.doc_date}
-                    </p>
-                    <p>
-                      <span className="font-bold">Payment Terms:</span> Due on
-                      Receipt
-                    </p>
-                    <p>
-                      <span className="font-bold">Due Date:</span>{" "}
-                      {viewDoc.due_date}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Line Items Table */}
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr className="bg-[#E9EEF5] text-[#0F172A] border-b border-slate-800">
-                      <th
-                        rowSpan={2}
-                        className="border-r border-slate-800 p-1.5 text-left w-8"
-                      >
-                        Sr.
-                      </th>
-                      <th
-                        rowSpan={2}
-                        className="border-r border-slate-800 p-1.5 text-left"
-                      >
-                        Item &amp; Description
-                      </th>
-                      <th
-                        rowSpan={2}
-                        className="border-r border-slate-800 p-1.5 text-center w-20"
-                      >
-                        HSN / SAC
-                      </th>
-                      <th
-                        rowSpan={2}
-                        className="border-r border-slate-800 p-1.5 text-right w-24"
-                      >
-                        Qty
-                      </th>
-                      {Number(viewDoc.is_interstate) === 1 ? (
-                        <th
-                          colSpan={2}
-                          className="border-r border-slate-800 p-1 text-center border-b"
-                        >
-                          IGST
-                        </th>
-                      ) : (
-                        <>
-                          <th
-                            colSpan={2}
-                            className="border-r border-slate-800 p-1 text-center border-b"
-                          >
-                            CGST
-                          </th>
-                          <th
-                            colSpan={2}
-                            className="border-r border-slate-800 p-1 text-center border-b"
-                          >
-                            SGST
-                          </th>
-                        </>
-                      )}
-                      <th rowSpan={2} className="p-1.5 text-right w-24">
-                        Amount
-                      </th>
-                    </tr>
-                    <tr className="bg-[#E9EEF5] text-[#0F172A] border-b border-slate-800">
-                      <th className="border-r border-slate-800 p-1 text-center w-10">
-                        %
-                      </th>
-                      <th className="border-r border-slate-800 p-1 text-right w-16">
-                        Amt
-                      </th>
-                      {Number(viewDoc.is_interstate) !== 1 && (
-                        <>
-                          <th className="border-r border-slate-800 p-1 text-center w-10">
-                            %
-                          </th>
-                          <th className="border-r border-slate-800 p-1 text-right w-16">
-                            Amt
-                          </th>
-                        </>
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody className="tabular-nums">
-                    {viewDoc.items.map((it, idx) => {
-                      const base = Number(it.quantity) * Number(it.rate);
-                      const taxable =
-                        it.taxable_amount ??
-                        base * (1 - Number(it.discount_percent || 0) / 100);
-                      const tax = Number(it.tax_amount || 0);
-                      const halfRate = Number(it.gst_rate || 0) / 2;
-                      return (
-                        <tr key={it.id} className="border-b border-slate-200">
-                          <td className="border-r border-slate-800 p-2 align-top">
-                            {idx + 1}
-                          </td>
-                          <td className="border-r border-slate-800 p-2 align-top font-medium">
-                            {it.item_name}
-                            {it.description && (
-                              <div className="text-[10px] text-slate-600 font-normal">
-                                {it.description}
-                              </div>
-                            )}
-                          </td>
-                          <td className="border-r border-slate-800 p-2 align-top text-center">
-                            {it.hsn_code || ""}
-                          </td>
-                          <td className="border-r border-slate-800 p-2 align-top text-right whitespace-nowrap">
-                            {Number(it.quantity).toFixed(2)}{" "}
-                            <span className="text-[9px] uppercase">
-                              {it.unit}
-                            </span>
-                          </td>
-                          {Number(viewDoc.is_interstate) === 1 ? (
-                            <>
-                              <td className="border-r border-slate-800 p-2 align-top text-center">
-                                {it.gst_rate}%
-                              </td>
-                              <td className="border-r border-slate-800 p-2 align-top text-right">
-                                {tax.toFixed(2)}
-                              </td>
-                            </>
-                          ) : (
-                            <>
-                              <td className="border-r border-slate-800 p-2 align-top text-center">
-                                {halfRate}%
-                              </td>
-                              <td className="border-r border-slate-800 p-2 align-top text-right">
-                                {(tax / 2).toFixed(2)}
-                              </td>
-                              <td className="border-r border-slate-800 p-2 align-top text-center">
-                                {halfRate}%
-                              </td>
-                              <td className="border-r border-slate-800 p-2 align-top text-right">
-                                {(tax / 2).toFixed(2)}
-                              </td>
-                            </>
-                          )}
-                          <td className="p-2 align-top text-right font-medium">
-                            {Number(taxable).toFixed(2)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    <tr className="h-32">
-                      <td className="border-r border-slate-800" />
-                      <td className="border-r border-slate-800" />
-                      <td className="border-r border-slate-800" />
-                      <td className="border-r border-slate-800" />
-                      <td className="border-r border-slate-800" />
-                      <td className="border-r border-slate-800" />
-                      {Number(viewDoc.is_interstate) !== 1 && (
-                        <>
-                          <td className="border-r border-slate-800" />
-                          <td className="border-r border-slate-800" />
-                        </>
-                      )}
-                      <td />
-                    </tr>
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-[#E9EEF5] text-[#0F172A] font-bold border-y border-slate-800 tabular-nums">
-                      <td
-                        colSpan={3}
-                        className="border-r border-slate-800 p-1.5"
-                      >
-                        Total
-                      </td>
-                      <td className="border-r border-slate-800 p-1.5 text-right">
-                        {viewDoc.items
-                          .reduce((s, i) => s + Number(i.quantity), 0)
-                          .toFixed(2)}
-                      </td>
-                      {Number(viewDoc.is_interstate) === 1 ? (
-                        <td
-                          colSpan={2}
-                          className="border-r border-slate-800 p-1.5 text-right"
-                        >
-                          {formatINR(viewDoc.igst_total)}
-                        </td>
-                      ) : (
-                        <>
-                          <td
-                            colSpan={2}
-                            className="border-r border-slate-800 p-1.5 text-right"
-                          >
-                            {formatINR(viewDoc.cgst_total)}
-                          </td>
-                          <td
-                            colSpan={2}
-                            className="border-r border-slate-800 p-1.5 text-right"
-                          >
-                            {formatINR(viewDoc.sgst_total)}
-                          </td>
-                        </>
-                      )}
-                      <td className="p-1.5 text-right">
-                        {formatINR(viewDoc.taxable_total)}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-
-                {/* Bottom Totals, Bank, Notes & Signature */}
-                <div className="grid grid-cols-12">
-                  <div className="col-span-7 p-3 space-y-2.5 border-r border-slate-800">
-                    <div>
-                      <p className="font-bold">Total in words:</p>
-                      <p>{inrWords(viewDoc.grand_total)}</p>
-                    </div>
-                    {company?.bank_name && (
-                      <div>
-                        <p className="font-bold">Bank Details:</p>
-                        <p>Bank Name: {company.bank_name}</p>
-                        <p>Account Number: {company.bank_account}</p>
-                        <p>IFSC: {company.bank_ifsc}</p>
-                      </div>
-                    )}
-                    <div>
-                      <p className="font-bold">Notes:</p>
-                      <p className="whitespace-pre-line">
-                        {viewDoc.notes || "Thank you for your business."}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-bold">Terms &amp; Conditions:</p>
-                      <p className="whitespace-pre-line">
-                        {company?.terms || "General Terms & Conditions apply."}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="col-span-5 flex flex-col justify-between">
-                    <div className="space-y-1 text-xs tabular-nums">
-                      <div className="flex justify-between px-3 pt-2">
-                        <span className="font-semibold">Subtotal:</span>
-                        <span>{formatINR(viewDoc.taxable_total)}</span>
-                      </div>
-                      {Number(viewDoc.is_interstate) === 1 ? (
-                        <div className="flex justify-between px-3">
-                          <span className="font-semibold">IGST:</span>
-                          <span>{formatINR(viewDoc.igst_total)}</span>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex justify-between px-3">
-                            <span className="font-semibold">CGST:</span>
-                            <span>{formatINR(viewDoc.cgst_total)}</span>
-                          </div>
-                          <div className="flex justify-between px-3">
-                            <span className="font-semibold">SGST:</span>
-                            <span>{formatINR(viewDoc.sgst_total)}</span>
-                          </div>
-                        </>
-                      )}
-                      <div className="flex justify-between bg-[#E9EEF5] text-[#0F172A] font-bold px-3 py-1.5 border-y border-slate-800 mt-1">
-                        <span>Total :</span>
-                        <span>{formatINR(viewDoc.grand_total)}</span>
-                      </div>
-                      {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
-                        Number(viewDoc.paid_amount) > 0 && (
-                          <div className="flex justify-between px-3 pt-1 text-[#067647] font-semibold">
-                            <span>Paid:</span>
-                            <span>{formatINR(viewDoc.paid_amount)}</span>
-                          </div>
-                        )}
-                    </div>
-                    <div className="p-4 text-center space-y-10">
-                      <p className="font-semibold">
-                        For, {company?.business_name || "MJ FABRICATION"}
-                      </p>
-                      <p className="font-bold">Authorized signature</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <p className="text-[10px] text-slate-600 pl-1">
-                *This is a computer generated receipt
-              </p>
-            </div>
-          )}
         </DialogContent>
       </Dialog>
 

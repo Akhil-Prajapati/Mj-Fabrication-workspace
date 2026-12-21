@@ -74,7 +74,7 @@ export const StatCard = ({
         )}
       </div>
       {href && (
-        <ArrowUpRight className="absolute right-3.5 bottom-3.5 h-3.5 w-3.5 text-slate-300 opacity-0 transition-all duration-150 group-hover:opacity-100 group-hover:text-[#C2410C]" />
+        <ArrowUpRight className="absolute right-3.5 bottom-3.5 h-3.5 w-3.5 text-slate-300 opacity-0 transition-all duration-150 group-hover:opacity-100 group-hover:text-[#1558B0]" />
       )}
     </div>
   );

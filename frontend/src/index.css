@@ -48,9 +48,9 @@
     --sidebar-ring: 214 79% 39%;
   }
 
-  /* Scoped MJ Fabrication Admin Design Tokens (applies to portals too via html[data-admin-ui="true"]) */
+  /* Scoped MJ Fabrication Admin Design Tokens — matched to main website palette */
   html[data-admin-ui="true"] {
-    --background: 220 14% 97%;
+    --background: 218 50% 97%;
     --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
@@ -59,52 +59,52 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    /* Accessible MJ Safety Orange (#C2410C, 5.18:1 white contrast) */
-    --primary: 17 88% 40%;
-    --primary-hover: 17 88% 33%;
-    --primary-active: 17 88% 28%;
+    /* Website Brand Blue (#1558B0) */
+    --primary: 214 79% 39%;
+    --primary-hover: 214 81% 30%;
+    --primary-active: 214 81% 24%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 95%;
+    --secondary: 216 56% 97%;
     --secondary-foreground: 222 47% 11%;
 
-    --muted: 220 14% 96%;
-    --muted-foreground: 215 16% 45%;
+    --muted: 214 32% 95%;
+    --muted-foreground: 215 16% 42%;
 
-    /* Soft warm tint for subtle highlights & active rows */
-    --accent: 24 100% 96%;
-    --accent-foreground: 17 88% 35%;
+    /* Soft Sky tint (#EAF2FD / #EFF6FF) for hover & active rows */
+    --accent: 214 86% 95%;
+    --accent-foreground: 214 79% 35%;
 
     /* Restrained danger red */
     --destructive: 4 74% 45%;
     --destructive-hover: 4 74% 38%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Subtle neutral borders */
-    --border: 220 13% 91%;
-    --input: 220 13% 85%;
-    --ring: 23 82% 51%;
+    /* Mist border (#DDE5F0) */
+    --border: 215 35% 90%;
+    --input: 214 28% 85%;
+    --ring: 214 79% 39%;
 
     --radius: 0.75rem;
 
-    /* Deep Navy Sidebar (#0B172A) */
-    --sidebar-background: 216 58% 10%;
-    --sidebar-foreground: 215 20% 72%;
-    --sidebar-primary: 23 82% 51%;
+    /* Clean White Sidebar matching main website Header */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 215 25% 27%;
+    --sidebar-primary: 214 79% 39%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 216 44% 15%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 216 38% 18%;
-    --sidebar-ring: 23 82% 51%;
+    --sidebar-accent: 214 86% 95%;
+    --sidebar-accent-foreground: 214 79% 35%;
+    --sidebar-border: 215 35% 90%;
+    --sidebar-ring: 214 79% 39%;
   }
 
   html[data-admin-ui="true"] body {
-    background-color: #f6f7f9;
+    background-color: #f4f7fc;
     color: #0f172a;
   }
 
   html[data-admin-ui="true"] ::selection {
-    background-color: #c2410c;
+    background-color: #1558b0;
     color: #ffffff;
   }
 
@@ -219,5 +219,35 @@
   .animate-marquee,
   .animate-shiny-sweep {
     animation: none !important;
+  }
+}
+
+/* Exact A4 Zybra-style Invoice / Quotation Print & Save-as-PDF */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .zybra-print-sheet {
+    border-color: #000000 !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    page-break-inside: avoid;
+  }
+  .zybra-print-bar {
+    background-color: #5aa9f8 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }

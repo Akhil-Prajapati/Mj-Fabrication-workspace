@@ -18,9 +18,10 @@ const Contact = lazy(() => import("./pages/Contact"));
 const Terms = lazy(() => import("./pages/Terms"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Lazy-load all admin modules (Zybra-style PHP 8 + MySQL panel)
-const AuthGuard = lazy(() => import("@/components/auth/AuthGuard"));
-const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
+import AuthGuard from "@/components/auth/AuthGuard";
+import AdminLayout from "./components/admin/AdminLayout";
+
+// Lazy-load admin pages (AdminLayout & AuthGuard stay mounted so sidebar never reloads)
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const BillingPage = lazy(() => import("./pages/admin/BillingPage"));
@@ -58,11 +59,6 @@ const RouteTracker = () => {
       delete document.documentElement.dataset.adminUi;
       trackPageView(`${location.pathname}${location.search}`);
     }
-    return () => {
-      if (isAdmin) {
-        delete document.documentElement.dataset.adminUi;
-      }
-    };
   }, [location.pathname, location.search]);
   return null;
 };
