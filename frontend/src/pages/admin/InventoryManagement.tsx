@@ -171,7 +171,7 @@ const InventoryManagement = () => {
         <Card className="border-[#DDE5F0] rounded-2xl">
           <CardContent className="p-4">
             <p className="text-xs text-slate-500 font-semibold">Total Items</p>
-            <p className="text-2xl font-extrabold text-[#0F172A] mt-1">
+            <p className="text-2xl font-extrabold text-[#0F172A] mt-1 tabular-nums">
               {rows.length}
             </p>
           </CardContent>
@@ -181,7 +181,7 @@ const InventoryManagement = () => {
             <p className="text-xs text-slate-500 font-semibold">
               Stock Value (at buy rate)
             </p>
-            <p className="text-2xl font-extrabold text-[#1558B0] mt-1">
+            <p className="text-2xl font-extrabold text-[#1558B0] mt-1 tabular-nums">
               {formatINR(totalValue)}
             </p>
           </CardContent>
@@ -192,7 +192,7 @@ const InventoryManagement = () => {
               Low Stock Alerts
             </p>
             <p
-              className={`text-2xl font-extrabold mt-1 ${
+              className={`text-2xl font-extrabold mt-1 tabular-nums ${
                 lowCount > 0 ? "text-red-600" : "text-emerald-700"
               }`}
             >
@@ -207,7 +207,7 @@ const InventoryManagement = () => {
           <button
             type="button"
             onClick={() => setTab("stock")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               tab === "stock"
                 ? "bg-[#1558B0] text-white"
                 : "text-slate-600 hover:bg-[#F4F7FC]"
@@ -218,7 +218,7 @@ const InventoryManagement = () => {
           <button
             type="button"
             onClick={() => setTab("movements")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               tab === "movements"
                 ? "bg-[#1558B0] text-white"
                 : "text-slate-600 hover:bg-[#F4F7FC]"
@@ -230,12 +230,12 @@ const InventoryManagement = () => {
 
         <div className="flex items-center gap-2">
           <div className="relative flex-1 sm:w-60">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               placeholder="Search steel, paint, pipe..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 rounded-xl bg-white h-9"
+              className="pl-9 rounded-xl bg-white border-[#DDE5F0] h-9 text-sm"
             />
           </div>
           <Button
@@ -257,16 +257,16 @@ const InventoryManagement = () => {
             <table className="w-full text-sm">
               <thead className="bg-[#F8FAFC] border-b border-[#EDF2F7] text-xs text-slate-500">
                 <tr>
-                  <th className="text-left py-3 px-4 font-semibold">Material</th>
-                  <th className="text-left py-3 px-4 font-semibold">Category</th>
-                  <th className="text-right py-3 px-4 font-semibold">
+                  <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Material</th>
+                  <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Category</th>
+                  <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">
                     In Stock
                   </th>
-                  <th className="text-right py-3 px-4 font-semibold">
+                  <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">
                     Buy Rate
                   </th>
-                  <th className="text-right py-3 px-4 font-semibold">Value</th>
-                  <th className="text-right py-3 px-4 font-semibold">Actions</th>
+                  <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Value</th>
+                  <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EDF2F7]">
@@ -338,6 +338,8 @@ const InventoryManagement = () => {
                           <Button
                             size="icon"
                             variant="ghost"
+                            aria-label={`Edit ${m.name}`}
+                            title={`Edit ${m.name}`}
                             className="h-8 w-8"
                             onClick={() => {
                               setForm({ ...m });
@@ -349,6 +351,8 @@ const InventoryManagement = () => {
                           <Button
                             size="icon"
                             variant="ghost"
+                            aria-label={`Delete ${m.name}`}
+                            title={`Delete ${m.name}`}
                             className="h-8 w-8 hover:text-red-600"
                             onClick={async () => {
                               if (!window.confirm(`Delete ${m.name}?`)) return;

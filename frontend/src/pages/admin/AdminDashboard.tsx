@@ -223,11 +223,11 @@ const AdminDashboard = () => {
               <table className="w-full text-sm">
                 <thead className="bg-[#F8FAFC] border-y border-[#EDF2F7] text-xs text-slate-500">
                   <tr>
-                    <th className="text-left py-2.5 px-4 font-semibold">Number</th>
-                    <th className="text-left py-2.5 px-4 font-semibold">Party</th>
-                    <th className="text-left py-2.5 px-4 font-semibold">Type</th>
-                    <th className="text-right py-2.5 px-4 font-semibold">Amount</th>
-                    <th className="text-center py-2.5 px-4 font-semibold">Status</th>
+                    <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">Number</th>
+                    <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">Party</th>
+                    <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">Type</th>
+                    <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">Amount</th>
+                    <th className="text-center py-2.5 px-4 font-semibold whitespace-nowrap">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF2F7]">
@@ -249,10 +249,10 @@ const AdminDashboard = () => {
                         <td className="py-2.5 px-4 text-xs text-slate-500 whitespace-nowrap">
                           {DOC_LABEL[doc.doc_type]}
                         </td>
-                        <td className="py-2.5 px-4 text-right font-semibold text-[#0F172A] whitespace-nowrap">
+                        <td className="py-2.5 px-4 text-right font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
                           {formatINR(doc.grand_total)}
                         </td>
-                        <td className="py-2.5 px-4 text-center">
+                        <td className="py-2.5 px-4 text-center whitespace-nowrap">
                           <span
                             className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border capitalize ${
                               STATUS_BADGE[doc.status] || STATUS_BADGE.draft
@@ -349,7 +349,7 @@ function KpiCard({
       <CardContent className="p-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-slate-500">{title}</p>
-          <p className="text-2xl font-extrabold text-[#0F172A] mt-1 tracking-tight">
+          <p className="text-2xl font-extrabold text-[#0F172A] mt-1 tracking-tight tabular-nums">
             {value}
           </p>
           <p className="text-xs text-slate-500 mt-1">{subtitle}</p>
@@ -382,7 +382,7 @@ function MiniStat({
     >
       <div>
         <p className="text-xs text-slate-500 font-medium">{label}</p>
-        <p className="text-xl font-bold text-[#0F172A] mt-0.5">{value}</p>
+        <p className="text-xl font-bold text-[#0F172A] mt-0.5 tabular-nums">{value}</p>
       </div>
       <Icon className="w-5 h-5 text-slate-400" />
     </Link>

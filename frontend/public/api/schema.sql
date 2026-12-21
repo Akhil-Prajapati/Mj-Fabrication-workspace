@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS company_profile (
   business_name VARCHAR(150) NOT NULL DEFAULT 'MJ Fabrication',
   tagline VARCHAR(255) DEFAULT 'Industrial & Commercial Steel Fabrication',
   gstin VARCHAR(20) DEFAULT '',
+  pan VARCHAR(20) DEFAULT '',
   state_code CHAR(2) NOT NULL DEFAULT '24',
   state_name VARCHAR(80) NOT NULL DEFAULT 'Gujarat',
   address TEXT,

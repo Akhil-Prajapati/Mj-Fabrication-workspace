@@ -103,9 +103,10 @@ const AdminLayout = () => {
           </Link>
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
+            aria-label="Close sidebar"
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden"
+            className="lg:hidden h-9 w-9 rounded-xl"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -166,27 +167,29 @@ const AdminLayout = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="bg-white border-b border-[#DDE5F0] px-4 py-3 lg:px-6 sticky top-0 z-30 print:hidden">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon"
+                aria-label="Open navigation menu"
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden"
+                className="lg:hidden h-9 w-9 shrink-0 rounded-xl"
               >
                 <Menu className="h-5 w-5" />
               </Button>
-              <h1 className="text-lg font-bold text-[#0F172A] truncate">
+              <h1 className="text-base sm:text-lg font-bold text-[#0F172A] truncate">
                 {activeTitle}
               </h1>
             </div>
             <Link
               to="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1558B0] hover:text-[#0F448B] bg-[#EFF6FF] px-3 py-1.5 rounded-full"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1558B0] hover:text-[#0F448B] bg-[#EFF6FF] hover:bg-[#DBEAFE] transition-colors px-3 py-1.5 rounded-full whitespace-nowrap shrink-0"
             >
               View Website
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </Link>
           </div>
         </header>

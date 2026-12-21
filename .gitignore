@@ -22,9 +22,11 @@ Thumbs.db
 # Node
 node_modules/
 
-# PHP backend secrets (never commit real DB credentials)
+# PHP backend secrets & private business seed exports (never commit to Git)
 frontend/public/api/config.php
 api/config.php
+frontend/public/api/seed_zybra_data.sql
+api/seed_zybra_data.sql
 
 # Env
 .env

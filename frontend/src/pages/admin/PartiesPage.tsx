@@ -233,7 +233,7 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
             <p className="text-xs text-slate-500 font-semibold">
               {isClient ? "Total Invoiced" : "Total Vendor Bills"}
             </p>
-            <p className="text-2xl font-extrabold text-[#0F172A] mt-1">
+            <p className="text-2xl font-extrabold text-[#0F172A] mt-1 tabular-nums">
               {formatINR(totalPrimary)}
             </p>
           </CardContent>
@@ -243,7 +243,7 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
             <p className="text-xs text-slate-500 font-semibold">
               {isClient ? "Total Received" : "Total Paid Out"}
             </p>
-            <p className="text-2xl font-extrabold text-emerald-700 mt-1">
+            <p className="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">
               {formatINR(totalSettled)}
             </p>
           </CardContent>
@@ -254,7 +254,7 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
               {isClient ? "Net Receivable" : "Net Payable / Balance"}
             </p>
             <p
-              className={`text-2xl font-extrabold mt-1 ${
+              className={`text-2xl font-extrabold mt-1 tabular-nums ${
                 totalBalance > 0
                   ? "text-orange-600"
                   : totalBalance < 0
@@ -276,20 +276,21 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             placeholder={`Search ${isClient ? "clients" : "vendors"} by name, phone, GSTIN...`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 rounded-xl bg-white"
+            className="pl-9 h-9 rounded-xl bg-white border-[#DDE5F0] text-sm"
           />
         </div>
         <Button
+          size="sm"
           onClick={() => {
             setForm(emptyParty(mode));
             setEditOpen(true);
           }}
-          className="bg-[#1558B0] hover:bg-[#0F448B] rounded-xl gap-1.5"
+          className="bg-[#1558B0] hover:bg-[#0F448B] h-9 rounded-xl gap-1.5"
         >
           <Plus className="w-4 h-4" />
           Add {isClient ? "Client" : "Vendor"}
@@ -302,16 +303,16 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
           <table className="w-full text-sm">
             <thead className="bg-[#F8FAFC] border-b border-[#EDF2F7] text-xs text-slate-500">
               <tr>
-                <th className="text-left py-3 px-4 font-semibold">Party</th>
-                <th className="text-left py-3 px-4 font-semibold">Contact / GSTIN</th>
-                <th className="text-right py-3 px-4 font-semibold">
+                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Party</th>
+                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Contact / GSTIN</th>
+                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">
                   {isClient ? "Invoiced" : "Billed"}
                 </th>
-                <th className="text-right py-3 px-4 font-semibold">
+                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">
                   {isClient ? "Received" : "Paid"}
                 </th>
-                <th className="text-right py-3 px-4 font-semibold">Balance</th>
-                <th className="text-right py-3 px-4 font-semibold">Actions</th>
+                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Balance</th>
+                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EDF2F7]">
@@ -347,13 +348,13 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right text-slate-700 whitespace-nowrap">
+                      <td className="py-3 px-4 text-right text-slate-700 whitespace-nowrap tabular-nums">
                         {formatINR(isClient ? p.total_invoiced : p.total_billed)}
                       </td>
-                      <td className="py-3 px-4 text-right text-emerald-700 font-medium whitespace-nowrap">
+                      <td className="py-3 px-4 text-right text-emerald-700 font-medium whitespace-nowrap tabular-nums">
                         {formatINR(isClient ? p.total_received : p.total_paid)}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-bold whitespace-nowrap tabular-nums">
                         <span
                           className={
                             bal > 0
@@ -392,6 +393,8 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                           <Button
                             size="icon"
                             variant="ghost"
+                            aria-label={`Edit ${p.name}`}
+                            title={`Edit ${p.name}`}
                             className="h-8 w-8"
                             onClick={() => {
                               setForm({ ...p });
@@ -403,6 +406,8 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                           <Button
                             size="icon"
                             variant="ghost"
+                            aria-label={`Delete ${p.name}`}
+                            title={`Delete ${p.name}`}
                             className="h-8 w-8 hover:text-red-600"
                             onClick={() => handleDelete(p)}
                           >
@@ -648,7 +653,7 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
       <Dialog open={!!ledgerData} onOpenChange={(o) => !o && setLedgerData(null)}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <div className="flex items-center justify-between pr-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pr-6">
               <div>
                 <DialogTitle>Account Ledger — {ledgerData?.party.name}</DialogTitle>
                 <p className="text-xs text-slate-500 mt-0.5">

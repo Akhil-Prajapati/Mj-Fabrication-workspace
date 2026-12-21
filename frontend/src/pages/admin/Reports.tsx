@@ -53,12 +53,13 @@ const Reports = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Input
             type="month"
+            aria-label="Select report month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="w-44 rounded-xl bg-white"
+            className="w-[196px] h-9 rounded-xl bg-white border-[#DDE5F0] text-sm"
           />
           <span className="text-xs text-slate-500">
             Monthly GST &amp; cash-flow summary
@@ -69,7 +70,7 @@ const Reports = () => {
             <Button
               size="sm"
               variant="outline"
-              className="rounded-xl gap-1.5 border-[#DDE5F0]"
+              className="h-9 rounded-xl gap-1.5 border-[#DDE5F0] bg-white"
             >
               <Download className="w-4 h-4 text-[#1558B0]" /> Sales CSV
             </Button>
@@ -78,7 +79,7 @@ const Reports = () => {
             <Button
               size="sm"
               variant="outline"
-              className="rounded-xl gap-1.5 border-[#DDE5F0]"
+              className="h-9 rounded-xl gap-1.5 border-[#DDE5F0] bg-white"
             >
               <Download className="w-4 h-4 text-orange-600" /> Vendor Bills CSV
             </Button>
@@ -99,10 +100,10 @@ const Reports = () => {
                 <p className="text-xs font-semibold text-slate-500">
                   Output GST (Sales · {data?.sales.count || 0} bills)
                 </p>
-                <p className="text-2xl font-extrabold text-[#1558B0] mt-1">
+                <p className="text-2xl font-extrabold text-[#1558B0] mt-1 tabular-nums">
                   {formatINR(salesTax)}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
                   Taxable: {formatINR(data?.sales.taxable)}
                 </p>
               </CardContent>
@@ -112,10 +113,10 @@ const Reports = () => {
                 <p className="text-xs font-semibold text-slate-500">
                   Input GST ITC (Vendors · {data?.purchases.count || 0} bills)
                 </p>
-                <p className="text-2xl font-extrabold text-emerald-700 mt-1">
+                <p className="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">
                   {formatINR(purchaseTax)}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
                   Taxable: {formatINR(data?.purchases.taxable)}
                 </p>
               </CardContent>
@@ -126,7 +127,7 @@ const Reports = () => {
                   Net GST Payable (est.)
                 </p>
                 <p
-                  className={`text-2xl font-extrabold mt-1 ${
+                  className={`text-2xl font-extrabold mt-1 tabular-nums ${
                     Number(data?.net_gst_payable || 0) > 0
                       ? "text-orange-600"
                       : "text-emerald-700"

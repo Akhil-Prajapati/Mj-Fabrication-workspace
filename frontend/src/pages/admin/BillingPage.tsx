@@ -77,6 +77,38 @@ const EMPTY_ITEM = (): DocumentItemInput => ({
   gst_rate: 18,
 });
 
+function inrWords(amount: number): string {
+  const num = Math.round(Number(amount) || 0);
+  if (num === 0) return "Zero Rupees only";
+  const a = [
+    "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+    "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+    "Seventeen", "Eighteen", "Nineteen",
+  ];
+  const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const twoDigits = (n: number): string =>
+    n < 20 ? a[n] : `${b[Math.floor(n / 10)]}${n % 10 ? " " + a[n % 10] : ""}`;
+  const threeDigits = (n: number): string => {
+    const h = Math.floor(n / 100);
+    const r = n % 100;
+    return `${h ? a[h] + " Hundred" : ""}${h && r ? " " : ""}${r ? twoDigits(r) : ""}`;
+  };
+  let n = num;
+  const crore = Math.floor(n / 10000000);
+  n %= 10000000;
+  const lakh = Math.floor(n / 100000);
+  n %= 100000;
+  const thousand = Math.floor(n / 1000);
+  n %= 1000;
+  const rest = n;
+  const parts: string[] = [];
+  if (crore) parts.push(`${twoDigits(crore)} Crore`);
+  if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
+  if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
+  if (rest) parts.push(threeDigits(rest));
+  return `${parts.join(" ")} Rupees only`;
+}
+
 const BillingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState<"all" | DocType>(
@@ -379,12 +411,12 @@ const BillingPage = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-56">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               placeholder="Search doc no., party..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 rounded-xl bg-white h-9"
+              className="pl-9 rounded-xl bg-white border-[#DDE5F0] h-9 text-sm"
             />
           </div>
           <Button
@@ -407,14 +439,14 @@ const BillingPage = () => {
           <table className="w-full text-sm">
             <thead className="bg-[#F8FAFC] border-b border-[#EDF2F7] text-xs text-slate-500">
               <tr>
-                <th className="text-left py-3 px-4 font-semibold">Number</th>
-                <th className="text-left py-3 px-4 font-semibold">Type</th>
-                <th className="text-left py-3 px-4 font-semibold">Party</th>
-                <th className="text-left py-3 px-4 font-semibold">Date</th>
-                <th className="text-right py-3 px-4 font-semibold">Total</th>
-                <th className="text-right py-3 px-4 font-semibold">Due</th>
-                <th className="text-center py-3 px-4 font-semibold">Status</th>
-                <th className="text-right py-3 px-4 font-semibold">Actions</th>
+                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Number</th>
+                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Type</th>
+                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Party</th>
+                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Date</th>
+                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Total</th>
+                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Due</th>
+                <th className="text-center py-3 px-4 font-semibold whitespace-nowrap">Status</th>
+                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EDF2F7]">
@@ -458,10 +490,10 @@ const BillingPage = () => {
                       <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
                         {doc.doc_date}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold text-[#0F172A] whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-bold text-[#0F172A] whitespace-nowrap tabular-nums">
                         {formatINR(doc.grand_total)}
                       </td>
-                      <td className="py-3 px-4 text-right text-xs font-semibold text-orange-600 whitespace-nowrap">
+                      <td className="py-3 px-4 text-right text-xs font-semibold text-orange-600 whitespace-nowrap tabular-nums">
                         {["invoice", "vendor_bill"].includes(doc.doc_type) &&
                         due > 0
                           ? formatINR(due)
@@ -481,6 +513,7 @@ const BillingPage = () => {
                           <Button
                             size="icon"
                             variant="ghost"
+                            aria-label={`View or print ${doc.doc_number}`}
                             title="View / Print A4"
                             className="h-8 w-8"
                             onClick={() => handleViewPrint(doc.id)}
@@ -525,6 +558,8 @@ const BillingPage = () => {
                           <Button
                             size="icon"
                             variant="ghost"
+                            aria-label={`Delete ${doc.doc_number}`}
+                            title={`Delete ${doc.doc_number}`}
                             className="h-8 w-8 hover:text-red-600"
                             onClick={() => handleDelete(doc)}
                           >
@@ -678,9 +713,9 @@ const BillingPage = () => {
                   return (
                     <div
                       key={idx}
-                      className="p-3 grid grid-cols-12 gap-2 items-end"
+                      className="p-3 grid grid-cols-12 gap-2.5 items-end"
                     >
-                      <div className="col-span-12 sm:col-span-4 space-y-1">
+                      <div className="col-span-12 md:col-span-4 space-y-1">
                         <Label className="text-[11px]">Item / Material</Label>
                         <Input
                           placeholder="Fabrication work or material"
@@ -692,7 +727,7 @@ const BillingPage = () => {
                         />
                         {materials.length > 0 && (
                           <select
-                            className="text-[11px] text-[#1558B0] bg-transparent outline-none cursor-pointer"
+                            className="text-[11px] text-[#1558B0] bg-transparent rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                             value=""
                             onChange={(e) => pickMaterial(idx, e.target.value)}
                           >
@@ -705,7 +740,7 @@ const BillingPage = () => {
                           </select>
                         )}
                       </div>
-                      <div className="col-span-4 sm:col-span-2 space-y-1">
+                      <div className="col-span-4 md:col-span-2 space-y-1">
                         <Label className="text-[11px]">HSN/SAC</Label>
                         <Input
                           value={it.hsn_code || ""}
@@ -714,11 +749,12 @@ const BillingPage = () => {
                           }
                         />
                       </div>
-                      <div className="col-span-4 sm:col-span-1 space-y-1">
+                      <div className="col-span-4 md:col-span-1 space-y-1">
                         <Label className="text-[11px]">Qty</Label>
                         <Input
                           type="number"
                           step="0.01"
+                          className="px-2 tabular-nums"
                           value={it.quantity}
                           onChange={(e) =>
                             updateItem(idx, {
@@ -727,20 +763,22 @@ const BillingPage = () => {
                           }
                         />
                       </div>
-                      <div className="col-span-4 sm:col-span-1 space-y-1">
+                      <div className="col-span-4 md:col-span-1 space-y-1">
                         <Label className="text-[11px]">Unit</Label>
                         <Input
+                          className="px-2"
                           value={it.unit}
                           onChange={(e) =>
                             updateItem(idx, { unit: e.target.value })
                           }
                         />
                       </div>
-                      <div className="col-span-5 sm:col-span-2 space-y-1">
+                      <div className="col-span-5 md:col-span-2 space-y-1">
                         <Label className="text-[11px]">Rate (₹)</Label>
                         <Input
                           type="number"
                           step="0.01"
+                          className="tabular-nums"
                           value={it.rate}
                           onChange={(e) =>
                             updateItem(idx, {
@@ -749,11 +787,12 @@ const BillingPage = () => {
                           }
                         />
                       </div>
-                      <div className="col-span-4 sm:col-span-1 space-y-1">
+                      <div className="col-span-4 md:col-span-1 space-y-1">
                         <Label className="text-[11px]">GST %</Label>
                         <Input
                           type="number"
                           step="0.5"
+                          className="px-2 tabular-nums"
                           value={it.gst_rate}
                           onChange={(e) =>
                             updateItem(idx, {
@@ -762,11 +801,13 @@ const BillingPage = () => {
                           }
                         />
                       </div>
-                      <div className="col-span-3 sm:col-span-1 flex items-center justify-end gap-1 pb-1">
+                      <div className="col-span-3 md:col-span-1 flex items-center justify-end gap-1 pb-1">
                         <Button
                           type="button"
                           size="icon"
                           variant="ghost"
+                          aria-label="Remove line item"
+                          title="Remove line item"
                           className="h-8 w-8 text-slate-400 hover:text-red-600"
                           onClick={() =>
                             setItems((p) =>
@@ -777,7 +818,7 @@ const BillingPage = () => {
                           <X className="w-4 h-4" />
                         </Button>
                       </div>
-                      <div className="col-span-12 text-right text-[11px] text-slate-500">
+                      <div className="col-span-12 text-right text-[11px] text-slate-500 tabular-nums">
                         Line Total:{" "}
                         <span className="font-semibold text-[#0F172A]">
                           {formatINR(lineTotal)}
@@ -945,11 +986,11 @@ const BillingPage = () => {
         <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto print:max-w-none print:shadow-none print:border-0">
           {viewDoc && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between print:hidden border-b pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 print:hidden border-b pb-3 pr-6">
                 <span className="font-bold text-[#0F172A]">
                   {DOC_LABELS[viewDoc.doc_type]} — {viewDoc.doc_number}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {viewDoc.doc_type === "quotation" &&
                     viewDoc.status !== "converted" && (
                       <>
@@ -986,188 +1027,362 @@ const BillingPage = () => {
                 </div>
               </div>
 
-              {/* A4 Printable Sheet */}
-              <div className="bg-white border border-slate-200 rounded-lg p-6 text-xs text-slate-800 space-y-5">
-                <div className="flex justify-between items-start border-b border-slate-300 pb-4">
-                  <div>
-                    <h2 className="text-xl font-extrabold text-[#1558B0]">
-                      {company?.business_name || "MJ Fabrication"}
+              {/* A4 Printable Sheet (Zybra-style GST Invoice Layout) */}
+              <div className="bg-white border border-slate-800 text-[11px] text-slate-900 overflow-x-auto">
+                {/* Top Header */}
+                <div className="p-4 flex justify-between items-start border-b border-slate-800">
+                  <div className="space-y-0.5 max-w-[75%]">
+                    <h2 className="text-xl font-extrabold tracking-tight text-black">
+                      {company?.business_name || "MJ FABRICATION"}
                     </h2>
                     {company?.address && (
-                      <p className="text-slate-600 max-w-xs mt-0.5 whitespace-pre-line">
+                      <p className="text-[11px] leading-snug whitespace-pre-line">
                         {company.address}
                       </p>
                     )}
-                    <p className="text-slate-600 mt-1">
-                      {company?.phone} {company?.email ? `· ${company.email}` : ""}
+                    <p className="text-[11px]">
+                      {company?.phone ? `M: ${company.phone}` : ""}
+                      {company?.phone && company?.email ? " , " : ""}
+                      {company?.email ? `Email: ${company.email}` : ""}
                     </p>
-                    {company?.gstin && (
-                      <p className="font-mono font-bold mt-1">
-                        GSTIN: {company.gstin}
-                      </p>
-                    )}
+                    <p className="text-[11px] font-bold">
+                      {company?.gstin ? `GSTIN: ${company.gstin}` : ""}
+                      {company?.gstin && company?.pan ? " , " : ""}
+                      {company?.pan ? `PAN: ${company.pan}` : ""}
+                    </p>
                   </div>
-                  <div className="text-right">
-                    <div className="text-base font-extrabold uppercase tracking-wide text-[#0F172A]">
-                      {DOC_LABELS[viewDoc.doc_type]}
+                  <div className="text-right font-semibold text-sm text-slate-800">
+                    {DOC_LABELS[viewDoc.doc_type]}
+                  </div>
+                </div>
+
+                {/* Party & Doc Meta Box */}
+                <div className="grid grid-cols-2 border-b border-slate-800">
+                  <div className="border-r border-slate-800">
+                    <div className="bg-[#60A5FA] text-black font-bold px-2.5 py-0.5 border-b border-slate-800">
+                      {viewDoc.doc_type === "vendor_bill" ? "Vendor" : "Bill To"}
                     </div>
-                    <p className="font-mono font-bold mt-1">
+                    <div className="p-2.5 space-y-0.5 leading-snug">
+                      <p className="font-bold text-xs">{viewDoc.party_name}</p>
+                      {viewDoc.party_company && <p>{viewDoc.party_company}</p>}
+                      {viewDoc.party_address && (
+                        <p className="whitespace-pre-line">{viewDoc.party_address}</p>
+                      )}
+                      {viewDoc.party_phone && <p>Ph: {viewDoc.party_phone}</p>}
+                      <p>
+                        Place of Supply:{" "}
+                        {INDIAN_STATES.find((s) => s.code === viewDoc.place_of_supply)
+                          ?.name || "Gujarat"}{" "}
+                        ({viewDoc.place_of_supply})
+                      </p>
+                      {viewDoc.party_gstin && (
+                        <p className="font-bold">GSTIN: {viewDoc.party_gstin}</p>
+                      )}
+                      {viewDoc.site_name && (
+                        <p className="pt-1">
+                          <span className="font-semibold">Site:</span>{" "}
+                          {viewDoc.site_name}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="p-2.5 space-y-1 text-xs">
+                    <p>
+                      <span className="font-bold">
+                        {viewDoc.doc_type === "quotation"
+                          ? "Quote No:"
+                          : viewDoc.doc_type === "challan"
+                          ? "Challan No:"
+                          : viewDoc.doc_type === "vendor_bill"
+                          ? "Bill No:"
+                          : "Invoice No:"}
+                      </span>{" "}
                       {viewDoc.doc_number}
                     </p>
-                    <p className="text-slate-600 mt-0.5">
-                      Date: {viewDoc.doc_date}
+                    <p>
+                      <span className="font-bold">Date:</span> {viewDoc.doc_date}
                     </p>
-                    <p className="text-slate-600">Due: {viewDoc.due_date}</p>
-                    <p className="text-slate-600">
-                      POS: {viewDoc.place_of_supply}
+                    <p>
+                      <span className="font-bold">Payment Terms:</span> Due on
+                      Receipt
+                    </p>
+                    <p>
+                      <span className="font-bold">Due Date:</span>{" "}
+                      {viewDoc.due_date}
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase text-slate-400">
-                      {viewDoc.doc_type === "vendor_bill" ? "Vendor" : "Bill To"}
-                    </p>
-                    <p className="font-bold text-sm">{viewDoc.party_name}</p>
-                    {viewDoc.party_company && <p>{viewDoc.party_company}</p>}
-                    {viewDoc.party_address && (
-                      <p className="text-slate-600 whitespace-pre-line">
-                        {viewDoc.party_address}
-                      </p>
-                    )}
-                    {viewDoc.party_phone && <p>Ph: {viewDoc.party_phone}</p>}
-                    {viewDoc.party_gstin && (
-                      <p className="font-mono font-semibold">
-                        GSTIN: {viewDoc.party_gstin}
-                      </p>
-                    )}
-                  </div>
-                  {viewDoc.site_name && (
-                    <div>
-                      <p className="text-[10px] font-bold uppercase text-slate-400">
-                        Site / Project
-                      </p>
-                      <p className="font-semibold">{viewDoc.site_name}</p>
-                    </div>
-                  )}
-                </div>
-
-                <table className="w-full border border-slate-300 border-collapse">
-                  <thead className="bg-slate-100">
-                    <tr>
-                      <th className="border border-slate-300 p-2 text-left">#</th>
-                      <th className="border border-slate-300 p-2 text-left">
-                        Description
+                {/* Line Items Table */}
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="bg-[#60A5FA] text-black border-b border-slate-800">
+                      <th
+                        rowSpan={2}
+                        className="border-r border-slate-800 p-1.5 text-left w-8"
+                      >
+                        Sr.
                       </th>
-                      <th className="border border-slate-300 p-2 text-center">
-                        HSN
+                      <th
+                        rowSpan={2}
+                        className="border-r border-slate-800 p-1.5 text-left"
+                      >
+                        Item &amp; Description
                       </th>
-                      <th className="border border-slate-300 p-2 text-right">
+                      <th
+                        rowSpan={2}
+                        className="border-r border-slate-800 p-1.5 text-center w-20"
+                      >
+                        HSN / SAC
+                      </th>
+                      <th
+                        rowSpan={2}
+                        className="border-r border-slate-800 p-1.5 text-right w-24"
+                      >
                         Qty
                       </th>
-                      <th className="border border-slate-300 p-2 text-right">
-                        Rate
-                      </th>
-                      <th className="border border-slate-300 p-2 text-right">
-                        GST%
-                      </th>
-                      <th className="border border-slate-300 p-2 text-right">
+                      {Number(viewDoc.is_interstate) === 1 ? (
+                        <th
+                          colSpan={2}
+                          className="border-r border-slate-800 p-1 text-center border-b"
+                        >
+                          IGST
+                        </th>
+                      ) : (
+                        <>
+                          <th
+                            colSpan={2}
+                            className="border-r border-slate-800 p-1 text-center border-b"
+                          >
+                            CGST
+                          </th>
+                          <th
+                            colSpan={2}
+                            className="border-r border-slate-800 p-1 text-center border-b"
+                          >
+                            SGST
+                          </th>
+                        </>
+                      )}
+                      <th rowSpan={2} className="p-1.5 text-right w-24">
                         Amount
                       </th>
                     </tr>
+                    <tr className="bg-[#60A5FA] text-black border-b border-slate-800">
+                      <th className="border-r border-slate-800 p-1 text-center w-10">
+                        %
+                      </th>
+                      <th className="border-r border-slate-800 p-1 text-right w-16">
+                        Amt
+                      </th>
+                      {Number(viewDoc.is_interstate) !== 1 && (
+                        <>
+                          <th className="border-r border-slate-800 p-1 text-center w-10">
+                            %
+                          </th>
+                          <th className="border-r border-slate-800 p-1 text-right w-16">
+                            Amt
+                          </th>
+                        </>
+                      )}
+                    </tr>
                   </thead>
                   <tbody>
-                    {viewDoc.items.map((it, idx) => (
-                      <tr key={it.id}>
-                        <td className="border border-slate-300 p-2">
-                          {idx + 1}
-                        </td>
-                        <td className="border border-slate-300 p-2 font-medium">
-                          {it.item_name}
-                        </td>
-                        <td className="border border-slate-300 p-2 text-center">
-                          {it.hsn_code || "—"}
-                        </td>
-                        <td className="border border-slate-300 p-2 text-right">
-                          {it.quantity} {it.unit}
-                        </td>
-                        <td className="border border-slate-300 p-2 text-right">
-                          {formatINR(it.rate)}
-                        </td>
-                        <td className="border border-slate-300 p-2 text-right">
-                          {it.gst_rate}%
-                        </td>
-                        <td className="border border-slate-300 p-2 text-right font-semibold">
-                          {formatINR(it.total_amount)}
-                        </td>
-                      </tr>
-                    ))}
+                    {viewDoc.items.map((it, idx) => {
+                      const base = Number(it.quantity) * Number(it.rate);
+                      const taxable =
+                        it.taxable_amount ??
+                        base * (1 - Number(it.discount_percent || 0) / 100);
+                      const tax = Number(it.tax_amount || 0);
+                      const halfRate = Number(it.gst_rate || 0) / 2;
+                      return (
+                        <tr key={it.id} className="border-b border-slate-200">
+                          <td className="border-r border-slate-800 p-2 align-top">
+                            {idx + 1}
+                          </td>
+                          <td className="border-r border-slate-800 p-2 align-top font-medium">
+                            {it.item_name}
+                            {it.description && (
+                              <div className="text-[10px] text-slate-600 font-normal">
+                                {it.description}
+                              </div>
+                            )}
+                          </td>
+                          <td className="border-r border-slate-800 p-2 align-top text-center">
+                            {it.hsn_code || ""}
+                          </td>
+                          <td className="border-r border-slate-800 p-2 align-top text-right whitespace-nowrap">
+                            {Number(it.quantity).toFixed(2)}{" "}
+                            <span className="text-[9px] uppercase">
+                              {it.unit}
+                            </span>
+                          </td>
+                          {Number(viewDoc.is_interstate) === 1 ? (
+                            <>
+                              <td className="border-r border-slate-800 p-2 align-top text-center">
+                                {it.gst_rate}%
+                              </td>
+                              <td className="border-r border-slate-800 p-2 align-top text-right">
+                                {tax.toFixed(2)}
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td className="border-r border-slate-800 p-2 align-top text-center">
+                                {halfRate}%
+                              </td>
+                              <td className="border-r border-slate-800 p-2 align-top text-right">
+                                {(tax / 2).toFixed(2)}
+                              </td>
+                              <td className="border-r border-slate-800 p-2 align-top text-center">
+                                {halfRate}%
+                              </td>
+                              <td className="border-r border-slate-800 p-2 align-top text-right">
+                                {(tax / 2).toFixed(2)}
+                              </td>
+                            </>
+                          )}
+                          <td className="p-2 align-top text-right font-medium">
+                            {Number(taxable).toFixed(2)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {/* Minimum visual height spacer row */}
+                    <tr className="h-32">
+                      <td className="border-r border-slate-800" />
+                      <td className="border-r border-slate-800" />
+                      <td className="border-r border-slate-800" />
+                      <td className="border-r border-slate-800" />
+                      <td className="border-r border-slate-800" />
+                      <td className="border-r border-slate-800" />
+                      {Number(viewDoc.is_interstate) !== 1 && (
+                        <>
+                          <td className="border-r border-slate-800" />
+                          <td className="border-r border-slate-800" />
+                        </>
+                      )}
+                      <td />
+                    </tr>
                   </tbody>
+                  <tfoot>
+                    <tr className="bg-[#60A5FA] text-black font-bold border-y border-slate-800">
+                      <td
+                        colSpan={3}
+                        className="border-r border-slate-800 p-1.5"
+                      >
+                        Total
+                      </td>
+                      <td className="border-r border-slate-800 p-1.5 text-right">
+                        {viewDoc.items
+                          .reduce((s, i) => s + Number(i.quantity), 0)
+                          .toFixed(2)}
+                      </td>
+                      {Number(viewDoc.is_interstate) === 1 ? (
+                        <td
+                          colSpan={2}
+                          className="border-r border-slate-800 p-1.5 text-right"
+                        >
+                          {formatINR(viewDoc.igst_total)}
+                        </td>
+                      ) : (
+                        <>
+                          <td
+                            colSpan={2}
+                            className="border-r border-slate-800 p-1.5 text-right"
+                          >
+                            {formatINR(viewDoc.cgst_total)}
+                          </td>
+                          <td
+                            colSpan={2}
+                            className="border-r border-slate-800 p-1.5 text-right"
+                          >
+                            {formatINR(viewDoc.sgst_total)}
+                          </td>
+                        </>
+                      )}
+                      <td className="p-1.5 text-right">
+                        {formatINR(viewDoc.taxable_total)}
+                      </td>
+                    </tr>
+                  </tfoot>
                 </table>
 
-                <div className="grid grid-cols-2 gap-4 pt-2">
-                  <div className="space-y-2">
+                {/* Bottom Totals, Bank, Notes & Signature */}
+                <div className="grid grid-cols-12">
+                  <div className="col-span-7 p-3 space-y-2.5 border-r border-slate-800">
+                    <div>
+                      <p className="font-bold">Total in words:</p>
+                      <p>{inrWords(viewDoc.grand_total)}</p>
+                    </div>
                     {company?.bank_name && (
-                      <div className="bg-slate-50 border border-slate-200 rounded p-2.5">
-                        <p className="font-bold text-[10px] uppercase text-slate-500">
-                          Bank Details
-                        </p>
-                        <p>Bank: {company.bank_name}</p>
-                        <p>A/C: {company.bank_account}</p>
+                      <div>
+                        <p className="font-bold">Bank Details:</p>
+                        <p>Bank Name: {company.bank_name}</p>
+                        <p>Account Number: {company.bank_account}</p>
                         <p>IFSC: {company.bank_ifsc}</p>
                       </div>
                     )}
-                    {(viewDoc.notes || company?.terms) && (
-                      <div className="text-[11px] text-slate-600 whitespace-pre-line">
-                        {viewDoc.notes && (
-                          <p className="mb-1">
-                            <strong>Notes:</strong> {viewDoc.notes}
-                          </p>
-                        )}
-                        {company?.terms && (
-                          <p>
-                            <strong>Terms:</strong> {company.terms}
-                          </p>
-                        )}
-                      </div>
-                    )}
+                    <div>
+                      <p className="font-bold">Notes:</p>
+                      <p className="whitespace-pre-line">
+                        {viewDoc.notes || "Thank you for your business."}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-bold">Terms &amp; Conditions:</p>
+                      <p className="whitespace-pre-line">
+                        {company?.terms || "General Terms & Conditions apply."}
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-1 text-right">
-                    <div className="flex justify-between">
-                      <span>Taxable Value:</span>
-                      <span>{formatINR(viewDoc.taxable_total)}</span>
-                    </div>
-                    {Number(viewDoc.is_interstate) === 1 ? (
-                      <div className="flex justify-between">
-                        <span>IGST:</span>
-                        <span>{formatINR(viewDoc.igst_total)}</span>
+                  <div className="col-span-5 flex flex-col justify-between">
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between px-3 pt-2">
+                        <span className="font-semibold">Subtotal:</span>
+                        <span>{formatINR(viewDoc.taxable_total)}</span>
                       </div>
-                    ) : (
-                      <>
-                        <div className="flex justify-between">
-                          <span>CGST:</span>
-                          <span>{formatINR(viewDoc.cgst_total)}</span>
+                      {Number(viewDoc.is_interstate) === 1 ? (
+                        <div className="flex justify-between px-3">
+                          <span className="font-semibold">IGST:</span>
+                          <span>{formatINR(viewDoc.igst_total)}</span>
                         </div>
-                        <div className="flex justify-between">
-                          <span>SGST:</span>
-                          <span>{formatINR(viewDoc.sgst_total)}</span>
-                        </div>
-                      </>
-                    )}
-                    <div className="flex justify-between font-extrabold text-sm border-t border-slate-300 pt-1.5 mt-1">
-                      <span>Grand Total:</span>
-                      <span>{formatINR(viewDoc.grand_total)}</span>
-                    </div>
-                    {["invoice", "vendor_bill"].includes(viewDoc.doc_type) && (
-                      <div className="flex justify-between text-emerald-700 font-semibold">
-                        <span>Paid:</span>
-                        <span>{formatINR(viewDoc.paid_amount)}</span>
+                      ) : (
+                        <>
+                          <div className="flex justify-between px-3">
+                            <span className="font-semibold">CGST 9%:</span>
+                            <span>{formatINR(viewDoc.cgst_total)}</span>
+                          </div>
+                          <div className="flex justify-between px-3">
+                            <span className="font-semibold">SGST 9%:</span>
+                            <span>{formatINR(viewDoc.sgst_total)}</span>
+                          </div>
+                        </>
+                      )}
+                      <div className="flex justify-between bg-[#60A5FA] text-black font-bold px-3 py-1.5 border-y border-slate-800 mt-1">
+                        <span>Total :</span>
+                        <span>{formatINR(viewDoc.grand_total)}</span>
                       </div>
-                    )}
+                      {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
+                        Number(viewDoc.paid_amount) > 0 && (
+                          <div className="flex justify-between px-3 pt-1 text-emerald-700 font-semibold">
+                            <span>Paid:</span>
+                            <span>{formatINR(viewDoc.paid_amount)}</span>
+                          </div>
+                        )}
+                    </div>
+                    <div className="p-4 text-center space-y-10">
+                      <p className="font-semibold">
+                        For, {company?.business_name || "MJ FABRICATION"}
+                      </p>
+                      <p className="font-bold">Authorized signature</p>
+                    </div>
                   </div>
                 </div>
               </div>
+              <p className="text-[10px] text-slate-600 pl-1">
+                *This is a computer generated receipt
+              </p>
             </div>
           )}
         </DialogContent>

@@ -235,7 +235,7 @@ const WorkersPage = () => {
           <button
             type="button"
             onClick={() => setTab("directory")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               tab === "directory"
                 ? "bg-[#1558B0] text-white"
                 : "text-slate-600 hover:bg-[#F4F7FC]"
@@ -246,7 +246,7 @@ const WorkersPage = () => {
           <button
             type="button"
             onClick={() => setTab("attendance")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
               tab === "attendance"
                 ? "bg-[#1558B0] text-white"
                 : "text-slate-600 hover:bg-[#F4F7FC]"
@@ -257,7 +257,7 @@ const WorkersPage = () => {
           <button
             type="button"
             onClick={() => setTab("transactions")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
               tab === "transactions"
                 ? "bg-[#1558B0] text-white"
                 : "text-slate-600 hover:bg-[#F4F7FC]"
@@ -271,17 +271,19 @@ const WorkersPage = () => {
           {tab === "directory" && (
             <Input
               type="month"
+              aria-label="Select payroll month"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
-              className="w-40 h-9 rounded-xl bg-white"
+              className="w-[196px] h-9 rounded-xl bg-white border-[#DDE5F0] text-sm"
             />
           )}
           {tab === "attendance" && (
             <Input
               type="date"
+              aria-label="Select attendance date"
               value={attDate}
               onChange={(e) => setAttDate(e.target.value)}
-              className="w-40 h-9 rounded-xl bg-white"
+              className="w-[168px] h-9 rounded-xl bg-white border-[#DDE5F0] text-sm"
             />
           )}
           <Button
@@ -322,7 +324,7 @@ const WorkersPage = () => {
                 <p className="text-xs text-slate-500 font-semibold">
                   Active Workers
                 </p>
-                <p className="text-2xl font-extrabold text-[#0F172A] mt-1">
+                <p className="text-2xl font-extrabold text-[#0F172A] mt-1 tabular-nums">
                   {workers.filter((w) => w.status === "active").length}
                 </p>
               </CardContent>
@@ -332,7 +334,7 @@ const WorkersPage = () => {
                 <p className="text-xs text-slate-500 font-semibold">
                   Advances (Upad) — {month}
                 </p>
-                <p className="text-2xl font-extrabold text-orange-600 mt-1">
+                <p className="text-2xl font-extrabold text-orange-600 mt-1 tabular-nums">
                   {formatINR(totalAdvances)}
                 </p>
               </CardContent>
@@ -342,7 +344,7 @@ const WorkersPage = () => {
                 <p className="text-xs text-slate-500 font-semibold">
                   Net Wages Due — {month}
                 </p>
-                <p className="text-2xl font-extrabold text-[#1558B0] mt-1">
+                <p className="text-2xl font-extrabold text-[#1558B0] mt-1 tabular-nums">
                   {formatINR(totalNetDue)}
                 </p>
               </CardContent>
@@ -354,20 +356,20 @@ const WorkersPage = () => {
               <table className="w-full text-sm">
                 <thead className="bg-[#F8FAFC] border-b border-[#EDF2F7] text-xs text-slate-500">
                   <tr>
-                    <th className="text-left py-3 px-4 font-semibold">Worker</th>
-                    <th className="text-left py-3 px-4 font-semibold">Role</th>
-                    <th className="text-right py-3 px-4 font-semibold">Rate</th>
-                    <th className="text-center py-3 px-4 font-semibold">
+                    <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Worker</th>
+                    <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Role</th>
+                    <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Rate</th>
+                    <th className="text-center py-3 px-4 font-semibold whitespace-nowrap">
                       Days / OT
                     </th>
-                    <th className="text-right py-3 px-4 font-semibold">Earned</th>
-                    <th className="text-right py-3 px-4 font-semibold">
+                    <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Earned</th>
+                    <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">
                       Adv / Paid
                     </th>
-                    <th className="text-right py-3 px-4 font-semibold">
+                    <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">
                       Net Due
                     </th>
-                    <th className="text-right py-3 px-4 font-semibold">Edit</th>
+                    <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Edit</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EDF2F7]">
@@ -422,6 +424,8 @@ const WorkersPage = () => {
                           <Button
                             size="icon"
                             variant="ghost"
+                            aria-label={`Edit ${w.name}`}
+                            title={`Edit ${w.name}`}
                             className="h-8 w-8"
                             onClick={() => {
                               setForm({ ...w });
@@ -433,6 +437,8 @@ const WorkersPage = () => {
                           <Button
                             size="icon"
                             variant="ghost"
+                            aria-label={`Delete ${w.name}`}
+                            title={`Delete ${w.name}`}
                             className="h-8 w-8 hover:text-red-600"
                             onClick={async () => {
                               if (!window.confirm(`Delete ${w.name}?`)) return;
@@ -456,7 +462,7 @@ const WorkersPage = () => {
       {/* Daily Attendance Tab */}
       {tab === "attendance" && (
         <Card className="border-[#DDE5F0] rounded-2xl overflow-hidden">
-          <div className="p-4 border-b border-[#EDF2F7] flex items-center justify-between">
+          <div className="p-4 border-b border-[#EDF2F7] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-[#0F172A]">
                 Attendance Sheet — {attDate}

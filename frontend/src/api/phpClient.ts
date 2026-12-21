@@ -67,6 +67,7 @@ export interface CompanyProfileData {
   business_name: string;
   tagline: string;
   gstin: string;
+  pan?: string;
   state_code: string;
   state_name: string;
   address: string;

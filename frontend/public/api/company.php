@@ -13,25 +13,36 @@ $method = mj_method();
 
 mj_require_auth();
 
+// Safely check whether the optional `pan` column exists in company_profile
+$hasPanCol = false;
+try {
+    $colCheck = $pdo->query("SHOW COLUMNS FROM company_profile LIKE 'pan'")->fetch();
+    $hasPanCol = (bool) $colCheck;
+} catch (Throwable $e) {
+    $hasPanCol = false;
+}
+
 if ($method === 'GET') {
     $row = $pdo->query('SELECT * FROM company_profile WHERE id = 1')->fetch();
+    if ($row && !isset($row['pan'])) {
+        $row['pan'] = '';
+    }
     mj_json(['success' => true, 'data' => $row ?: []]);
 }
 
 if ($method === 'PUT' || $method === 'POST') {
     $b = mj_input();
-    $stmt = $pdo->prepare('
-        UPDATE company_profile SET
-          business_name = ?, tagline = ?, gstin = ?, state_code = ?, state_name = ?,
-          address = ?, phone = ?, email = ?, bank_name = ?, bank_account = ?,
-          bank_ifsc = ?, bank_branch = ?, quote_prefix = ?, invoice_prefix = ?,
-          challan_prefix = ?, bill_prefix = ?, terms = ?
-        WHERE id = 1
-    ');
-    $stmt->execute([
+    $params = [
         trim((string) ($b['business_name'] ?? 'MJ Fabrication')),
         trim((string) ($b['tagline'] ?? '')),
         strtoupper(trim((string) ($b['gstin'] ?? ''))),
+    ];
+    $panSql = '';
+    if ($hasPanCol) {
+        $panSql = 'pan = ?, ';
+        $params[] = strtoupper(trim((string) ($b['pan'] ?? '')));
+    }
+    $params = array_merge($params, [
         trim((string) ($b['state_code'] ?? '24')) ?: '24',
         trim((string) ($b['state_name'] ?? 'Gujarat')) ?: 'Gujarat',
         trim((string) ($b['address'] ?? '')),
@@ -47,7 +58,20 @@ if ($method === 'PUT' || $method === 'POST') {
         trim((string) ($b['bill_prefix'] ?? 'MJF/BILL')) ?: 'MJF/BILL',
         trim((string) ($b['terms'] ?? '')),
     ]);
+
+    $stmt = $pdo->prepare("
+        UPDATE company_profile SET
+          business_name = ?, tagline = ?, gstin = ?, {$panSql}state_code = ?, state_name = ?,
+          address = ?, phone = ?, email = ?, bank_name = ?, bank_account = ?,
+          bank_ifsc = ?, bank_branch = ?, quote_prefix = ?, invoice_prefix = ?,
+          challan_prefix = ?, bill_prefix = ?, terms = ?
+        WHERE id = 1
+    ");
+    $stmt->execute($params);
     $row = $pdo->query('SELECT * FROM company_profile WHERE id = 1')->fetch();
+    if ($row && !isset($row['pan'])) {
+        $row['pan'] = '';
+    }
     mj_json(['success' => true, 'data' => $row]);
 }
 

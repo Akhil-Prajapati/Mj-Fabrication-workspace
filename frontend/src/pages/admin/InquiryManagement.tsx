@@ -148,12 +148,12 @@ const InquiryManagement = () => {
           )}
         </div>
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             placeholder="Search name, phone, work..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 rounded-xl bg-white"
+            className="pl-9 h-9 rounded-xl bg-white border-[#DDE5F0] text-sm"
           />
         </div>
       </div>
@@ -238,6 +238,8 @@ const InquiryManagement = () => {
                     <Button
                       size="icon"
                       variant="ghost"
+                      aria-label="Delete enquiry"
+                      title="Delete enquiry"
                       className="h-8 w-8 hover:text-red-600"
                       onClick={() => handleDelete(enq.id)}
                     >

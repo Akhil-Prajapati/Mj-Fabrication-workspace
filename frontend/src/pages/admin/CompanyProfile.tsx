@@ -21,9 +21,10 @@ import {
 import { toast } from "@/hooks/use-toast";
 
 const EMPTY: CompanyProfileData = {
-  business_name: "MJ Fabrication",
+  business_name: "MJ FABRICATION",
   tagline: "",
   gstin: "",
+  pan: "",
   state_code: "24",
   state_name: "Gujarat",
   address: "",
@@ -159,6 +160,19 @@ const CompanyProfile = () => {
                     setForm((p) => ({
                       ...p,
                       gstin: e.target.value.toUpperCase(),
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>PAN Number</Label>
+                <Input
+                  placeholder="AFZPP4386C"
+                  value={form.pan || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      pan: e.target.value.toUpperCase(),
                     }))
                   }
                 />
