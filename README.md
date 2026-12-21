@@ -10,9 +10,9 @@
 [![Java](https://img.shields.io/badge/Java-17-EA6A1A?style=flat-square)](https://openjdk.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-Full-stack web application and GST billing platform for **MJ Fabrication** — an industrial & commercial steel fabrication workshop established in **2003** in **Nava Naroda, Ahmedabad, Gujarat, India**.
+Full-stack web application and billing platform for **MJ Fabrication** — an industrial & commercial steel fabrication business.
 
-MJ Fabrication builds industrial & government sheds, petrol pump canopy shades, car/bike parking shades, farmhouse gazebos & pergolas, AMC/GMC municipal & school campus steelwork, MS doors, safety window grills, compound gates, heavy railings, staircases, warehouse storage racks, and custom welded assemblies across **Ahmedabad, Gandhinagar, GIFT City, and Gujarat**.
+The platform showcases industrial & government sheds, petrol pump canopy shades, car/bike parking shades, farmhouse gazebos & pergolas, municipal & school campus steelwork, MS doors, safety window grills, compound gates, heavy railings, staircases, warehouse storage racks, and custom welded assemblies.
 
 ---
 
@@ -141,22 +141,15 @@ Or use `mvn spring-boot:run` with `SPRING_PROFILES_ACTIVE=dev`. Once running, Sw
 
 ---
 
-## Business & Contact
+## Website & Sister Venture
 
-- **MJ Fabrication** *(Est. 2003 · GSTIN: `24AFZPP4386C1ZY`)*
 - **Website:** [mjfabrication.in](https://mjfabrication.in)
-- **Workshop:** 31, Maheshwari Park Society, Amarpark RCC Road, Vasant Vihar 2, Nava Naroda, Ahmedabad, Gujarat 382330, India
-- **Phone / WhatsApp:** [+91 97129 29748](tel:+919712929748)
-- **Email:** [mjfabworld62@gmail.com](mailto:mjfabworld62@gmail.com)
-- **Hours:** Monday – Sunday, 9:00 AM – 7:00 PM IST
-
-### Sister Engineering Venture
-- **[D & K Scientific](https://dandkscientific.com/)** *(Est. 2022, Nava Naroda, Ahmedabad 382330)* — Separate engineering consultancy & export firm offering 2D/3D CAD drafting (ASME/ANSI), CFD fluid simulation, FEA structural analysis, 5-axis CNC/VMC job work, tool & die design, and sanitary dairy, food & pharma stainless steel equipment.
+- **Sister Engineering Venture:** [D & K Scientific](https://dandkscientific.com/) — Engineering consultancy & manufacturing firm focused on 2D/3D CAD drafting, CFD/FEA simulation, 5-axis CNC/VMC job work, tool & die design, and sanitary stainless steel equipment.
 
 ---
 
 ## Security & Contributions
 
-- Keep all environment secrets, passwords, and production profile files (`application-prod.*`) out of version control.
+- Do not commit environment secrets, API keys, credentials, or production profile files (`application-prod.*`).
 - Create feature branches and open Pull Requests for code changes.
 - Proprietary repository — © MJ Fabrication. All rights reserved.
