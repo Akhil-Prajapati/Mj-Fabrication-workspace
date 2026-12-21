@@ -32,8 +32,8 @@ const Reports = lazy(() => import("./pages/admin/Reports"));
 const CompanyProfile = lazy(() => import("./pages/admin/CompanyProfile"));
 
 const RouteFallback = () => (
-  <div className="min-h-[60vh] flex items-center justify-center bg-white">
-    <div className="w-8 h-8 rounded-full border-2 border-[#1558B0]/25 border-t-[#1558B0] animate-spin" />
+  <div className="min-h-[60vh] flex items-center justify-center bg-background">
+    <div className="w-8 h-8 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
   </div>
 );
 
@@ -51,9 +51,18 @@ const RouteTracker = () => {
     initAnalytics();
   }, []);
   useEffect(() => {
-    if (!location.pathname.startsWith("/admin")) {
+    const isAdmin = location.pathname.startsWith("/admin");
+    if (isAdmin) {
+      document.documentElement.dataset.adminUi = "true";
+    } else {
+      delete document.documentElement.dataset.adminUi;
       trackPageView(`${location.pathname}${location.search}`);
     }
+    return () => {
+      if (isAdmin) {
+        delete document.documentElement.dataset.adminUi;
+      }
+    };
   }, [location.pathname, location.search]);
   return null;
 };

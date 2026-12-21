@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Loader2, Save, Lock } from "lucide-react";
+import { Save, Lock, Building2, Landmark, Hash } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,8 @@ import {
   type CompanyProfileData,
 } from "@/api/phpClient";
 import { toast } from "@/hooks/use-toast";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { FormSkeleton } from "@/components/admin/LoadingState";
 
 const EMPTY: CompanyProfileData = {
   business_name: "MJ FABRICATION",
@@ -92,7 +94,10 @@ const CompanyProfile = () => {
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (passwords.next.length < 8) {
-      toast({ title: "New password must be at least 8 characters", variant: "destructive" });
+      toast({
+        title: "New password must be at least 8 characters",
+        variant: "destructive",
+      });
       return;
     }
     if (passwords.next !== passwords.confirm) {
@@ -116,206 +121,277 @@ const CompanyProfile = () => {
   };
 
   if (loading) {
-    return (
-      <div className="py-16 text-center text-slate-500">
-        <Loader2 className="w-5 h-5 animate-spin inline mr-2 text-[#1558B0]" />
-        Loading profile...
-      </div>
-    );
+    return <FormSkeleton />;
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <Card className="border-[#DDE5F0] rounded-2xl">
-        <CardHeader>
-          <CardTitle className="text-lg">Business &amp; GST Settings</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSave} className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label>Business Name *</Label>
-                <Input
-                  required
-                  value={form.business_name}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, business_name: e.target.value }))
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Tagline</Label>
-                <Input
-                  value={form.tagline || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, tagline: e.target.value }))
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>GSTIN</Label>
-                <Input
-                  value={form.gstin || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      gstin: e.target.value.toUpperCase(),
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>PAN Number</Label>
-                <Input
-                  placeholder="AFZPP4386C"
-                  value={form.pan || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({
-                      ...p,
-                      pan: e.target.value.toUpperCase(),
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Home State (for CGST/SGST vs IGST)</Label>
-                <Select
-                  value={form.state_code || "24"}
-                  onValueChange={(v) => {
-                    const st = INDIAN_STATES.find((s) => s.code === v);
-                    setForm((p) => ({
-                      ...p,
-                      state_code: v,
-                      state_name: st?.name || p.state_name,
-                    }));
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {INDIAN_STATES.map((s) => (
-                      <SelectItem key={s.code} value={s.code}>
-                        {s.code} — {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label>Phone</Label>
-                <Input
-                  value={form.phone || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, phone: e.target.value }))
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={form.email || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, email: e.target.value }))
-                  }
-                />
-              </div>
-            </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Company Profile & Settings"
+        description="Configure your legal GST details, bank instructions printed on invoices, document numbering, and admin password."
+      />
 
-            <div className="space-y-1">
-              <Label>Registered Address</Label>
-              <Textarea
-                rows={2}
-                value={form.address || ""}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, address: e.target.value }))
-                }
-              />
+      <form onSubmit={handleSave} className="space-y-6">
+        {/* Business & GST Section */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-4 space-y-1">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+              <Building2 className="h-4 w-4 text-[#C2410C]" />
+              Business &amp; GST Info
             </div>
-
-            <div className="pt-3 border-t border-[#EDF2F7]">
-              <h3 className="text-sm font-bold text-[#0F172A] mb-3">
-                Bank Details (Printed on Invoices)
-              </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Printed on every quotation, tax invoice, and delivery challan. The
+              home state determines automatic CGST/SGST vs IGST calculation.
+            </p>
+          </div>
+          <Card className="lg:col-span-8">
+            <CardContent className="p-5 sm:p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label>Bank Name</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Business Name *
+                  </Label>
                   <Input
-                    value={form.bank_name || ""}
+                    required
+                    value={form.business_name}
                     onChange={(e) =>
-                      setForm((p) => ({ ...p, bank_name: e.target.value }))
+                      setForm((p) => ({ ...p, business_name: e.target.value }))
                     }
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label>Account Number</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Tagline
+                  </Label>
                   <Input
-                    value={form.bank_account || ""}
+                    value={form.tagline || ""}
                     onChange={(e) =>
-                      setForm((p) => ({ ...p, bank_account: e.target.value }))
+                      setForm((p) => ({ ...p, tagline: e.target.value }))
                     }
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label>IFSC Code</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    GSTIN
+                  </Label>
                   <Input
-                    value={form.bank_ifsc || ""}
+                    className="font-mono uppercase"
+                    value={form.gstin || ""}
                     onChange={(e) =>
                       setForm((p) => ({
                         ...p,
-                        bank_ifsc: e.target.value.toUpperCase(),
+                        gstin: e.target.value.toUpperCase(),
                       }))
                     }
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label>Branch</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    PAN Number
+                  </Label>
                   <Input
-                    value={form.bank_branch || ""}
+                    className="font-mono uppercase"
+                    placeholder="AFZPP4386C"
+                    value={form.pan || ""}
                     onChange={(e) =>
-                      setForm((p) => ({ ...p, bank_branch: e.target.value }))
+                      setForm((p) => ({
+                        ...p,
+                        pan: e.target.value.toUpperCase(),
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Home State
+                  </Label>
+                  <Select
+                    value={form.state_code || "24"}
+                    onValueChange={(v) => {
+                      const st = INDIAN_STATES.find((s) => s.code === v);
+                      setForm((p) => ({
+                        ...p,
+                        state_code: v,
+                        state_name: st?.name || p.state_name,
+                      }));
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {INDIAN_STATES.map((s) => (
+                        <SelectItem key={s.code} value={s.code}>
+                          {s.code} — {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Phone
+                  </Label>
+                  <Input
+                    value={form.phone || ""}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, phone: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Email
+                  </Label>
+                  <Input
+                    type="email"
+                    value={form.email || ""}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, email: e.target.value }))
                     }
                   />
                 </div>
               </div>
-            </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Registered Address
+                </Label>
+                <Textarea
+                  rows={2}
+                  value={form.address || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, address: e.target.value }))
+                  }
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </section>
 
-            <div className="pt-3 border-t border-[#EDF2F7]">
-              <h3 className="text-sm font-bold text-[#0F172A] mb-3">
-                Document Number Prefixes
-              </h3>
+        {/* Bank Details Section */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2 border-t border-[#E6E8EC]">
+          <div className="lg:col-span-4 space-y-1 pt-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+              <Landmark className="h-4 w-4 text-[#C2410C]" />
+              Bank Details
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Displayed in the payment footer of printed GST invoices and
+              quotations.
+            </p>
+          </div>
+          <Card className="lg:col-span-8">
+            <CardContent className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Bank Name
+                </Label>
+                <Input
+                  value={form.bank_name || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, bank_name: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Account Number
+                </Label>
+                <Input
+                  className="font-mono"
+                  value={form.bank_account || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, bank_account: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  IFSC Code
+                </Label>
+                <Input
+                  className="font-mono uppercase"
+                  value={form.bank_ifsc || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      bank_ifsc: e.target.value.toUpperCase(),
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Branch
+                </Label>
+                <Input
+                  value={form.bank_branch || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, bank_branch: e.target.value }))
+                  }
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Document Prefixes & Terms Section */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2 border-t border-[#E6E8EC]">
+          <div className="lg:col-span-4 space-y-1 pt-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+              <Hash className="h-4 w-4 text-[#C2410C]" />
+              Numbering &amp; Terms
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Standard prefixes used when generating sequential document numbers
+              and default footer terms.
+            </p>
+          </div>
+          <Card className="lg:col-span-8">
+            <CardContent className="p-5 sm:p-6 space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Quotation</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Quotation
+                  </Label>
                   <Input
+                    className="font-mono text-xs"
                     value={form.quote_prefix}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, quote_prefix: e.target.value }))
                     }
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Invoice</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Invoice
+                  </Label>
                   <Input
+                    className="font-mono text-xs"
                     value={form.invoice_prefix}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, invoice_prefix: e.target.value }))
                     }
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Challan</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Challan
+                  </Label>
                   <Input
+                    className="font-mono text-xs"
                     value={form.challan_prefix}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, challan_prefix: e.target.value }))
                     }
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Vendor Bill</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Vendor Bill
+                  </Label>
                   <Input
+                    className="font-mono text-xs"
                     value={form.bill_prefix}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, bill_prefix: e.target.value }))
@@ -323,89 +399,102 @@ const CompanyProfile = () => {
                   />
                 </div>
               </div>
-            </div>
-
-            <div className="space-y-1">
-              <Label>Default Terms &amp; Conditions</Label>
-              <Textarea
-                rows={3}
-                value={form.terms || ""}
-                onChange={(e) => setForm((p) => ({ ...p, terms: e.target.value }))}
-              />
-            </div>
-
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                disabled={saving}
-                className="bg-[#1558B0] hover:bg-[#0F448B] rounded-xl gap-1.5"
-              >
-                <Save className="w-4 h-4" />
-                {saving ? "Saving..." : "Save Profile"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Default Terms &amp; Conditions
+                </Label>
+                <Textarea
+                  rows={3}
+                  value={form.terms || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, terms: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="flex justify-end pt-2 border-t border-[#EEF0F3]">
+                <Button type="submit" size="sm" disabled={saving}>
+                  <Save className="h-4 w-4" />
+                  {saving ? "Saving..." : "Save Company Profile"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+      </form>
 
       {/* Security / Change Password */}
-      <Card className="border-[#DDE5F0] rounded-2xl">
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#1558B0]" />
-            Change Admin Password
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handlePasswordChange} className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
-            <div className="space-y-1">
-              <Label>Current Password</Label>
-              <Input
-                type="password"
-                required
-                value={passwords.current}
-                onChange={(e) =>
-                  setPasswords((p) => ({ ...p, current: e.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>New Password (min 8)</Label>
-              <Input
-                type="password"
-                required
-                minLength={8}
-                value={passwords.next}
-                onChange={(e) =>
-                  setPasswords((p) => ({ ...p, next: e.target.value }))
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>Confirm New Password</Label>
-              <Input
-                type="password"
-                required
-                minLength={8}
-                value={passwords.confirm}
-                onChange={(e) =>
-                  setPasswords((p) => ({ ...p, confirm: e.target.value }))
-                }
-              />
-            </div>
-            <div className="sm:col-span-3 flex justify-end">
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={pwSaving}
-                className="mj-press rounded-xl border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
-              >
-                {pwSaving ? "Updating..." : "Update Password"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2 border-t border-[#E6E8EC]">
+        <div className="lg:col-span-4 space-y-1 pt-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+            <Lock className="h-4 w-4 text-[#C2410C]" />
+            Admin Password
+          </div>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Use a strong password of at least 8 characters to protect your
+            accounts and GST records.
+          </p>
+        </div>
+        <Card className="lg:col-span-8">
+          <CardContent className="p-5 sm:p-6">
+            <form
+              onSubmit={handlePasswordChange}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
+            >
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Current Password
+                </Label>
+                <Input
+                  type="password"
+                  required
+                  value={passwords.current}
+                  onChange={(e) =>
+                    setPasswords((p) => ({ ...p, current: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  New Password (min 8)
+                </Label>
+                <Input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={passwords.next}
+                  onChange={(e) =>
+                    setPasswords((p) => ({ ...p, next: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Confirm New Password
+                </Label>
+                <Input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={passwords.confirm}
+                  onChange={(e) =>
+                    setPasswords((p) => ({ ...p, confirm: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="sm:col-span-3 flex justify-end pt-2 border-t border-[#EEF0F3]">
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant="outline"
+                  disabled={pwSaving}
+                >
+                  {pwSaving ? "Updating..." : "Update Password"}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </section>
     </div>
   );
 };

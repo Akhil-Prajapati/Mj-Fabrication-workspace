@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FileText,
@@ -10,19 +10,36 @@ import {
   HardHat,
   Plus,
   Users,
-  Truck,
   AlertTriangle,
-  Loader2,
+  ChevronRight,
+  BarChart3,
+  Phone,
 } from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   reportsApi,
   formatINR,
   type DashboardData,
+  type GstReportData,
   type DocType,
 } from "@/api/phpClient";
+import { useUserStore } from "@/stores/user-store";
 import { toast } from "@/hooks/use-toast";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { StatCard } from "@/components/admin/StatCard";
+import { StatusBadge } from "@/components/admin/StatusBadge";
+import { EmptyState } from "@/components/admin/EmptyState";
+import { DashboardSkeleton } from "@/components/admin/LoadingState";
 
 const DOC_LABEL: Record<DocType, string> = {
   quotation: "Quote",
@@ -31,41 +48,49 @@ const DOC_LABEL: Record<DocType, string> = {
   vendor_bill: "Vendor Bill",
 };
 
-const STATUS_BADGE: Record<string, string> = {
-  paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  partially_paid: "bg-amber-50 text-amber-700 border-amber-200",
-  unpaid: "bg-red-50 text-red-700 border-red-200",
-  overdue: "bg-red-100 text-red-800 border-red-300",
-  converted: "bg-blue-50 text-blue-700 border-blue-200",
-  draft: "bg-slate-100 text-slate-700 border-slate-200",
-  sent: "bg-sky-50 text-sky-700 border-sky-200",
-  accepted: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  cancelled: "bg-slate-100 text-slate-500 border-slate-200",
-  new: "bg-blue-50 text-blue-700 border-blue-200",
-  contacted: "bg-amber-50 text-amber-700 border-amber-200",
-  quoted: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  won: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  lost: "bg-slate-100 text-slate-500 border-slate-200",
-};
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function formatCompactINR(val: number): string {
+  const num = Number(val) || 0;
+  if (num >= 100000) return `₹${(num / 100000).toFixed(1)}L`;
+  if (num >= 1000) return `₹${(num / 1000).toFixed(0)}k`;
+  return `₹${num}`;
+}
+
+function formatMonthLabel(ym: string): string {
+  const [y, m] = ym.split("-");
+  const date = new Date(Number(y), Number(m) - 1, 1);
+  if (Number.isNaN(date.getTime())) return ym;
+  return date.toLocaleDateString("en-IN", { month: "short" });
+}
 
 const AdminDashboard = () => {
+  const user = useUserStore((s) => s.user);
   const [data, setData] = useState<DashboardData | null>(null);
+  const [gstData, setGstData] = useState<GstReportData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    reportsApi
-      .dashboard()
-      .then((res) => {
-        if (active) setData(res);
-      })
-      .catch((err) => {
-        if (active) {
+    Promise.allSettled([reportsApi.dashboard(), reportsApi.gst()])
+      .then(([dashRes, gstRes]) => {
+        if (!active) return;
+        if (dashRes.status === "fulfilled") {
+          setData(dashRes.value);
+        } else {
           toast({
             title: "Could not load dashboard",
-            description: err.message,
+            description: dashRes.reason?.message || "Please try again.",
             variant: "destructive",
           });
+        }
+        if (gstRes.status === "fulfilled") {
+          setGstData(gstRes.value);
         }
       })
       .finally(() => {
@@ -76,13 +101,22 @@ const AdminDashboard = () => {
     };
   }, []);
 
+  const firstName = useMemo(() => {
+    const raw = (user?.displayName as string) || (user?.name as string) || "";
+    return raw.trim().split(/\s+/)[0] || "Admin";
+  }, [user]);
+
+  const chartData = useMemo(
+    () =>
+      (gstData?.trend || []).map((row) => ({
+        ...row,
+        label: formatMonthLabel(row.ym),
+      })),
+    [gstData]
+  );
+
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20 text-slate-500 gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-[#1558B0]" />
-        Loading overview...
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   const k = data?.kpis ?? {
@@ -100,74 +134,62 @@ const AdminDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Quick Action Bar */}
-      <div className="bg-white border border-[#DDE5F0] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold text-[#0F172A]">Quick Actions</h2>
-          <p className="text-xs text-slate-500">
-            Period: {data?.month || "Current Month"}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/admin/invoices?new=quotation">
-            <Button size="sm" className="mj-press bg-[#1558B0] hover:bg-[#0F448B] text-white rounded-xl gap-1.5">
-              <Plus className="w-4 h-4" /> New Quotation
+      {/* Greeting Header */}
+      <PageHeader
+        title={`${getGreeting()}, ${firstName}`}
+        description={`Here is your live workshop and accounts summary for ${
+          data?.month || "the current month"
+        }.`}
+        actions={
+          <>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/admin/invoices?new=invoice">
+                <FileText className="h-4 w-4 text-slate-500" />
+                New Invoice
+              </Link>
             </Button>
-          </Link>
-          <Link to="/admin/invoices?new=invoice">
-            <Button size="sm" variant="outline" className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35">
-              <FileText className="w-4 h-4 text-[#1558B0]" /> New Invoice
+            <Button asChild size="sm">
+              <Link to="/admin/invoices?new=quotation">
+                <Plus className="h-4 w-4" />
+                New Quotation
+              </Link>
             </Button>
-          </Link>
-          <Link to="/admin/clients">
-            <Button size="sm" variant="outline" className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300">
-              <Users className="w-4 h-4 text-emerald-600" /> Record Payment
-            </Button>
-          </Link>
-          <Link to="/admin/workers">
-            <Button size="sm" variant="outline" className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-[#FFF3EB] hover:text-[#CF5810] hover:border-[#EA6A1A]/35">
-              <HardHat className="w-4 h-4 text-[#EA6A1A]" /> Mark Attendance
-            </Button>
-          </Link>
-          <Link to="/admin/inventory">
-            <Button size="sm" variant="outline" className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35">
-              <Package className="w-4 h-4 text-slate-500" /> Stock In / Out
-            </Button>
-          </Link>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Primary KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          title="Sales This Month"
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatCard
+          label="Sales This Month"
           value={formatINR(k.month_sales)}
           subtitle={`Collected: ${formatINR(k.month_collected)}`}
           icon={IndianRupee}
-          accent="blue"
+          accent="orange"
+          href="/admin/invoices?tab=invoice"
         />
-        <KpiCard
-          title="Client Receivables"
+        <StatCard
+          label="Client Receivables"
           value={formatINR(k.total_receivable)}
           subtitle="Pending across invoices"
           icon={ArrowDownLeft}
           accent="emerald"
           href="/admin/clients"
         />
-        <KpiCard
-          title="Vendor Payables"
+        <StatCard
+          label="Vendor Payables"
           value={formatINR(k.total_payable)}
           subtitle={`Month bills: ${formatINR(k.month_vendor_bills)}`}
           icon={ArrowUpRight}
-          accent="orange"
+          accent="navy"
           href="/admin/vendors"
         />
-        <KpiCard
-          title="Stock Value"
+        <StatCard
+          label="Stock Value"
           value={formatINR(k.stock_value)}
           subtitle={
             k.low_stock > 0
-              ? `${k.low_stock} item(s) low stock`
+              ? `${k.low_stock} item(s) below minimum`
               : "All materials healthy"
           }
           icon={k.low_stock > 0 ? AlertTriangle : Package}
@@ -176,215 +198,390 @@ const AdminDashboard = () => {
         />
       </div>
 
-      {/* Secondary Snapshot Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <MiniStat
-          label="Open Quotations"
-          value={String(k.open_quotes)}
-          icon={FileText}
-          to="/admin/invoices?tab=quotation"
-        />
-        <MiniStat
-          label="New Website Enquiries"
-          value={String(k.new_enquiries)}
-          icon={MessageSquare}
-          to="/admin/inquiries"
-        />
-        <MiniStat
-          label="Active Workers"
-          value={String(k.active_workers)}
-          icon={HardHat}
-          to="/admin/workers"
-        />
-        <MiniStat
-          label="Low Stock Alerts"
-          value={String(k.low_stock)}
-          icon={Truck}
-          to="/admin/inventory"
-        />
-      </div>
+      {/* Main Split Grid (Chart + Recent Docs left | Operational Panel right) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* Left Primary Column */}
+        <div className="xl:col-span-8 space-y-5 min-w-0">
+          {/* Revenue vs Vendor Bills Chart */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+              <div>
+                <CardTitle>Sales vs Vendor Bills</CardTitle>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Last 6 months billing activity from your ledger
+                </p>
+              </div>
+              <Link
+                to="/admin/reports"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline whitespace-nowrap"
+              >
+                GST Report
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            </CardHeader>
+            <CardContent className="pt-2">
+              {chartData.length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={BarChart3}
+                  title="No billing trend yet"
+                  description="Create invoices or record vendor bills to populate your 6-month trend."
+                />
+              ) : (
+                <>
+                  <div className="flex items-center gap-5 mb-3 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-[#0F172A]" />
+                      Sales Invoices
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-[#EA6A1A]" />
+                      Vendor Bills
+                    </span>
+                  </div>
+                  <div className="h-[260px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={chartData}
+                        barGap={6}
+                        margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+                      >
+                        <CartesianGrid
+                          vertical={false}
+                          stroke="#EEF0F3"
+                          strokeDasharray="3 3"
+                        />
+                        <XAxis
+                          dataKey="label"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fill: "#64748B", fontSize: 12 }}
+                          dy={6}
+                        />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          width={58}
+                          tick={{ fill: "#64748B", fontSize: 11.5 }}
+                          tickFormatter={formatCompactINR}
+                        />
+                        <Tooltip
+                          cursor={{ fill: "#F6F7F9" }}
+                          formatter={(val: number, name: string) => [
+                            formatINR(val),
+                            name === "sales" ? "Sales Invoices" : "Vendor Bills",
+                          ]}
+                          contentStyle={{
+                            backgroundColor: "#FFFFFF",
+                            borderColor: "#E6E8EC",
+                            borderRadius: "10px",
+                            boxShadow:
+                              "0 10px 25px -5px rgba(15,23,42,0.12)",
+                            fontSize: "12px",
+                          }}
+                          labelStyle={{
+                            color: "#0F172A",
+                            fontWeight: 600,
+                            marginBottom: 4,
+                          }}
+                        />
+                        <Bar
+                          dataKey="sales"
+                          fill="#0F172A"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={32}
+                        />
+                        <Bar
+                          dataKey="vendor_bills"
+                          fill="#EA6A1A"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={32}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
 
-      {/* Recent Tables */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 border-[#DDE5F0] rounded-2xl shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base font-bold text-[#0F172A]">
-              Recent Documents
-            </CardTitle>
-            <Link
-              to="/admin/invoices"
-              className="text-xs font-semibold text-[#1558B0] hover:underline"
-            >
-              View all
-            </Link>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-[#F8FAFC] border-y border-[#EDF2F7] text-xs text-slate-500">
-                  <tr>
-                    <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">Number</th>
-                    <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">Party</th>
-                    <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">Type</th>
-                    <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">Amount</th>
-                    <th className="text-center py-2.5 px-4 font-semibold whitespace-nowrap">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EDF2F7]">
-                  {(data?.recent_documents || []).length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-8 text-center text-slate-400">
-                        No documents yet. Create your first quotation.
-                      </td>
-                    </tr>
-                  ) : (
-                    data?.recent_documents.map((doc) => (
-                      <tr key={doc.id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-2.5 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
-                          {doc.doc_number}
-                        </td>
-                        <td className="py-2.5 px-4 text-slate-700 truncate max-w-[180px]">
-                          {doc.party_name}
-                        </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-500 whitespace-nowrap">
-                          {DOC_LABEL[doc.doc_type]}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
-                          {formatINR(doc.grand_total)}
-                        </td>
-                        <td className="py-2.5 px-4 text-center whitespace-nowrap">
-                          <span
-                            className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border capitalize ${
-                              STATUS_BADGE[doc.status] || STATUS_BADGE.draft
-                            }`}
-                          >
-                            {doc.status.replace("_", " ")}
-                          </span>
-                        </td>
+          {/* Recent Documents Table */}
+          <Card className="overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3 border-b border-[#EEF0F3]">
+              <div>
+                <CardTitle>Recent Documents</CardTitle>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Latest quotations, invoices, challans, and bills
+                </p>
+              </div>
+              <Link
+                to="/admin/invoices"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline whitespace-nowrap"
+              >
+                View all
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            </CardHeader>
+            <CardContent className="p-0">
+              {(data?.recent_documents || []).length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={FileText}
+                  title="No documents yet"
+                  description="Create your first quotation or GST tax invoice to get started."
+                  action={
+                    <Button asChild size="sm">
+                      <Link to="/admin/invoices?new=quotation">
+                        <Plus className="h-4 w-4" />
+                        Create Quotation
+                      </Link>
+                    </Button>
+                  }
+                />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[13px]">
+                    <thead className="bg-[#F8F9FB] border-b border-[#EEF0F3] text-[11px] uppercase tracking-[0.04em] text-slate-500">
+                      <tr>
+                        <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                          Number
+                        </th>
+                        <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                          Party
+                        </th>
+                        <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                          Type
+                        </th>
+                        <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">
+                          Amount
+                        </th>
+                        <th className="text-center py-2.5 px-4 font-semibold whitespace-nowrap">
+                          Status
+                        </th>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                    </thead>
+                    <tbody className="divide-y divide-[#EEF0F3]">
+                      {data?.recent_documents.map((doc) => (
+                        <tr
+                          key={doc.id}
+                          className="transition-colors hover:bg-[#F8F9FB]"
+                        >
+                          <td className="py-3 px-4 font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
+                            {doc.doc_number}
+                          </td>
+                          <td className="py-3 px-4 text-slate-700 truncate max-w-[200px]">
+                            {doc.party_name}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
+                            {DOC_LABEL[doc.doc_type]}
+                          </td>
+                          <td className="py-3 px-4 text-right font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
+                            {formatINR(doc.grand_total)}
+                          </td>
+                          <td className="py-3 px-4 text-center whitespace-nowrap">
+                            <StatusBadge status={doc.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
-        <Card className="border-[#DDE5F0] rounded-2xl shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base font-bold text-[#0F172A]">
-              Recent Enquiries
-            </CardTitle>
-            <Link
-              to="/admin/inquiries"
-              className="text-xs font-semibold text-[#1558B0] hover:underline"
-            >
-              Open inbox
-            </Link>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {(data?.recent_enquiries || []).length === 0 ? (
-              <p className="py-6 text-center text-sm text-slate-400">
-                No website enquiries yet.
+        {/* Right-Side Operational Panel */}
+        <div className="xl:col-span-4 space-y-5 min-w-0">
+          {/* Workshop Snapshot */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle>Workshop Snapshot</CardTitle>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Live operational counters
               </p>
-            ) : (
-              data?.recent_enquiries.map((enq) => (
-                <div
-                  key={enq.id}
-                  className="p-3 rounded-xl border border-[#EDF2F7] bg-[#F8FAFC] flex items-start justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#0F172A] truncate">
-                      {enq.name}
-                    </p>
-                    <p className="text-xs text-slate-500">{enq.phone}</p>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-2.5">
+              <SnapshotTile
+                label="Open Quotes"
+                value={k.open_quotes}
+                icon={FileText}
+                to="/admin/invoices?tab=quotation"
+              />
+              <SnapshotTile
+                label="New Enquiries"
+                value={k.new_enquiries}
+                icon={MessageSquare}
+                to="/admin/inquiries"
+                highlight={k.new_enquiries > 0}
+              />
+              <SnapshotTile
+                label="Active Workers"
+                value={k.active_workers}
+                icon={HardHat}
+                to="/admin/workers"
+              />
+              <SnapshotTile
+                label="Low Stock"
+                value={k.low_stock}
+                icon={AlertTriangle}
+                to="/admin/inventory"
+                danger={k.low_stock > 0}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Recent Enquiries Feed */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3 border-b border-[#EEF0F3]">
+              <CardTitle>Recent Enquiries</CardTitle>
+              <Link
+                to="/admin/inquiries"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline whitespace-nowrap"
+              >
+                Open inbox
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            </CardHeader>
+            <CardContent className="pt-3 space-y-2.5">
+              {(data?.recent_enquiries || []).length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={MessageSquare}
+                  title="No enquiries yet"
+                  description="Website contact requests will appear here automatically."
+                />
+              ) : (
+                data?.recent_enquiries.map((enq) => (
+                  <Link
+                    key={enq.id}
+                    to="/admin/inquiries"
+                    className="group block rounded-lg border border-[#EEF0F3] bg-[#F8F9FB] p-3 transition-colors hover:border-[#D5D9E0] hover:bg-white"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[#0F172A] truncate group-hover:text-primary transition-colors">
+                          {enq.name}
+                        </p>
+                        <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-slate-500 tabular-nums">
+                          <Phone className="h-3 w-3 shrink-0" />
+                          {enq.phone}
+                        </p>
+                      </div>
+                      <StatusBadge status={enq.status} showDot={false} />
+                    </div>
                     {enq.project_type && (
-                      <p className="text-[11px] text-slate-600 mt-0.5 truncate">
+                      <p className="mt-1.5 text-[11.5px] text-slate-600 capitalize truncate">
                         {enq.project_type.replace(/-/g, " ")}
                       </p>
                     )}
-                  </div>
-                  <span
-                    className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize ${
-                      STATUS_BADGE[enq.status] || STATUS_BADGE.new
-                    }`}
+                  </Link>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Quick Actions List */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle>Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1">
+              {[
+                {
+                  label: "Record Client Payment",
+                  sub: "Log bank, UPI, or cash receipt",
+                  icon: Users,
+                  to: "/admin/clients",
+                },
+                {
+                  label: "Mark Daily Attendance",
+                  sub: "Present, half-day & overtime",
+                  icon: HardHat,
+                  to: "/admin/workers",
+                },
+                {
+                  label: "Stock In / Out",
+                  sub: "Track raw steel consumption",
+                  icon: Package,
+                  to: "/admin/inventory",
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    className="group flex items-center gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-[#F6F7F9]"
                   >
-                    {enq.status}
-                  </span>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-slate-500 group-hover:border-[#FBD3B6] group-hover:bg-[#FFF4EC] group-hover:text-[#C2410C] transition-colors">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-medium text-[#0F172A] truncate">
+                        {item.label}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {item.sub}
+                      </p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-600 transition-colors" />
+                  </Link>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
 };
 
-function KpiCard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  accent,
-  href,
-}: {
-  title: string;
-  value: string;
-  subtitle: string;
-  icon: React.ComponentType<{ className?: string }>;
-  accent: "blue" | "emerald" | "orange" | "red" | "slate";
-  href?: string;
-}) {
-  const palette = {
-    blue: "bg-blue-50 text-[#1558B0]",
-    emerald: "bg-emerald-50 text-emerald-700",
-    orange: "bg-orange-50 text-orange-700",
-    red: "bg-red-50 text-red-700",
-    slate: "bg-slate-100 text-slate-700",
-  }[accent];
-
-  const inner = (
-    <Card className="border-[#DDE5F0] rounded-2xl shadow-sm hover:border-[#1558B0]/40 transition-colors h-full">
-      <CardContent className="p-5 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-500">{title}</p>
-          <p className="text-2xl font-extrabold text-[#0F172A] mt-1 tracking-tight tabular-nums">
-            {value}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">{subtitle}</p>
-        </div>
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${palette}`}>
-          <Icon className="w-5 h-5" />
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  return href ? <Link to={href}>{inner}</Link> : inner;
-}
-
-function MiniStat({
+function SnapshotTile({
   label,
   value,
   icon: Icon,
   to,
+  highlight = false,
+  danger = false,
 }: {
   label: string;
-  value: string;
+  value: number;
   icon: React.ComponentType<{ className?: string }>;
   to: string;
+  highlight?: boolean;
+  danger?: boolean;
 }) {
   return (
     <Link
       to={to}
-      className="group bg-white border border-[#DDE5F0] rounded-2xl px-4 py-3.5 flex items-center justify-between hover:border-[#1558B0]/40 hover:bg-[#F8FBFF] hover:shadow-sm transition-all duration-150 active:scale-[0.99]"
+      className="group rounded-lg border border-[#EEF0F3] bg-[#F8F9FB] p-3 transition-colors hover:border-[#D5D9E0] hover:bg-white"
     >
-      <div>
-        <p className="text-xs text-slate-500 font-medium">{label}</p>
-        <p className="text-xl font-bold text-[#0F172A] mt-0.5 tabular-nums">{value}</p>
+      <div className="flex items-center justify-between gap-2">
+        <Icon
+          className={`h-4 w-4 shrink-0 ${
+            danger
+              ? "text-[#B42318]"
+              : highlight
+              ? "text-[#C2410C]"
+              : "text-slate-400 group-hover:text-[#0F172A]"
+          }`}
+        />
+        <span
+          className={`font-display text-xl font-bold tabular-nums leading-none ${
+            danger
+              ? "text-[#B42318]"
+              : highlight
+              ? "text-[#C2410C]"
+              : "text-[#0F172A]"
+          }`}
+        >
+          {value}
+        </span>
       </div>
-      <Icon className="w-5 h-5 text-slate-400 group-hover:text-[#1558B0] transition-colors duration-150" />
+      <p className="mt-2 text-[11.5px] font-medium text-slate-600 truncate">
+        {label}
+      </p>
     </Link>
   );
 }

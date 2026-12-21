@@ -1,5 +1,12 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface PaginationBarProps {
   page: number;
@@ -41,31 +48,38 @@ export const PaginationBar = ({
   }
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-[#F8FAFC] border-t border-[#EDF2F7] text-xs text-slate-600">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-[#F8F9FB] border-t border-[#EEF0F3] text-xs text-slate-600">
       <div className="flex flex-wrap items-center gap-3">
-        <span>
-          Showing <strong className="text-[#0F172A]">{start}</strong>–
-          <strong className="text-[#0F172A]">{end}</strong> of{" "}
-          <strong className="text-[#0F172A]">{totalItems}</strong>
+        <span className="tabular-nums">
+          Showing <strong className="font-semibold text-[#0F172A]">{start}</strong>–
+          <strong className="font-semibold text-[#0F172A]">{end}</strong> of{" "}
+          <strong className="font-semibold text-[#0F172A]">{totalItems}</strong>
         </span>
         {onPageSizeChange && (
-          <label className="inline-flex items-center gap-1.5">
-            <span>Rows:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                onPageSizeChange(Number(e.target.value));
+          <div className="inline-flex items-center gap-1.5">
+            <span className="text-slate-500">Rows:</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(v) => {
+                onPageSizeChange(Number(v));
                 onPageChange(1);
               }}
-              className="h-7 rounded-md border border-[#DDE5F0] bg-white px-1.5 text-xs font-medium text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1558B0]/30"
             >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger
+                aria-label="Rows per page"
+                className="h-7 w-[68px] rounded-lg border-border bg-white px-2 text-xs font-medium text-[#0F172A] tabular-nums"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start">
+                {pageSizeOptions.map((opt) => (
+                  <SelectItem key={opt} value={String(opt)} className="text-xs tabular-nums">
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         )}
       </div>
 
@@ -74,7 +88,7 @@ export const PaginationBar = ({
           type="button"
           variant="outline"
           size="icon"
-          className="h-7 w-7 rounded-md border-[#DDE5F0]"
+          className="h-7 w-7 rounded-lg border-border"
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
           aria-label="Previous page"
@@ -92,10 +106,11 @@ export const PaginationBar = ({
               key={p}
               type="button"
               onClick={() => onPageChange(p)}
-              className={`h-7 min-w-[28px] px-2 rounded-md text-xs font-semibold transition-all duration-150 active:scale-95 ${
+              aria-current={p === safePage ? "page" : undefined}
+              className={`h-7 min-w-[28px] px-2 rounded-lg text-xs font-semibold tabular-nums transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35 ${
                 p === safePage
-                  ? "bg-[#1558B0] text-white shadow-sm"
-                  : "border border-[#DDE5F0] bg-white text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
+                  ? "bg-primary text-primary-foreground shadow-[0_1px_2px_rgba(16,24,40,0.08)]"
+                  : "border border-border bg-white text-slate-700 hover:bg-muted hover:text-[#0F172A]"
               }`}
             >
               {p}
@@ -107,7 +122,7 @@ export const PaginationBar = ({
           type="button"
           variant="outline"
           size="icon"
-          className="h-7 w-7 rounded-md border-[#DDE5F0]"
+          className="h-7 w-7 rounded-lg border-border"
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(safePage + 1)}
           aria-label="Next page"

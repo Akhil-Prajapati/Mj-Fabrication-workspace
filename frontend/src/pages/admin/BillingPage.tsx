@@ -6,12 +6,15 @@ import {
   ArrowRightLeft,
   IndianRupee,
   Trash2,
-  Loader2,
   Search,
   X,
+  FileText,
+  Receipt,
+  Clock,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,6 +53,14 @@ import {
   SearchableCombobox,
   type ComboboxOption,
 } from "@/components/admin/SearchableCombobox";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { StatCard } from "@/components/admin/StatCard";
+import { SegmentedTabs } from "@/components/admin/SegmentedTabs";
+import { StatusBadge } from "@/components/admin/StatusBadge";
+import { EmptyState } from "@/components/admin/EmptyState";
+import { TableRowsSkeleton } from "@/components/admin/LoadingState";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { DatePickerField } from "@/components/admin/DatePickerField";
 
 const DOC_LABELS: Record<DocType, string> = {
   quotation: "Quotation",
@@ -58,17 +69,13 @@ const DOC_LABELS: Record<DocType, string> = {
   vendor_bill: "Vendor Bill",
 };
 
-const STATUS_BADGE: Record<string, string> = {
-  paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  partially_paid: "bg-amber-50 text-amber-700 border-amber-200",
-  unpaid: "bg-red-50 text-red-700 border-red-200",
-  overdue: "bg-red-100 text-red-800 border-red-300",
-  converted: "bg-blue-50 text-blue-700 border-blue-200",
-  draft: "bg-slate-100 text-slate-700 border-slate-200",
-  sent: "bg-sky-50 text-sky-700 border-sky-200",
-  accepted: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  cancelled: "bg-slate-100 text-slate-500 border-slate-200",
-};
+const TAB_ITEMS = [
+  { value: "all", label: "All" },
+  { value: "quotation", label: "Quotations" },
+  { value: "invoice", label: "Invoices" },
+  { value: "challan", label: "Challans" },
+  { value: "vendor_bill", label: "Vendor Bills" },
+] as const;
 
 const EMPTY_ITEM = (): DocumentItemInput => ({
   material_id: null,
@@ -154,6 +161,23 @@ const BillingPage = () => {
   // Print preview modal
   const [viewDoc, setViewDoc] = useState<DocumentDetail | null>(null);
 
+  // Delete confirm
+  const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Keep local tab synced with URL ?tab= changes (e.g. from global search or sidebar links)
+  useEffect(() => {
+    const paramTab = searchParams.get("tab") as "all" | DocType | null;
+    if (
+      paramTab &&
+      ["all", "quotation", "invoice", "challan", "vendor_bill"].includes(paramTab) &&
+      paramTab !== tab
+    ) {
+      setTab(paramTab);
+      setPage(1);
+    }
+  }, [searchParams, tab]);
+
   const loadAll = async (filterTab = tab) => {
     setLoading(true);
     try {
@@ -220,6 +244,14 @@ const BillingPage = () => {
     { taxable: 0, tax: 0, grand: 0 }
   );
 
+  // Real summary computed strictly from loaded documents
+  const summaryTotal = docs.reduce((s, d) => s + Number(d.grand_total || 0), 0);
+  const summaryDue = docs.reduce((s, d) => {
+    if (!["invoice", "vendor_bill"].includes(d.doc_type)) return s;
+    return s + Math.max(0, Number(d.grand_total) - Number(d.paid_amount));
+  }, 0);
+  const summaryPaid = docs.filter((d) => d.status === "paid").length;
+
   const filtered = docs.filter((d) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
@@ -267,10 +299,7 @@ const BillingPage = () => {
     keywords: `${m.name} ${m.hsn_code || ""} ${m.category || ""}`,
   }));
 
-  const updateItem = (
-    idx: number,
-    patch: Partial<DocumentItemInput>
-  ) => {
+  const updateItem = (idx: number, patch: Partial<DocumentItemInput>) => {
     setItems((prev) =>
       prev.map((row, i) => (i === idx ? { ...row, ...patch } : row))
     );
@@ -402,11 +431,13 @@ const BillingPage = () => {
     }
   };
 
-  const handleDelete = async (doc: DocumentSummary) => {
-    if (!window.confirm(`Delete ${doc.doc_number}?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await financeApi.remove(doc.id);
+      await financeApi.remove(deleteTarget.id);
       toast({ title: "Document deleted" });
+      setDeleteTarget(null);
       await loadAll(tab);
     } catch (err) {
       toast({
@@ -414,54 +445,17 @@ const BillingPage = () => {
         description: (err as Error).message,
         variant: "destructive",
       });
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="space-y-5">
-      {/* Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 bg-white border border-[#DDE5F0] rounded-xl p-1">
-          {(
-            [
-              ["all", "All"],
-              ["quotation", "Quotations"],
-              ["invoice", "Invoices"],
-              ["challan", "Challans"],
-              ["vendor_bill", "Vendor Bills"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setTab(key);
-                setPage(1);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                tab === key
-                  ? "bg-[#1558B0] text-white"
-                  : "text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-56">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              placeholder="Search doc no., party..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              className="pl-9 rounded-xl bg-white border-[#DDE5F0] h-9 text-sm"
-            />
-          </div>
+      <PageHeader
+        title="Quotes & Billing"
+        description="Create GST quotations, tax invoices, delivery challans, and record supplier bills with printable A4 layouts."
+        actions={
           <Button
             size="sm"
             onClick={() => {
@@ -469,41 +463,135 @@ const BillingPage = () => {
               setItems([EMPTY_ITEM()]);
               setCreateOpen(true);
             }}
-            className="bg-[#1558B0] hover:bg-[#0F448B] rounded-xl gap-1.5 h-9"
           >
             <Plus className="w-4 h-4" /> New Document
           </Button>
+        }
+      />
+
+      {/* Summary Strip (real loaded records) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label={tab === "all" ? "Total Documents" : `${DOC_LABELS[tab]}s`}
+          value={String(docs.length)}
+          subtitle="In current view"
+          icon={FileText}
+          accent="navy"
+        />
+        <StatCard
+          label="Total Value"
+          value={formatINR(summaryTotal)}
+          subtitle="Gross billed amount"
+          icon={Receipt}
+          accent="slate"
+        />
+        <StatCard
+          label="Balance Due"
+          value={formatINR(summaryDue)}
+          subtitle="Unpaid invoices & bills"
+          icon={Clock}
+          accent={summaryDue > 0 ? "orange" : "emerald"}
+          valueClassName={summaryDue > 0 ? "text-[#C2410C]" : "text-[#067647]"}
+        />
+        <StatCard
+          label="Paid Documents"
+          value={String(summaryPaid)}
+          subtitle="Fully settled"
+          icon={CheckCircle2}
+          accent="emerald"
+        />
+      </div>
+
+      {/* Toolbar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <SegmentedTabs
+          items={TAB_ITEMS}
+          value={tab}
+          onChange={(key) => {
+            setTab(key);
+            setPage(1);
+            const next = new URLSearchParams(searchParams);
+            if (key === "all") next.delete("tab");
+            else next.set("tab", key);
+            setSearchParams(next, { replace: true });
+          }}
+        />
+
+        <div className="relative w-full lg:w-72">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
+            placeholder="Search doc no., party, site..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="pl-9 h-9 bg-white text-sm"
+          />
         </div>
       </div>
 
       {/* Table */}
-      <Card className="border-[#DDE5F0] rounded-2xl overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[#F8FAFC] border-b border-[#EDF2F7] text-xs text-slate-500">
+          <table className="w-full text-[13px]">
+            <thead className="bg-[#F8F9FB] border-b border-[#EEF0F3] text-[11px] uppercase tracking-[0.04em] text-slate-500">
               <tr>
-                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Number</th>
-                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Type</th>
-                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Party</th>
-                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Date</th>
-                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Total</th>
-                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Due</th>
-                <th className="text-center py-3 px-4 font-semibold whitespace-nowrap">Status</th>
-                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Actions</th>
+                <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Number
+                </th>
+                <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Type
+                </th>
+                <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Party
+                </th>
+                <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Date
+                </th>
+                <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Total
+                </th>
+                <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Due
+                </th>
+                <th className="text-center py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Status
+                </th>
+                <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDF2F7]">
+            <tbody className="divide-y divide-[#EEF0F3]">
               {loading ? (
-                <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-500">
-                    <Loader2 className="w-5 h-5 animate-spin inline mr-2 text-[#1558B0]" />
-                    Loading documents...
-                  </td>
-                </tr>
+                <TableRowsSkeleton rows={5} cols={8} />
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
-                    No documents found. Click "New Document" to create a quote or GST bill.
+                  <td colSpan={8}>
+                    <EmptyState
+                      icon={FileText}
+                      title="No documents found"
+                      description={
+                        search
+                          ? "Try another document number, party name, or site."
+                          : "Create your first quotation, GST invoice, or vendor bill."
+                      }
+                      action={
+                        !search && (
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              setDocType(tab === "all" ? "quotation" : tab);
+                              setItems([EMPTY_ITEM()]);
+                              setCreateOpen(true);
+                            }}
+                          >
+                            <Plus className="w-4 h-4" /> New Document
+                          </Button>
+                        )
+                      }
+                    />
                   </td>
                 </tr>
               ) : (
@@ -513,43 +601,40 @@ const BillingPage = () => {
                     Number(doc.grand_total) - Number(doc.paid_amount)
                   );
                   return (
-                    <tr key={doc.id} className="hover:bg-[#F8FAFC]">
-                      <td className="py-3 px-4 font-semibold text-[#0F172A] whitespace-nowrap">
+                    <tr
+                      key={doc.id}
+                      className="transition-colors hover:bg-[#F8F9FB]"
+                    >
+                      <td className="py-3 px-4 font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
                         {doc.doc_number}
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
                         {DOC_LABELS[doc.doc_type]}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-medium text-slate-800 truncate max-w-[180px]">
+                        <div className="font-medium text-[#0F172A] truncate max-w-[200px]">
                           {doc.party_name}
                         </div>
                         {doc.site_name && (
-                          <div className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                          <div className="text-[11px] text-slate-400 truncate max-w-[200px]">
                             Site: {doc.site_name}
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
+                      <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap tabular-nums">
                         {doc.doc_date}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold text-[#0F172A] whitespace-nowrap tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
                         {formatINR(doc.grand_total)}
                       </td>
-                      <td className="py-3 px-4 text-right text-xs font-semibold text-orange-600 whitespace-nowrap tabular-nums">
+                      <td className="py-3 px-4 text-right text-xs font-semibold text-[#C2410C] whitespace-nowrap tabular-nums">
                         {["invoice", "vendor_bill"].includes(doc.doc_type) &&
                         due > 0
                           ? formatINR(due)
                           : "—"}
                       </td>
-                      <td className="py-3 px-4 text-center">
-                        <span
-                          className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border capitalize ${
-                            STATUS_BADGE[doc.status] || STATUS_BADGE.draft
-                          }`}
-                        >
-                          {doc.status.replace("_", " ")}
-                        </span>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <StatusBadge status={doc.status} />
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-end gap-1">
@@ -558,7 +643,7 @@ const BillingPage = () => {
                             variant="ghost"
                             aria-label={`View or print ${doc.doc_number}`}
                             title="View / Print A4"
-                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
+                            className="h-8 w-8 text-slate-500 hover:bg-muted hover:text-[#0F172A]"
                             onClick={() => handleViewPrint(doc.id)}
                           >
                             <Printer className="w-4 h-4" />
@@ -568,10 +653,10 @@ const BillingPage = () => {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-7 text-[11px] px-2 rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
+                                className="h-8 text-[11.5px] px-2.5 gap-1"
                                 onClick={() => handleConvert(doc, "invoice")}
                               >
-                                <ArrowRightLeft className="w-3 h-3 text-[#1558B0]" />
+                                <ArrowRightLeft className="w-3 h-3 text-[#C2410C]" />
                                 To Bill
                               </Button>
                             )}
@@ -580,7 +665,7 @@ const BillingPage = () => {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-7 text-[11px] px-2 rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300"
+                                className="h-8 text-[11.5px] px-2.5 gap-1 hover:border-[#ABEFC6] hover:bg-[#ECFDF3] hover:text-[#067647]"
                                 onClick={() => {
                                   setPayDoc(doc);
                                   setPayForm({
@@ -592,7 +677,7 @@ const BillingPage = () => {
                                   });
                                 }}
                               >
-                                <IndianRupee className="w-3 h-3 text-emerald-600" />
+                                <IndianRupee className="w-3 h-3 text-[#067647]" />
                                 {doc.doc_type === "vendor_bill"
                                   ? "Pay"
                                   : "Receive"}
@@ -603,8 +688,8 @@ const BillingPage = () => {
                             variant="ghost"
                             aria-label={`Delete ${doc.doc_number}`}
                             title={`Delete ${doc.doc_number}`}
-                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-red-50 hover:text-[#DC2626]"
-                            onClick={() => handleDelete(doc)}
+                            className="h-8 w-8 text-slate-400 hover:bg-[#FEF3F2] hover:text-[#B42318]"
+                            onClick={() => setDeleteTarget(doc)}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
@@ -626,49 +711,43 @@ const BillingPage = () => {
         />
       </Card>
 
-      {/* Create Document Modal — Zybra-style Tabular Editor */}
+      {/* Create Document Modal — Tabular GST Editor */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-6xl w-[96vw] max-h-[92vh] overflow-y-auto p-0 gap-0 rounded-xl border-[#CBD5E1]">
-          <DialogHeader className="px-6 py-4 border-b border-[#EDF2F7] bg-white sticky top-0 z-10">
+        <DialogContent className="max-w-6xl w-[96vw] max-h-[92vh] overflow-y-auto p-0 gap-0 rounded-2xl border-border">
+          <DialogHeader className="px-6 py-4 border-b border-[#EEF0F3] bg-white sticky top-0 z-10">
             <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
-              <DialogTitle className="text-lg font-bold text-[#0F172A]">
-                {DOC_LABELS[docType]}
-                {enquiryId ? ` · From Enquiry #${enquiryId}` : ""}
-              </DialogTitle>
-              <div className="flex items-center gap-2">
-                {(
-                  [
-                    ["quotation", "Quotation"],
-                    ["invoice", "Invoice"],
-                    ["challan", "Challan"],
-                    ["vendor_bill", "Vendor Bill"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setDocType(key);
-                      setPartyId("");
-                    }}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold border transition-colors ${
-                      docType === key
-                        ? "bg-[#1558B0] text-white border-[#1558B0]"
-                        : "bg-white text-slate-600 border-[#DDE5F0] hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div>
+                <DialogTitle className="font-display text-lg font-semibold text-[#0F172A]">
+                  New {DOC_LABELS[docType]}
+                  {enquiryId ? ` · From Enquiry #${enquiryId}` : ""}
+                </DialogTitle>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {isInterstate
+                    ? "Interstate supply — IGST will be applied automatically."
+                    : "Intrastate supply — CGST + SGST will be split equally."}
+                </p>
               </div>
+              <SegmentedTabs
+                items={[
+                  { value: "quotation", label: "Quotation" },
+                  { value: "invoice", label: "Invoice" },
+                  { value: "challan", label: "Challan" },
+                  { value: "vendor_bill", label: "Vendor Bill" },
+                ]}
+                value={docType}
+                onChange={(key) => {
+                  setDocType(key);
+                  setPartyId("");
+                }}
+              />
             </div>
           </DialogHeader>
 
-          <form onSubmit={handleCreate} className="p-6 space-y-5 bg-white">
-            {/* Top Header Grid (Zybra-style) */}
+          <form onSubmit={handleCreate} className="p-5 sm:p-6 space-y-5 bg-white">
+            {/* Top Header Grid */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-              <div className="md:col-span-4 space-y-1">
-                <Label className="text-xs font-semibold text-red-600">
+              <div className="md:col-span-4 space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
                   {docType === "vendor_bill" ? "Vendor Name *" : "Customer Name *"}
                 </Label>
                 <SearchableCombobox
@@ -687,31 +766,31 @@ const BillingPage = () => {
                 />
               </div>
 
-              <div className="md:col-span-2 space-y-1">
+              <div className="md:col-span-2 space-y-1.5">
                 <Label className="text-xs font-semibold text-slate-700">
                   {docType === "quotation" ? "Quote Date" : "Invoice Date"}
                 </Label>
-                <Input
-                  type="date"
-                  className="h-9 rounded-md border-[#DDE5F0] text-sm"
+                <DatePickerField
+                  aria-label="Document date"
                   value={docDate}
-                  onChange={(e) => setDocDate(e.target.value)}
+                  onChange={setDocDate}
+                  className="h-9 text-sm"
                 />
               </div>
 
-              <div className="md:col-span-2 space-y-1">
+              <div className="md:col-span-2 space-y-1.5">
                 <Label className="text-xs font-semibold text-slate-700">
                   Due Date
                 </Label>
-                <Input
-                  type="date"
-                  className="h-9 rounded-md border-[#DDE5F0] text-sm"
+                <DatePickerField
+                  aria-label="Due date"
                   value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
+                  onChange={setDueDate}
+                  className="h-9 text-sm"
                 />
               </div>
 
-              <div className="md:col-span-2 space-y-1">
+              <div className="md:col-span-2 space-y-1.5">
                 <Label className="text-xs font-semibold text-slate-700">
                   Place of Supply
                 </Label>
@@ -724,41 +803,41 @@ const BillingPage = () => {
                 />
               </div>
 
-              <div className="md:col-span-2 space-y-1">
+              <div className="md:col-span-2 space-y-1.5">
                 <Label className="text-xs font-semibold text-slate-700">
                   Site / Reference
                 </Label>
                 <Input
                   placeholder="e.g. Naroda Shed"
-                  className="h-9 rounded-md border-[#DDE5F0] text-sm"
+                  className="h-9 text-sm"
                   value={siteName}
                   onChange={(e) => setSiteName(e.target.value)}
                 />
               </div>
             </div>
 
-            {/* Zybra-style Bordered Line Items Table */}
-            <div className="border border-[#CBD5E1] rounded-lg overflow-visible">
+            {/* Bordered Line Items Table */}
+            <div className="border border-border rounded-xl overflow-visible">
               <div className="overflow-x-auto overflow-y-visible">
                 <table className="w-full min-w-[780px] border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#CBD5E1] text-slate-700">
-                      <th className="py-2.5 px-3 text-left font-bold border-r border-[#E2E8F0] w-[32%]">
+                    <tr className="bg-[#F8F9FB] border-b border-border text-[11px] uppercase tracking-[0.04em] text-slate-500">
+                      <th className="py-2.5 px-3 text-left font-semibold border-r border-[#EEF0F3] w-[32%]">
                         Item
                       </th>
-                      <th className="py-2.5 px-3 text-left font-bold border-r border-[#E2E8F0] w-[20%]">
+                      <th className="py-2.5 px-3 text-left font-semibold border-r border-[#EEF0F3] w-[20%]">
                         Description / HSN
                       </th>
-                      <th className="py-2.5 px-2 text-right font-bold border-r border-[#E2E8F0] w-[10%]">
+                      <th className="py-2.5 px-2 text-right font-semibold border-r border-[#EEF0F3] w-[10%]">
                         Qty
                       </th>
-                      <th className="py-2.5 px-2 text-right font-bold border-r border-[#E2E8F0] w-[12%]">
+                      <th className="py-2.5 px-2 text-right font-semibold border-r border-[#EEF0F3] w-[12%]">
                         Rate (₹)
                       </th>
-                      <th className="py-2.5 px-2 text-center font-bold border-r border-[#E2E8F0] w-[12%]">
+                      <th className="py-2.5 px-2 text-center font-semibold border-r border-[#EEF0F3] w-[12%]">
                         Tax ({isInterstate ? "IGST" : "GST"})
                       </th>
-                      <th className="py-2.5 px-3 text-right font-bold w-[14%]">
+                      <th className="py-2.5 px-3 text-right font-semibold w-[14%]">
                         Total
                       </th>
                     </tr>
@@ -774,9 +853,9 @@ const BillingPage = () => {
                       return (
                         <tr
                           key={idx}
-                          className="border-b border-[#E2E8F0] align-top"
+                          className="border-b border-[#EEF0F3] align-top"
                         >
-                          <td className="p-2 border-r border-[#E2E8F0]">
+                          <td className="p-2 border-r border-[#EEF0F3]">
                             <SearchableCombobox
                               options={materialOptions}
                               value={
@@ -785,10 +864,10 @@ const BillingPage = () => {
                                   : it.item_name
                               }
                               allowCustomText
-                              placeholder="Search 139 items or type..."
+                              placeholder="Search items or type..."
                               searchPlaceholder="Type item name or HSN..."
                               emptyText="No match — press Enter to use custom name."
-                              buttonClassName="h-8 text-xs border-[#E2E8F0]"
+                              buttonClassName="h-8 text-xs border-input"
                               onChange={(val, opt) => {
                                 if (opt) {
                                   pickMaterial(idx, val);
@@ -801,12 +880,12 @@ const BillingPage = () => {
                               }}
                             />
                             {it.item_name && (
-                              <div className="text-[10px] text-slate-400 mt-1 px-1 truncate">
+                              <div className="text-[10.5px] text-slate-400 mt-1 px-1 truncate">
                                 Selected: {it.item_name}
                               </div>
                             )}
                           </td>
-                          <td className="p-2 border-r border-[#E2E8F0] space-y-1">
+                          <td className="p-2 border-r border-[#EEF0F3] space-y-1">
                             <input
                               type="text"
                               placeholder="Optional note / spec"
@@ -814,7 +893,7 @@ const BillingPage = () => {
                               onChange={(e) =>
                                 updateItem(idx, { description: e.target.value })
                               }
-                              className="w-full h-7 px-2 rounded border border-[#E2E8F0] text-xs focus:outline-none focus:border-[#1558B0]"
+                              className="w-full h-8 px-2 rounded-lg border border-input text-xs text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
                             />
                             <div className="flex items-center gap-1.5 px-1">
                               <span className="text-[10px] text-slate-400 font-medium">
@@ -827,11 +906,11 @@ const BillingPage = () => {
                                 onChange={(e) =>
                                   updateItem(idx, { hsn_code: e.target.value })
                                 }
-                                className="w-24 h-5 px-1 rounded border border-dashed border-[#CBD5E1] text-[10px] text-slate-700 focus:outline-none focus:border-[#1558B0]"
+                                className="w-24 h-5 px-1.5 rounded border border-dashed border-[#D5D9E0] font-mono text-[10px] text-slate-700 focus:outline-none focus:border-ring"
                               />
                             </div>
                           </td>
-                          <td className="p-2 border-r border-[#E2E8F0] space-y-1">
+                          <td className="p-2 border-r border-[#EEF0F3] space-y-1">
                             <input
                               type="number"
                               step="0.01"
@@ -842,7 +921,7 @@ const BillingPage = () => {
                                   quantity: Number(e.target.value || 0),
                                 })
                               }
-                              className="w-full h-8 px-2 rounded border border-[#E2E8F0] text-right text-xs tabular-nums focus:outline-none focus:border-[#1558B0]"
+                              className="w-full h-8 px-2 rounded-lg border border-input text-right text-xs tabular-nums focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
                             />
                             <input
                               type="text"
@@ -850,10 +929,10 @@ const BillingPage = () => {
                               onChange={(e) =>
                                 updateItem(idx, { unit: e.target.value })
                               }
-                              className="w-full h-5 px-1 rounded text-right text-[10px] text-slate-500 uppercase bg-transparent focus:outline-none focus:bg-[#F8FAFC]"
+                              className="w-full h-5 px-1 rounded text-right text-[10px] text-slate-500 uppercase bg-transparent focus:outline-none focus:bg-[#F6F7F9]"
                             />
                           </td>
-                          <td className="p-2 border-r border-[#E2E8F0]">
+                          <td className="p-2 border-r border-[#EEF0F3]">
                             <input
                               type="number"
                               step="0.01"
@@ -864,33 +943,37 @@ const BillingPage = () => {
                                   rate: Number(e.target.value || 0),
                                 })
                               }
-                              className="w-full h-8 px-2 rounded border border-[#E2E8F0] text-right text-xs tabular-nums focus:outline-none focus:border-[#1558B0]"
+                              className="w-full h-8 px-2 rounded-lg border border-input text-right text-xs tabular-nums focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
                             />
                           </td>
-                          <td className="p-2 border-r border-[#E2E8F0]">
-                            <select
-                              value={it.gst_rate}
-                              onChange={(e) =>
-                                updateItem(idx, {
-                                  gst_rate: Number(e.target.value),
-                                })
+                          <td className="p-2 border-r border-[#EEF0F3]">
+                            <Select
+                              value={String(it.gst_rate)}
+                              onValueChange={(v) =>
+                                updateItem(idx, { gst_rate: Number(v) })
                               }
-                              className="w-full h-8 px-1.5 rounded border border-[#E2E8F0] bg-white text-xs text-center focus:outline-none focus:border-[#1558B0]"
                             >
-                              <option value={0}>0% (Nil)</option>
-                              <option value={5}>
-                                {isInterstate ? "IGST 5%" : "GST 5%"}
-                              </option>
-                              <option value={12}>
-                                {isInterstate ? "IGST 12%" : "GST 12%"}
-                              </option>
-                              <option value={18}>
-                                {isInterstate ? "IGST 18%" : "GST 18%"}
-                              </option>
-                              <option value={28}>
-                                {isInterstate ? "IGST 28%" : "GST 28%"}
-                              </option>
-                            </select>
+                              <SelectTrigger className="h-8 text-xs px-2">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="0" className="text-xs">
+                                  0% (Nil)
+                                </SelectItem>
+                                <SelectItem value="5" className="text-xs">
+                                  {isInterstate ? "IGST 5%" : "GST 5%"}
+                                </SelectItem>
+                                <SelectItem value="12" className="text-xs">
+                                  {isInterstate ? "IGST 12%" : "GST 12%"}
+                                </SelectItem>
+                                <SelectItem value="18" className="text-xs">
+                                  {isInterstate ? "IGST 18%" : "GST 18%"}
+                                </SelectItem>
+                                <SelectItem value="28" className="text-xs">
+                                  {isInterstate ? "IGST 28%" : "GST 28%"}
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
                           </td>
                           <td className="p-2 text-right">
                             <div className="flex items-center justify-end gap-1.5 h-8">
@@ -908,7 +991,7 @@ const BillingPage = () => {
                                       : p
                                   )
                                 }
-                                className="w-5 h-5 rounded-full inline-flex items-center justify-center text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                className="w-6 h-6 rounded-md inline-flex items-center justify-center text-slate-400 hover:bg-[#FEF3F2] hover:text-[#B42318]"
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
@@ -919,23 +1002,23 @@ const BillingPage = () => {
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="bg-[#F8FAFC]">
-                      <td colSpan={2} className="py-2 px-3">
+                    <tr className="bg-[#F8F9FB]">
+                      <td colSpan={2} className="py-2.5 px-3">
                         <button
                           type="button"
                           onClick={() => setItems((p) => [...p, EMPTY_ITEM()])}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1558B0] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                         >
                           <Plus className="w-3.5 h-3.5" /> Add Row
                         </button>
                       </td>
-                      <td className="py-2 px-2 text-right font-semibold text-slate-700 tabular-nums">
+                      <td className="py-2.5 px-2 text-right font-semibold text-slate-700 tabular-nums">
                         {items
                           .reduce((s, r) => s + (Number(r.quantity) || 0), 0)
                           .toFixed(2)}
                       </td>
                       <td colSpan={2} />
-                      <td className="py-2 px-3 text-right font-bold text-[#0F172A] tabular-nums">
+                      <td className="py-2.5 px-3 text-right font-bold text-[#0F172A] tabular-nums">
                         {formatINR(liveTotals.taxable)}
                       </td>
                     </tr>
@@ -944,27 +1027,27 @@ const BillingPage = () => {
               </div>
             </div>
 
-            {/* Bottom Summary Grid (Zybra-style) */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start pt-1">
-              <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
+            {/* Bottom Summary Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start pt-1">
+              <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-700">
                     Terms &amp; Conditions
                   </Label>
                   <Textarea
                     rows={3}
-                    className="text-xs rounded-md border-[#DDE5F0] bg-[#F8FAFC]"
+                    className="text-xs bg-[#F8F9FB] text-slate-600"
                     value={company?.terms || "General Terms & Conditions apply."}
                     readOnly
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-700">
                     Notes / Remarks
                   </Label>
                   <Textarea
                     rows={3}
-                    className="text-xs rounded-md border-[#DDE5F0]"
+                    className="text-xs"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Thank you for your business."
@@ -972,10 +1055,10 @@ const BillingPage = () => {
                 </div>
               </div>
 
-              <div className="md:col-span-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2 text-sm">
+              <div className="md:col-span-5 bg-[#F8F9FB] border border-border rounded-xl p-4 space-y-2 text-[13px]">
                 <div className="flex justify-between text-slate-600 tabular-nums">
                   <span>Subtotal</span>
-                  <span className="font-medium">
+                  <span className="font-medium text-[#0F172A]">
                     {formatINR(liveTotals.taxable)}
                   </span>
                 </div>
@@ -1004,7 +1087,7 @@ const BillingPage = () => {
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline font-extrabold text-xl text-[#0F172A] pt-2 border-t border-[#CBD5E1] tabular-nums">
+                <div className="flex justify-between items-baseline font-display font-bold text-xl text-[#0F172A] pt-2.5 border-t border-border tabular-nums">
                   <span>Total</span>
                   <span>{formatINR(Math.round(liveTotals.grand))}</span>
                 </div>
@@ -1012,20 +1095,16 @@ const BillingPage = () => {
             </div>
 
             {/* Footer Action Bar */}
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#EDF2F7]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#EEF0F3]">
               <Button
                 type="button"
+                size="sm"
                 variant="outline"
-                className="rounded-md border-[#CBD5E1] px-5"
                 onClick={() => setCreateOpen(false)}
               >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={saving}
-                className="bg-[#1558B0] hover:bg-[#0F448B] rounded-md px-6 font-semibold"
-              >
+              <Button type="submit" size="sm" disabled={saving} className="px-5">
                 {saving ? "Saving..." : `Save ${DOC_LABELS[docType]}`}
               </Button>
             </div>
@@ -1045,34 +1124,40 @@ const BillingPage = () => {
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleRecordPayment} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Amount (₹)</Label>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Amount (₹)
+                </Label>
                 <Input
                   type="number"
                   step="0.01"
                   required
+                  className="tabular-nums"
                   value={payForm.amount}
                   onChange={(e) =>
                     setPayForm((p) => ({ ...p, amount: e.target.value }))
                   }
                 />
               </div>
-              <div className="space-y-1">
-                <Label>Date</Label>
-                <Input
-                  type="date"
-                  required
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Date
+                </Label>
+                <DatePickerField
+                  aria-label="Payment date"
                   value={payForm.payment_date}
-                  onChange={(e) =>
-                    setPayForm((p) => ({ ...p, payment_date: e.target.value }))
+                  onChange={(iso) =>
+                    setPayForm((p) => ({ ...p, payment_date: iso }))
                   }
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Mode</Label>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Mode
+                </Label>
                 <Select
                   value={payForm.payment_mode}
                   onValueChange={(v) =>
@@ -1093,8 +1178,10 @@ const BillingPage = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>UTR / Ref No.</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  UTR / Ref No.
+                </Label>
                 <Input
                   value={payForm.reference_no}
                   onChange={(e) =>
@@ -1103,9 +1190,10 @@ const BillingPage = () => {
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF0F3]">
               <Button
                 type="button"
+                size="sm"
                 variant="outline"
                 onClick={() => setPayDoc(null)}
               >
@@ -1113,8 +1201,9 @@ const BillingPage = () => {
               </Button>
               <Button
                 type="submit"
+                size="sm"
                 disabled={saving}
-                className="bg-emerald-600 hover:bg-emerald-700"
+                className="bg-[#067647] text-white hover:bg-[#055B37]"
               >
                 {saving ? "Saving..." : "Save Payment"}
               </Button>
@@ -1128,9 +1217,10 @@ const BillingPage = () => {
         <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto print:max-w-none print:shadow-none print:border-0">
           {viewDoc && (
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 print:hidden border-b pb-3 pr-6">
-                <span className="font-bold text-[#0F172A]">
-                  {DOC_LABELS[viewDoc.doc_type]} — {viewDoc.doc_number}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 print:hidden border-b border-[#EEF0F3] pb-3 pr-8">
+                <span className="font-semibold text-[#0F172A]">
+                  {DOC_LABELS[viewDoc.doc_type]} —{" "}
+                  <span className="tabular-nums">{viewDoc.doc_number}</span>
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {viewDoc.doc_type === "quotation" &&
@@ -1148,7 +1238,6 @@ const BillingPage = () => {
                         </Button>
                         <Button
                           size="sm"
-                          className="bg-[#1558B0] hover:bg-[#0F448B]"
                           onClick={() => {
                             handleConvert(viewDoc, "invoice");
                             setViewDoc(null);
@@ -1162,19 +1251,18 @@ const BillingPage = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => window.print()}
-                    className="gap-1.5"
                   >
                     <Printer className="w-4 h-4" /> Print A4
                   </Button>
                 </div>
               </div>
 
-              {/* A4 Printable Sheet (Zybra-style GST Invoice Layout) */}
+              {/* A4 Printable Sheet (Executive Clean GST Invoice Layout) */}
               <div className="bg-white border border-slate-800 text-[11px] text-slate-900 overflow-x-auto">
                 {/* Top Header */}
                 <div className="p-4 flex justify-between items-start border-b border-slate-800">
                   <div className="space-y-0.5 max-w-[75%]">
-                    <h2 className="text-xl font-extrabold tracking-tight text-black">
+                    <h2 className="text-xl font-extrabold tracking-tight text-[#0F172A]">
                       {company?.business_name || "MJ FABRICATION"}
                     </h2>
                     {company?.address && (
@@ -1193,7 +1281,7 @@ const BillingPage = () => {
                       {company?.pan ? `PAN: ${company.pan}` : ""}
                     </p>
                   </div>
-                  <div className="text-right font-semibold text-sm text-slate-800">
+                  <div className="text-right font-bold uppercase tracking-wide text-xs text-[#0F172A]">
                     {DOC_LABELS[viewDoc.doc_type]}
                   </div>
                 </div>
@@ -1201,20 +1289,23 @@ const BillingPage = () => {
                 {/* Party & Doc Meta Box */}
                 <div className="grid grid-cols-2 border-b border-slate-800">
                   <div className="border-r border-slate-800">
-                    <div className="bg-[#60A5FA] text-black font-bold px-2.5 py-0.5 border-b border-slate-800">
+                    <div className="bg-[#E9EEF5] text-[#0F172A] font-bold px-2.5 py-1 border-b border-slate-800">
                       {viewDoc.doc_type === "vendor_bill" ? "Vendor" : "Bill To"}
                     </div>
                     <div className="p-2.5 space-y-0.5 leading-snug">
                       <p className="font-bold text-xs">{viewDoc.party_name}</p>
                       {viewDoc.party_company && <p>{viewDoc.party_company}</p>}
                       {viewDoc.party_address && (
-                        <p className="whitespace-pre-line">{viewDoc.party_address}</p>
+                        <p className="whitespace-pre-line">
+                          {viewDoc.party_address}
+                        </p>
                       )}
                       {viewDoc.party_phone && <p>Ph: {viewDoc.party_phone}</p>}
                       <p>
                         Place of Supply:{" "}
-                        {INDIAN_STATES.find((s) => s.code === viewDoc.place_of_supply)
-                          ?.name || "Gujarat"}{" "}
+                        {INDIAN_STATES.find(
+                          (s) => s.code === viewDoc.place_of_supply
+                        )?.name || "Gujarat"}{" "}
                         ({viewDoc.place_of_supply})
                       </p>
                       {viewDoc.party_gstin && (
@@ -1228,7 +1319,7 @@ const BillingPage = () => {
                       )}
                     </div>
                   </div>
-                  <div className="p-2.5 space-y-1 text-xs">
+                  <div className="p-2.5 space-y-1 text-xs tabular-nums">
                     <p>
                       <span className="font-bold">
                         {viewDoc.doc_type === "quotation"
@@ -1258,7 +1349,7 @@ const BillingPage = () => {
                 {/* Line Items Table */}
                 <table className="w-full border-collapse">
                   <thead>
-                    <tr className="bg-[#60A5FA] text-black border-b border-slate-800">
+                    <tr className="bg-[#E9EEF5] text-[#0F172A] border-b border-slate-800">
                       <th
                         rowSpan={2}
                         className="border-r border-slate-800 p-1.5 text-left w-8"
@@ -1310,7 +1401,7 @@ const BillingPage = () => {
                         Amount
                       </th>
                     </tr>
-                    <tr className="bg-[#60A5FA] text-black border-b border-slate-800">
+                    <tr className="bg-[#E9EEF5] text-[#0F172A] border-b border-slate-800">
                       <th className="border-r border-slate-800 p-1 text-center w-10">
                         %
                       </th>
@@ -1329,7 +1420,7 @@ const BillingPage = () => {
                       )}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="tabular-nums">
                     {viewDoc.items.map((it, idx) => {
                       const base = Number(it.quantity) * Number(it.rate);
                       const taxable =
@@ -1390,7 +1481,6 @@ const BillingPage = () => {
                         </tr>
                       );
                     })}
-                    {/* Minimum visual height spacer row */}
                     <tr className="h-32">
                       <td className="border-r border-slate-800" />
                       <td className="border-r border-slate-800" />
@@ -1408,7 +1498,7 @@ const BillingPage = () => {
                     </tr>
                   </tbody>
                   <tfoot>
-                    <tr className="bg-[#60A5FA] text-black font-bold border-y border-slate-800">
+                    <tr className="bg-[#E9EEF5] text-[#0F172A] font-bold border-y border-slate-800 tabular-nums">
                       <td
                         colSpan={3}
                         className="border-r border-slate-800 p-1.5"
@@ -1479,7 +1569,7 @@ const BillingPage = () => {
                     </div>
                   </div>
                   <div className="col-span-5 flex flex-col justify-between">
-                    <div className="space-y-1 text-xs">
+                    <div className="space-y-1 text-xs tabular-nums">
                       <div className="flex justify-between px-3 pt-2">
                         <span className="font-semibold">Subtotal:</span>
                         <span>{formatINR(viewDoc.taxable_total)}</span>
@@ -1492,22 +1582,22 @@ const BillingPage = () => {
                       ) : (
                         <>
                           <div className="flex justify-between px-3">
-                            <span className="font-semibold">CGST 9%:</span>
+                            <span className="font-semibold">CGST:</span>
                             <span>{formatINR(viewDoc.cgst_total)}</span>
                           </div>
                           <div className="flex justify-between px-3">
-                            <span className="font-semibold">SGST 9%:</span>
+                            <span className="font-semibold">SGST:</span>
                             <span>{formatINR(viewDoc.sgst_total)}</span>
                           </div>
                         </>
                       )}
-                      <div className="flex justify-between bg-[#60A5FA] text-black font-bold px-3 py-1.5 border-y border-slate-800 mt-1">
+                      <div className="flex justify-between bg-[#E9EEF5] text-[#0F172A] font-bold px-3 py-1.5 border-y border-slate-800 mt-1">
                         <span>Total :</span>
                         <span>{formatINR(viewDoc.grand_total)}</span>
                       </div>
                       {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
                         Number(viewDoc.paid_amount) > 0 && (
-                          <div className="flex justify-between px-3 pt-1 text-emerald-700 font-semibold">
+                          <div className="flex justify-between px-3 pt-1 text-[#067647] font-semibold">
                             <span>Paid:</span>
                             <span>{formatINR(viewDoc.paid_amount)}</span>
                           </div>
@@ -1529,6 +1619,16 @@ const BillingPage = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={`Delete ${deleteTarget?.doc_number || "document"}?`}
+        description="This document will be permanently deleted from billing records."
+        confirmLabel="Delete Document"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };

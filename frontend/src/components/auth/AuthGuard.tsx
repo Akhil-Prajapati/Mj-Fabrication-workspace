@@ -40,9 +40,9 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F4F7FC]">
+      <div className="min-h-screen flex items-center justify-center bg-[#F6F7F9]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-[#1558B0]/25 border-t-[#1558B0] animate-spin" />
+          <div className="w-8 h-8 rounded-full border-2 border-[#C2410C]/20 border-t-[#C2410C] animate-spin" />
           <p className="text-sm text-slate-600 font-medium">
             Verifying session...
           </p>

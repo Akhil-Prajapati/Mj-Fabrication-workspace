@@ -6,11 +6,15 @@ import {
   IndianRupee,
   Pencil,
   Trash2,
-  Loader2,
   Printer,
+  Users,
+  Truck,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,6 +42,12 @@ import {
 } from "@/api/phpClient";
 import { toast } from "@/hooks/use-toast";
 import { PaginationBar } from "@/components/admin/PaginationBar";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { StatCard } from "@/components/admin/StatCard";
+import { EmptyState } from "@/components/admin/EmptyState";
+import { TableRowsSkeleton } from "@/components/admin/LoadingState";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { DatePickerField } from "@/components/admin/DatePickerField";
 
 interface PartiesPageProps {
   mode: "client" | "vendor";
@@ -55,6 +65,13 @@ const emptyParty = (mode: "client" | "vendor"): Partial<PartyRecord> => ({
   opening_balance: 0,
   notes: "",
 });
+
+function partyInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 const PartiesPage = ({ mode }: PartiesPageProps) => {
   const isClient = mode === "client";
@@ -86,6 +103,10 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
     closing_balance: number;
   } | null>(null);
 
+  // Delete confirm
+  const [deleteTarget, setDeleteTarget] = useState<PartyRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   const load = async () => {
     setLoading(true);
     try {
@@ -103,6 +124,8 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
   };
 
   useEffect(() => {
+    setPage(1);
+    setSearch("");
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
@@ -138,10 +161,16 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
     setSaving(true);
     try {
       if (form.id) {
-        await partiesApi.update(form.id, { ...form, party_type: form.party_type || mode });
+        await partiesApi.update(form.id, {
+          ...form,
+          party_type: form.party_type || mode,
+        });
         toast({ title: `${isClient ? "Client" : "Vendor"} updated` });
       } else {
-        await partiesApi.create({ ...form, party_type: form.party_type || mode });
+        await partiesApi.create({
+          ...form,
+          party_type: form.party_type || mode,
+        });
         toast({ title: `${isClient ? "Client" : "Vendor"} added` });
       }
       setEditOpen(false);
@@ -157,11 +186,13 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
     }
   };
 
-  const handleDelete = async (party: PartyRecord) => {
-    if (!window.confirm(`Delete ${party.name}?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await partiesApi.remove(party.id);
-      toast({ title: "Deleted" });
+      await partiesApi.remove(deleteTarget.id);
+      toast({ title: `${isClient ? "Client" : "Vendor"} deleted` });
+      setDeleteTarget(null);
       await load();
     } catch (err) {
       toast({
@@ -169,6 +200,8 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
         description: (err as Error).message,
         variant: "destructive",
       });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -233,56 +266,77 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
 
   return (
     <div className="space-y-5">
+      <PageHeader
+        title={isClient ? "Clients & Payments" : "Vendors & Payables"}
+        description={
+          isClient
+            ? "Manage customer accounts, GSTIN details, payment receipts, and printable ledger statements."
+            : "Manage steel suppliers and job-work vendors, bills, payouts, and running account balances."
+        }
+        actions={
+          <Button
+            size="sm"
+            onClick={() => {
+              setForm(emptyParty(mode));
+              setEditOpen(true);
+            }}
+          >
+            <Plus className="w-4 h-4" />
+            Add {isClient ? "Client" : "Vendor"}
+          </Button>
+        }
+      />
+
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-[#DDE5F0] rounded-2xl">
-          <CardContent className="p-5">
-            <p className="text-xs text-slate-500 font-semibold">
-              {isClient ? "Total Invoiced" : "Total Vendor Bills"}
-            </p>
-            <p className="text-2xl font-extrabold text-[#0F172A] mt-1 tabular-nums">
-              {formatINR(totalPrimary)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="border-[#DDE5F0] rounded-2xl">
-          <CardContent className="p-5">
-            <p className="text-xs text-slate-500 font-semibold">
-              {isClient ? "Total Received" : "Total Paid Out"}
-            </p>
-            <p className="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">
-              {formatINR(totalSettled)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="border-[#DDE5F0] rounded-2xl">
-          <CardContent className="p-5">
-            <p className="text-xs text-slate-500 font-semibold">
-              {isClient ? "Net Receivable" : "Net Payable / Balance"}
-            </p>
-            <p
-              className={`text-2xl font-extrabold mt-1 tabular-nums ${
-                totalBalance > 0
-                  ? "text-orange-600"
-                  : totalBalance < 0
-                  ? "text-red-600"
-                  : "text-[#0F172A]"
-              }`}
-            >
-              {formatINR(Math.abs(totalBalance))}
-              {totalBalance !== 0 && (
-                <span className="text-xs font-semibold ml-1.5 text-slate-500">
-                  {totalBalance > 0 ? "Dr (To Receive)" : "Cr (To Pay)"}
-                </span>
-              )}
-            </p>
-          </CardContent>
-        </Card>
+        <StatCard
+          label={isClient ? "Total Invoiced" : "Total Vendor Bills"}
+          value={formatINR(totalPrimary)}
+          subtitle={`${rows.length} ${isClient ? "client" : "vendor"} account(s)`}
+          icon={Receipt}
+          accent="navy"
+        />
+        <StatCard
+          label={isClient ? "Total Received" : "Total Paid Out"}
+          value={formatINR(totalSettled)}
+          subtitle={isClient ? "Collections recorded" : "Vendor settlements"}
+          icon={isClient ? ArrowDownLeft : ArrowUpRight}
+          accent="emerald"
+          valueClassName="text-[#067647]"
+        />
+        <StatCard
+          label={isClient ? "Net Receivable" : "Net Payable / Balance"}
+          value={`${formatINR(Math.abs(totalBalance))}${
+            totalBalance !== 0 ? (totalBalance > 0 ? " Dr" : " Cr") : ""
+          }`}
+          subtitle={
+            totalBalance === 0
+              ? "All accounts settled"
+              : totalBalance > 0
+              ? "To receive"
+              : "To pay"
+          }
+          icon={IndianRupee}
+          accent={
+            totalBalance > 0
+              ? "orange"
+              : totalBalance < 0
+              ? "red"
+              : "slate"
+          }
+          valueClassName={
+            totalBalance > 0
+              ? "text-[#C2410C]"
+              : totalBalance < 0
+              ? "text-[#B42318]"
+              : "text-[#0F172A]"
+          }
+        />
       </div>
 
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative w-full sm:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             placeholder={`Search ${isClient ? "clients" : "vendors"} by name, phone, GSTIN...`}
@@ -291,67 +345,86 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="pl-9 h-9 rounded-xl bg-white border-[#DDE5F0] text-sm"
+            className="pl-9 h-9 bg-white text-sm"
           />
         </div>
-        <Button
-          size="sm"
-          onClick={() => {
-            setForm(emptyParty(mode));
-            setEditOpen(true);
-          }}
-          className="bg-[#1558B0] hover:bg-[#0F448B] h-9 rounded-xl gap-1.5"
-        >
-          <Plus className="w-4 h-4" />
-          Add {isClient ? "Client" : "Vendor"}
-        </Button>
+        <span className="text-xs text-slate-500 tabular-nums">
+          {filtered.length} matching {isClient ? "client" : "vendor"}(s)
+        </span>
       </div>
 
       {/* Table */}
-      <Card className="border-[#DDE5F0] rounded-2xl overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[#F8FAFC] border-b border-[#EDF2F7] text-xs text-slate-500">
+          <table className="w-full text-[13px]">
+            <thead className="bg-[#F8F9FB] border-b border-[#EEF0F3] text-[11px] uppercase tracking-[0.04em] text-slate-500">
               <tr>
-                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Party</th>
-                <th className="text-left py-3 px-4 font-semibold whitespace-nowrap">Contact / GSTIN</th>
-                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">
+                <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Party
+                </th>
+                <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Contact / GSTIN
+                </th>
+                <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">
                   {isClient ? "Invoiced" : "Billed"}
                 </th>
-                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">
+                <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">
                   {isClient ? "Received" : "Paid"}
                 </th>
-                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Balance</th>
-                <th className="text-right py-3 px-4 font-semibold whitespace-nowrap">Actions</th>
+                <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Balance
+                </th>
+                <th className="text-right py-2.5 px-4 font-semibold whitespace-nowrap">
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDF2F7]">
+            <tbody className="divide-y divide-[#EEF0F3]">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
-                    <Loader2 className="w-5 h-5 animate-spin inline mr-2 text-[#1558B0]" />
-                    Loading...
-                  </td>
-                </tr>
+                <TableRowsSkeleton rows={5} cols={6} />
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-400">
-                    No {isClient ? "clients" : "vendors"} found.
+                  <td colSpan={6}>
+                    <EmptyState
+                      icon={isClient ? Users : Truck}
+                      title={`No ${isClient ? "clients" : "vendors"} found`}
+                      description={
+                        search
+                          ? "Try a different name, phone number, or GSTIN."
+                          : `Add your first ${
+                              isClient ? "client" : "vendor"
+                            } to start billing and tracking ledgers.`
+                      }
+                    />
                   </td>
                 </tr>
               ) : (
                 pagedRows.map((p) => {
                   const bal = Number(p.balance || 0);
                   return (
-                    <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                    <tr
+                      key={p.id}
+                      className="transition-colors hover:bg-[#F8F9FB]"
+                    >
                       <td className="py-3 px-4">
-                        <p className="font-semibold text-[#0F172A]">{p.name}</p>
-                        {p.company_name && (
-                          <p className="text-xs text-slate-500">{p.company_name}</p>
-                        )}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F2F4F7] border border-[#E4E7EC] text-[10.5px] font-bold text-[#0F172A]">
+                            {partyInitials(p.name)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#0F172A] truncate">
+                              {p.name}
+                            </p>
+                            {p.company_name && (
+                              <p className="text-xs text-slate-500 truncate">
+                                {p.company_name}
+                              </p>
+                            )}
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-600">
-                        <div>{p.phone || "—"}</div>
+                        <div className="tabular-nums">{p.phone || "—"}</div>
                         {p.gstin && (
                           <div className="font-mono text-[11px] text-slate-500">
                             {p.gstin}
@@ -361,23 +434,25 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                       <td className="py-3 px-4 text-right text-slate-700 whitespace-nowrap tabular-nums">
                         {formatINR(isClient ? p.total_invoiced : p.total_billed)}
                       </td>
-                      <td className="py-3 px-4 text-right text-emerald-700 font-medium whitespace-nowrap tabular-nums">
+                      <td className="py-3 px-4 text-right text-[#067647] font-medium whitespace-nowrap tabular-nums">
                         {formatINR(isClient ? p.total_received : p.total_paid)}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold whitespace-nowrap tabular-nums">
+                      <td className="py-3 px-4 text-right font-semibold whitespace-nowrap tabular-nums">
                         <span
                           className={
                             bal > 0
-                              ? "text-orange-600"
+                              ? "text-[#C2410C]"
                               : bal < 0
-                              ? "text-red-600"
-                              : "text-emerald-700"
+                              ? "text-[#B42318]"
+                              : "text-[#067647]"
                           }
                         >
-                          {formatINR(Math.abs(bal))}{" "}
-                          <span className="text-[10px] font-semibold">
-                            {bal > 0 ? "Dr" : bal < 0 ? "Cr" : ""}
-                          </span>
+                          {formatINR(Math.abs(bal))}
+                          {bal !== 0 && (
+                            <span className="text-[10.5px] font-semibold ml-1 text-slate-500">
+                              {bal > 0 ? "Dr" : "Cr"}
+                            </span>
+                          )}
                         </span>
                       </td>
                       <td className="py-3 px-4">
@@ -385,19 +460,19 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-8 px-2.5 text-xs rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
+                            className="h-8 px-2.5 text-xs gap-1"
                             onClick={() => openLedger(p)}
                           >
-                            <BookOpen className="w-3.5 h-3.5 text-[#1558B0]" />
+                            <BookOpen className="w-3.5 h-3.5 text-slate-500" />
                             Ledger
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-8 px-2.5 text-xs rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300"
+                            className="h-8 px-2.5 text-xs gap-1 hover:border-[#ABEFC6] hover:bg-[#ECFDF3] hover:text-[#067647]"
                             onClick={() => setPayParty(p)}
                           >
-                            <IndianRupee className="w-3.5 h-3.5 text-emerald-600" />
+                            <IndianRupee className="w-3.5 h-3.5 text-[#067647]" />
                             {isClient ? "Receive" : "Pay"}
                           </Button>
                           <Button
@@ -405,7 +480,7 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                             variant="ghost"
                             aria-label={`Edit ${p.name}`}
                             title={`Edit ${p.name}`}
-                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
+                            className="h-8 w-8 text-slate-400 hover:bg-muted hover:text-[#0F172A]"
                             onClick={() => {
                               setForm({ ...p });
                               setEditOpen(true);
@@ -418,8 +493,8 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                             variant="ghost"
                             aria-label={`Delete ${p.name}`}
                             title={`Delete ${p.name}`}
-                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-red-50 hover:text-[#DC2626]"
-                            onClick={() => handleDelete(p)}
+                            className="h-8 w-8 text-slate-400 hover:bg-[#FEF3F2] hover:text-[#B42318]"
+                            onClick={() => setDeleteTarget(p)}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
@@ -450,17 +525,23 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveParty} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Contact / Party Name *</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Contact / Party Name *
+                </Label>
                 <Input
                   required
                   value={form.name || ""}
-                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, name: e.target.value }))
+                  }
                 />
               </div>
-              <div className="space-y-1">
-                <Label>Company Name</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Company Name
+                </Label>
                 <Input
                   value={form.company_name || ""}
                   onChange={(e) =>
@@ -468,33 +549,49 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                   }
                 />
               </div>
-              <div className="space-y-1">
-                <Label>Phone</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Phone
+                </Label>
                 <Input
                   value={form.phone || ""}
-                  onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={form.email || ""}
-                  onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label>GSTIN</Label>
-                <Input
-                  placeholder="24AAAAA0000A1Z5"
-                  value={form.gstin || ""}
                   onChange={(e) =>
-                    setForm((p) => ({ ...p, gstin: e.target.value.toUpperCase() }))
+                    setForm((p) => ({ ...p, phone: e.target.value }))
                   }
                 />
               </div>
-              <div className="space-y-1">
-                <Label>State</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Email
+                </Label>
+                <Input
+                  type="email"
+                  value={form.email || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, email: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  GSTIN
+                </Label>
+                <Input
+                  className="font-mono uppercase"
+                  placeholder="24AAAAA0000A1Z5"
+                  value={form.gstin || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      gstin: e.target.value.toUpperCase(),
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  State
+                </Label>
                 <Select
                   value={form.state_code || "24"}
                   onValueChange={(v) => setForm((p) => ({ ...p, state_code: v }))}
@@ -511,8 +608,10 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>Party Type</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Party Type
+                </Label>
                 <Select
                   value={form.party_type || mode}
                   onValueChange={(v) =>
@@ -532,11 +631,14 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>Opening Balance (₹)</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Opening Balance (₹)
+                </Label>
                 <Input
                   type="number"
                   step="0.01"
+                  className="tabular-nums"
                   value={form.opening_balance ?? 0}
                   onChange={(e) =>
                     setForm((p) => ({
@@ -550,23 +652,28 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                 </p>
               </div>
             </div>
-            <div className="space-y-1">
-              <Label>Address</Label>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">
+                Address
+              </Label>
               <Textarea
                 rows={2}
                 value={form.address || ""}
-                onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, address: e.target.value }))
+                }
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setEditOpen(false)}>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF0F3]">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setEditOpen(false)}
+              >
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={saving}
-                className="bg-[#1558B0] hover:bg-[#0F448B]"
-              >
+              <Button type="submit" size="sm" disabled={saving}>
                 {saving ? "Saving..." : "Save Party"}
               </Button>
             </div>
@@ -583,34 +690,40 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleRecordPayment} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Amount (₹) *</Label>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Amount (₹) *
+                </Label>
                 <Input
                   type="number"
                   step="0.01"
                   required
+                  className="tabular-nums"
                   value={payForm.amount}
                   onChange={(e) =>
                     setPayForm((p) => ({ ...p, amount: e.target.value }))
                   }
                 />
               </div>
-              <div className="space-y-1">
-                <Label>Date *</Label>
-                <Input
-                  type="date"
-                  required
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Date *
+                </Label>
+                <DatePickerField
+                  aria-label="Payment date"
                   value={payForm.payment_date}
-                  onChange={(e) =>
-                    setPayForm((p) => ({ ...p, payment_date: e.target.value }))
+                  onChange={(iso) =>
+                    setPayForm((p) => ({ ...p, payment_date: iso }))
                   }
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Mode</Label>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Mode
+                </Label>
                 <Select
                   value={payForm.payment_mode}
                   onValueChange={(v) =>
@@ -631,8 +744,10 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>UTR / Ref No.</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-slate-700">
+                  UTR / Ref No.
+                </Label>
                 <Input
                   value={payForm.reference_no}
                   onChange={(e) =>
@@ -641,8 +756,10 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                 />
               </div>
             </div>
-            <div className="space-y-1">
-              <Label>Notes</Label>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">
+                Notes
+              </Label>
               <Input
                 value={payForm.notes}
                 onChange={(e) =>
@@ -650,14 +767,20 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                 }
               />
             </div>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setPayParty(null)}>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF0F3]">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setPayParty(null)}
+              >
                 Cancel
               </Button>
               <Button
                 type="submit"
+                size="sm"
                 disabled={saving}
-                className="bg-emerald-600 hover:bg-emerald-700"
+                className="bg-[#067647] text-white hover:bg-[#055B37]"
               >
                 {saving ? "Saving..." : "Save Entry"}
               </Button>
@@ -670,12 +793,16 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
       <Dialog open={!!ledgerData} onOpenChange={(o) => !o && setLedgerData(null)}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pr-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pr-8">
               <div>
-                <DialogTitle>Account Ledger — {ledgerData?.party.name}</DialogTitle>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {ledgerData?.party.company_name}{" "}
-                  {ledgerData?.party.gstin ? `· GSTIN: ${ledgerData.party.gstin}` : ""}
+                <DialogTitle>
+                  Account Ledger — {ledgerData?.party.name}
+                </DialogTitle>
+                <p className="text-xs text-slate-500 mt-1">
+                  {ledgerData?.party.company_name}
+                  {ledgerData?.party.gstin
+                    ? ` · GSTIN: ${ledgerData.party.gstin}`
+                    : ""}
                 </p>
               </div>
               <Button
@@ -689,44 +816,55 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
             </div>
           </DialogHeader>
 
-          <div className="overflow-x-auto border border-[#EDF2F7] rounded-xl">
-            <table className="w-full text-xs sm:text-sm">
-              <thead className="bg-[#F8FAFC] border-b border-[#EDF2F7] text-slate-500">
+          <div className="overflow-x-auto border border-border rounded-xl">
+            <table className="w-full text-xs sm:text-[13px]">
+              <thead className="bg-[#F8F9FB] border-b border-[#EEF0F3] text-[11px] uppercase tracking-[0.04em] text-slate-500">
                 <tr>
                   <th className="text-left py-2.5 px-3 font-semibold">Date</th>
-                  <th className="text-left py-2.5 px-3 font-semibold">Particulars</th>
+                  <th className="text-left py-2.5 px-3 font-semibold">
+                    Particulars
+                  </th>
                   <th className="text-left py-2.5 px-3 font-semibold">Ref</th>
-                  <th className="text-right py-2.5 px-3 font-semibold">Debit (₹)</th>
-                  <th className="text-right py-2.5 px-3 font-semibold">Credit (₹)</th>
-                  <th className="text-right py-2.5 px-3 font-semibold">Balance (₹)</th>
+                  <th className="text-right py-2.5 px-3 font-semibold">
+                    Debit (₹)
+                  </th>
+                  <th className="text-right py-2.5 px-3 font-semibold">
+                    Credit (₹)
+                  </th>
+                  <th className="text-right py-2.5 px-3 font-semibold">
+                    Balance (₹)
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EDF2F7]">
+              <tbody className="divide-y divide-[#EEF0F3] tabular-nums">
                 {(ledgerData?.entries || []).length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
+                    <td colSpan={6} className="py-10 text-center text-slate-400">
                       No transactions yet.
                     </td>
                   </tr>
                 ) : (
                   ledgerData?.entries.map((e, idx) => (
-                    <tr key={`${e.reference}-${idx}`}>
-                      <td className="py-2 px-3 whitespace-nowrap text-slate-600">
+                    <tr
+                      key={`${e.reference}-${idx}`}
+                      className="hover:bg-[#F8F9FB]"
+                    >
+                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600">
                         {e.tx_date}
                       </td>
-                      <td className="py-2 px-3 font-medium text-[#0F172A]">
+                      <td className="py-2.5 px-3 font-medium text-[#0F172A]">
                         {e.label}
                       </td>
-                      <td className="py-2 px-3 text-slate-500 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-slate-500 whitespace-nowrap">
                         {e.reference}
                       </td>
-                      <td className="py-2 px-3 text-right whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
                         {e.debit > 0 ? formatINR(e.debit) : "—"}
                       </td>
-                      <td className="py-2 px-3 text-right text-emerald-700 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right text-[#067647] whitespace-nowrap">
                         {e.credit > 0 ? formatINR(e.credit) : "—"}
                       </td>
-                      <td className="py-2 px-3 text-right font-semibold whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-semibold whitespace-nowrap">
                         {formatINR(Math.abs(e.balance))}{" "}
                         <span className="text-[10px] text-slate-500">
                           {e.balance > 0 ? "Dr" : e.balance < 0 ? "Cr" : ""}
@@ -736,12 +874,15 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                   ))
                 )}
               </tbody>
-              <tfoot className="bg-[#F8FAFC] border-t border-[#DDE5F0]">
+              <tfoot className="bg-[#F8F9FB] border-t border-border tabular-nums">
                 <tr>
-                  <td colSpan={5} className="py-2.5 px-3 text-right font-bold text-[#0F172A]">
+                  <td
+                    colSpan={5}
+                    className="py-3 px-3 text-right font-semibold text-[#0F172A]"
+                  >
                     Closing Balance
                   </td>
-                  <td className="py-2.5 px-3 text-right font-extrabold text-[#1558B0] whitespace-nowrap">
+                  <td className="py-3 px-3 text-right font-bold text-[#C2410C] whitespace-nowrap">
                     {formatINR(Math.abs(ledgerData?.closing_balance || 0))}{" "}
                     {(ledgerData?.closing_balance || 0) > 0
                       ? "Dr"
@@ -755,6 +896,16 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={`Delete ${deleteTarget?.name || "party"}?`}
+        description="This account can only be deleted if it has no linked invoices or bills."
+        confirmLabel={`Delete ${isClient ? "Client" : "Vendor"}`}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };
