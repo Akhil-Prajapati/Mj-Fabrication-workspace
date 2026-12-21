@@ -31,6 +31,13 @@ Ahmedabad, Nava Naroda, Naroda GIDC, Odhav GIDC, Vatva GIDC, Kathwada GIDC, Sana
 - [Contact](https://mjfabrication.in/contact): Free quote inquiry form, WhatsApp/phone contact, workshop map, and FAQs
 - [Terms & Privacy](https://mjfabrication.in/terms): Terms of service, quotation terms, and privacy policy
 
+## Sister Engineering Venture (Optional Add-On)
+- **Name:** D & K Scientific (Est. 2022, separate sister firm in Nava Naroda, Ahmedabad 382330)
+- **Website:** https://dandkscientific.com/
+- **Address:** 228, Second Floor, Solitaire Arcade, Near Saptak Vihar Residency, Nava Naroda, Ahmedabad, Gujarat 382330, India
+- **Focus:** 2D/3D CAD modeling & ASME/ANSI drafting (AutoCAD, SolidWorks, CATIA, Creo, UG NX), CFD fluid simulation, FEA structural analysis, reverse engineering, 5-axis CNC / VMC machining job work, tool & die / jig & fixture design, and sanitary dairy, food & pharma stainless steel equipment.
+- **Reach:** India, North America, Europe, Australia, and Brazil.
+
 ## Machine-Readable Resources
 - [Markdown Overview](https://mjfabrication.in/index.md): Compact Markdown summary of this site
 - [Sitemap](https://mjfabrication.in/sitemap.xml): Canonical URL and image index

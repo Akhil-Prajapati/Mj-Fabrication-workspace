@@ -895,6 +895,10 @@ export const SEO_FAQS = [
     q: "Can I get a quote with just a photo or rough site measurements?",
     a: "Yes! WhatsApp us a photo and rough size at +91 97129 29748 (or email mjfabworld62@gmail.com). We are open Monday to Sunday, 9:00 AM to 7:00 PM, and GST registered (GSTIN: 24AFZPP4386C1ZY).",
   },
+  {
+    q: "Do you also offer 3D CAD design, CFD simulation, 5-axis CNC/VMC machining, or dairy/pharma SS equipment?",
+    a: "Yes — those specialized engineering services are handled by our separate sister venture, D & K Scientific (https://dandkscientific.com/), also based in Nava Naroda, Ahmedabad. They handle 2D/3D CAD modeling (AutoCAD, SolidWorks, CATIA, Creo, UG NX), ASME/ANSI drafting, CFD fluid simulation, FEA structural analysis, 5-axis CNC/VMC job work, tool & die design, and sanitary dairy, food & pharma stainless steel equipment for India and global export markets.",
+  },
 ];
 
 export interface PickerItem {

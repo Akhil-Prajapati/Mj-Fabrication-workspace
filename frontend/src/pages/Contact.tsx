@@ -26,6 +26,8 @@ const Contact = () => {
       name: "Contact MJ Fabrication | Free Quote in Ahmedabad & Gujarat",
       url: "https://mjfabrication.in/contact",
       mainEntity: { "@id": "https://mjfabrication.in/#business" },
+      mentions: [{ "@id": "https://dandkscientific.com/#organization" }],
+      relatedLink: ["https://dandkscientific.com/"],
     },
   ];
 

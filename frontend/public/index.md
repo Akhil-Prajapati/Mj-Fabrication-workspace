@@ -22,6 +22,9 @@ Nava Naroda, Naroda GIDC, Odhav GIDC, Vatva GIDC, Kathwada GIDC, Sanand, Changod
 3. **Fabrication & Coating:** In-house welding in Nava Naroda + local GIDC partner finishing as required.
 4. **Quality Check & Delivery:** Weld/dimension inspection, safe dispatch, and neat on-site installation.
 
+## Sister Engineering Venture
+- **D & K Scientific** (`https://dandkscientific.com/`, Est. 2022, 228 Solitaire Arcade, Nava Naroda, Ahmedabad 382330) — Separate sister engineering consultancy & export firm specializing in 2D/3D CAD drafting (ASME/ANSI), CFD fluid simulation, FEA structural analysis, reverse engineering, 5-axis CNC / VMC job work, tool & die design, and sanitary dairy, food & pharma SS 304 equipment (India, North America, Europe, Australia & Brazil).
+
 ## Links
 - Home: https://mjfabrication.in/
 - Services: https://mjfabrication.in/services

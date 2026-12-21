@@ -29,6 +29,8 @@ const Index = () => {
       inLanguage: "en-IN",
       isPartOf: { "@id": "https://mjfabrication.in/#website" },
       about: { "@id": "https://mjfabrication.in/#business" },
+      mentions: [{ "@id": "https://dandkscientific.com/#organization" }],
+      relatedLink: ["https://dandkscientific.com/"],
     },
     {
       "@context": "https://schema.org",
