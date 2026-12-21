@@ -70,7 +70,7 @@ const Reports = () => {
             <Button
               size="sm"
               variant="outline"
-              className="h-9 rounded-xl gap-1.5 border-[#DDE5F0] bg-white"
+              className="mj-press h-9 rounded-xl gap-1.5 border-[#DDE5F0] bg-white text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
             >
               <Download className="w-4 h-4 text-[#1558B0]" /> Sales CSV
             </Button>
@@ -79,9 +79,9 @@ const Reports = () => {
             <Button
               size="sm"
               variant="outline"
-              className="h-9 rounded-xl gap-1.5 border-[#DDE5F0] bg-white"
+              className="mj-press h-9 rounded-xl gap-1.5 border-[#DDE5F0] bg-white text-slate-700 hover:bg-[#FFF3EB] hover:text-[#CF5810] hover:border-[#EA6A1A]/35"
             >
-              <Download className="w-4 h-4 text-orange-600" /> Vendor Bills CSV
+              <Download className="w-4 h-4 text-[#EA6A1A]" /> Vendor Bills CSV
             </Button>
           </a>
         </div>

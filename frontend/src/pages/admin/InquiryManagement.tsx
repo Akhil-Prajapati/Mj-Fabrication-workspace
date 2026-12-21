@@ -139,7 +139,7 @@ const InquiryManagement = () => {
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
                   filter === st
                     ? "bg-[#1558B0] text-white"
-                    : "text-slate-600 hover:bg-[#F4F7FC]"
+                    : "text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0] transition-colors"
                 }`}
               >
                 {st}
@@ -220,14 +220,14 @@ const InquiryManagement = () => {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 text-xs rounded-lg gap-1 border-[#DDE5F0]"
+                      className="h-8 text-xs rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
                       onClick={() => openDetail(enq)}
                     >
                       Manage
                     </Button>
                     <Button
                       size="sm"
-                      className="h-8 text-xs rounded-lg gap-1 bg-[#1558B0] hover:bg-[#0F448B]"
+                      className="h-8 text-xs rounded-lg gap-1 bg-[#1558B0] hover:bg-[#0F448B] text-white"
                       onClick={() =>
                         navigate(`/admin/invoices?new=quotation&enquiry_id=${enq.id}`)
                       }
@@ -240,7 +240,7 @@ const InquiryManagement = () => {
                       variant="ghost"
                       aria-label="Delete enquiry"
                       title="Delete enquiry"
-                      className="h-8 w-8 hover:text-red-600"
+                      className="h-8 w-8 rounded-lg text-slate-500 hover:bg-red-50 hover:text-[#DC2626]"
                       onClick={() => handleDelete(enq.id)}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

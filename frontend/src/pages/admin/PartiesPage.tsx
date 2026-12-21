@@ -37,6 +37,7 @@ import {
   type LedgerEntry,
 } from "@/api/phpClient";
 import { toast } from "@/hooks/use-toast";
+import { PaginationBar } from "@/components/admin/PaginationBar";
 
 interface PartiesPageProps {
   mode: "client" | "vendor";
@@ -60,6 +61,8 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
   const [rows, setRows] = useState<PartyRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Add / Edit dialog
   const [editOpen, setEditOpen] = useState(false);
@@ -111,9 +114,13 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
       r.name.toLowerCase().includes(q) ||
       (r.company_name || "").toLowerCase().includes(q) ||
       (r.phone || "").toLowerCase().includes(q) ||
-      (r.gstin || "").toLowerCase().includes(q)
+      (r.gstin || "").toLowerCase().includes(q) ||
+      (r.address || "").toLowerCase().includes(q) ||
+      (r.notes || "").toLowerCase().includes(q)
     );
   });
+
+  const pagedRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   const totalPrimary = rows.reduce(
     (s, r) => s + Number(isClient ? r.total_invoiced || 0 : r.total_billed || 0),
@@ -280,7 +287,10 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
           <Input
             placeholder={`Search ${isClient ? "clients" : "vendors"} by name, phone, GSTIN...`}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             className="pl-9 h-9 rounded-xl bg-white border-[#DDE5F0] text-sm"
           />
         </div>
@@ -330,7 +340,7 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                   </td>
                 </tr>
               ) : (
-                filtered.map((p) => {
+                pagedRows.map((p) => {
                   const bal = Number(p.balance || 0);
                   return (
                     <tr key={p.id} className="hover:bg-[#F8FAFC]">
@@ -375,7 +385,7 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-8 px-2.5 text-xs rounded-lg gap-1 border-[#DDE5F0]"
+                            className="h-8 px-2.5 text-xs rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
                             onClick={() => openLedger(p)}
                           >
                             <BookOpen className="w-3.5 h-3.5 text-[#1558B0]" />
@@ -384,7 +394,7 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-8 px-2.5 text-xs rounded-lg gap-1 border-[#DDE5F0]"
+                            className="h-8 px-2.5 text-xs rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300"
                             onClick={() => setPayParty(p)}
                           >
                             <IndianRupee className="w-3.5 h-3.5 text-emerald-600" />
@@ -395,20 +405,20 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                             variant="ghost"
                             aria-label={`Edit ${p.name}`}
                             title={`Edit ${p.name}`}
-                            className="h-8 w-8"
+                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
                             onClick={() => {
                               setForm({ ...p });
                               setEditOpen(true);
                             }}
                           >
-                            <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                            <Pencil className="w-3.5 h-3.5" />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
                             aria-label={`Delete ${p.name}`}
                             title={`Delete ${p.name}`}
-                            className="h-8 w-8 hover:text-red-600"
+                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-red-50 hover:text-[#DC2626]"
                             onClick={() => handleDelete(p)}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -422,6 +432,13 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={page}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </Card>
 
       {/* Add / Edit Party Modal */}

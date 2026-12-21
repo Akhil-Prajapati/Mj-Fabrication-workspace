@@ -398,7 +398,7 @@ const CompanyProfile = () => {
                 type="submit"
                 variant="outline"
                 disabled={pwSaving}
-                className="rounded-xl border-[#DDE5F0]"
+                className="mj-press rounded-xl border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
               >
                 {pwSaving ? "Updating..." : "Update Password"}
               </Button>

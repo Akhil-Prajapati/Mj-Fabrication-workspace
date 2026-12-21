@@ -70,7 +70,7 @@ const ChatWidget = () => {
                   "Quote Request - MJ Fabrication"
                 )}
                 onClick={() => trackEvent("click_email", { source: "chat_widget" })}
-                className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#DDE5F0] hover:bg-[#F4F7FC] text-[#334155] font-medium text-xs transition-colors"
+                className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#DDE5F0] hover:bg-[#EFF6FF] hover:border-[#1558B0]/35 hover:text-[#1558B0] text-[#334155] font-medium text-xs transition-colors"
               >
                 <Mail className="w-4 h-4" />
                 Email {COMPANY.email}

@@ -92,7 +92,7 @@ const CustomerReviews = () => {
                 transition={TACTILE_SPRING}
                 onClick={prev}
                 aria-label="Previous review"
-                className="w-10 h-10 rounded-full border border-[#DDE5F0] hover:bg-[#EAF2FD] hover:border-[#1558B0] text-[#0F172A] flex items-center justify-center transition-colors"
+                className="w-10 h-10 rounded-full border border-[#DDE5F0] hover:bg-[#EAF2FD] hover:border-[#1558B0] text-[#0F172A] hover:text-[#1558B0] flex items-center justify-center transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </motion.button>
@@ -102,7 +102,7 @@ const CustomerReviews = () => {
                 transition={TACTILE_SPRING}
                 onClick={next}
                 aria-label="Next review"
-                className="w-10 h-10 rounded-full border border-[#DDE5F0] hover:bg-[#EAF2FD] hover:border-[#1558B0] text-[#0F172A] flex items-center justify-center transition-colors"
+                className="w-10 h-10 rounded-full border border-[#DDE5F0] hover:bg-[#EAF2FD] hover:border-[#1558B0] text-[#0F172A] hover:text-[#1558B0] flex items-center justify-center transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </motion.button>

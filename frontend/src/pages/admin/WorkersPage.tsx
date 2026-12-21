@@ -238,7 +238,7 @@ const WorkersPage = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               tab === "directory"
                 ? "bg-[#1558B0] text-white"
-                : "text-slate-600 hover:bg-[#F4F7FC]"
+                : "text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0] transition-colors"
             }`}
           >
             Directory &amp; Payroll
@@ -249,7 +249,7 @@ const WorkersPage = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
               tab === "attendance"
                 ? "bg-[#1558B0] text-white"
-                : "text-slate-600 hover:bg-[#F4F7FC]"
+                : "text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0] transition-colors"
             }`}
           >
             <CalendarCheck className="w-3.5 h-3.5" /> Daily Attendance
@@ -260,7 +260,7 @@ const WorkersPage = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
               tab === "transactions"
                 ? "bg-[#1558B0] text-white"
-                : "text-slate-600 hover:bg-[#F4F7FC]"
+                : "text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0] transition-colors"
             }`}
           >
             <Wallet className="w-3.5 h-3.5" /> Advances &amp; Payouts
@@ -290,7 +290,7 @@ const WorkersPage = () => {
             size="sm"
             variant="outline"
             onClick={() => setTxOpen(true)}
-            className="rounded-xl gap-1.5 border-[#DDE5F0] h-9"
+            className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 h-9"
           >
             <Wallet className="w-4 h-4 text-emerald-600" /> Record Advance / Pay
           </Button>
@@ -426,20 +426,20 @@ const WorkersPage = () => {
                             variant="ghost"
                             aria-label={`Edit ${w.name}`}
                             title={`Edit ${w.name}`}
-                            className="h-8 w-8"
+                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
                             onClick={() => {
                               setForm({ ...w });
                               setEditOpen(true);
                             }}
                           >
-                            <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                            <Pencil className="w-3.5 h-3.5" />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
                             aria-label={`Delete ${w.name}`}
                             title={`Delete ${w.name}`}
-                            className="h-8 w-8 hover:text-red-600"
+                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-red-50 hover:text-[#DC2626]"
                             onClick={async () => {
                               if (!window.confirm(`Delete ${w.name}?`)) return;
                               await workersApi.remove(w.id);

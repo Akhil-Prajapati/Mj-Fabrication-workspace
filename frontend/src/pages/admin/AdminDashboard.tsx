@@ -110,28 +110,28 @@ const AdminDashboard = () => {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/admin/invoices?new=quotation">
-            <Button size="sm" className="bg-[#1558B0] hover:bg-[#0F448B] rounded-xl gap-1.5">
+            <Button size="sm" className="mj-press bg-[#1558B0] hover:bg-[#0F448B] text-white rounded-xl gap-1.5">
               <Plus className="w-4 h-4" /> New Quotation
             </Button>
           </Link>
           <Link to="/admin/invoices?new=invoice">
-            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 border-[#DDE5F0]">
+            <Button size="sm" variant="outline" className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35">
               <FileText className="w-4 h-4 text-[#1558B0]" /> New Invoice
             </Button>
           </Link>
           <Link to="/admin/clients">
-            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 border-[#DDE5F0]">
+            <Button size="sm" variant="outline" className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300">
               <Users className="w-4 h-4 text-emerald-600" /> Record Payment
             </Button>
           </Link>
           <Link to="/admin/workers">
-            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 border-[#DDE5F0]">
-              <HardHat className="w-4 h-4 text-amber-600" /> Mark Attendance
+            <Button size="sm" variant="outline" className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-[#FFF3EB] hover:text-[#CF5810] hover:border-[#EA6A1A]/35">
+              <HardHat className="w-4 h-4 text-[#EA6A1A]" /> Mark Attendance
             </Button>
           </Link>
           <Link to="/admin/inventory">
-            <Button size="sm" variant="outline" className="rounded-xl gap-1.5 border-[#DDE5F0]">
-              <Package className="w-4 h-4 text-slate-600" /> Stock In / Out
+            <Button size="sm" variant="outline" className="mj-press rounded-xl gap-1.5 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35">
+              <Package className="w-4 h-4 text-slate-500" /> Stock In / Out
             </Button>
           </Link>
         </div>
@@ -378,13 +378,13 @@ function MiniStat({
   return (
     <Link
       to={to}
-      className="bg-white border border-[#DDE5F0] rounded-2xl px-4 py-3.5 flex items-center justify-between hover:border-[#1558B0]/40 transition-colors"
+      className="group bg-white border border-[#DDE5F0] rounded-2xl px-4 py-3.5 flex items-center justify-between hover:border-[#1558B0]/40 hover:bg-[#F8FBFF] hover:shadow-sm transition-all duration-150 active:scale-[0.99]"
     >
       <div>
         <p className="text-xs text-slate-500 font-medium">{label}</p>
         <p className="text-xl font-bold text-[#0F172A] mt-0.5 tabular-nums">{value}</p>
       </div>
-      <Icon className="w-5 h-5 text-slate-400" />
+      <Icon className="w-5 h-5 text-slate-400 group-hover:text-[#1558B0] transition-colors duration-150" />
     </Link>
   );
 }

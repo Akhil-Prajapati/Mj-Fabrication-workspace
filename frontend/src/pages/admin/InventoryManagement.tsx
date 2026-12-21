@@ -33,6 +33,7 @@ import {
   type MaterialMovement,
 } from "@/api/phpClient";
 import { toast } from "@/hooks/use-toast";
+import { PaginationBar } from "@/components/admin/PaginationBar";
 
 const EMPTY_MAT: Partial<MaterialRecord> = {
   name: "",
@@ -54,6 +55,9 @@ const InventoryManagement = () => {
   const [rows, setRows] = useState<MaterialRecord[]>([]);
   const [movements, setMovements] = useState<MaterialMovement[]>([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [movPage, setMovPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -99,9 +103,25 @@ const InventoryManagement = () => {
     return (
       r.name.toLowerCase().includes(q) ||
       (r.category || "").toLowerCase().includes(q) ||
-      (r.grade_spec || "").toLowerCase().includes(q)
+      (r.grade_spec || "").toLowerCase().includes(q) ||
+      (r.hsn_code || "").toLowerCase().includes(q) ||
+      (r.sku || "").toLowerCase().includes(q)
     );
   });
+
+  const pagedRows = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const filteredMovements = movements.filter((mv) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (mv.material_name || "").toLowerCase().includes(q) ||
+      (mv.note || "").toLowerCase().includes(q)
+    );
+  });
+  const pagedMovements = filteredMovements.slice(
+    (movPage - 1) * pageSize,
+    movPage * pageSize
+  );
 
   const totalValue = rows.reduce((s, r) => s + Number(r.stock_value || 0), 0);
   const lowCount = rows.filter((r) => r.is_low).length;
@@ -210,7 +230,7 @@ const InventoryManagement = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               tab === "stock"
                 ? "bg-[#1558B0] text-white"
-                : "text-slate-600 hover:bg-[#F4F7FC]"
+                : "text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
             }`}
           >
             Stock List
@@ -221,7 +241,7 @@ const InventoryManagement = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               tab === "movements"
                 ? "bg-[#1558B0] text-white"
-                : "text-slate-600 hover:bg-[#F4F7FC]"
+                : "text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
             }`}
           >
             Movement Log
@@ -232,9 +252,13 @@ const InventoryManagement = () => {
           <div className="relative flex-1 sm:w-60">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
-              placeholder="Search steel, paint, pipe..."
+              placeholder="Search name, HSN, category..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+                setMovPage(1);
+              }}
               className="pl-9 rounded-xl bg-white border-[#DDE5F0] h-9 text-sm"
             />
           </div>
@@ -284,7 +308,7 @@ const InventoryManagement = () => {
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((m) => (
+                  pagedRows.map((m) => (
                     <tr key={m.id} className="hover:bg-[#F8FAFC]">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
@@ -320,7 +344,7 @@ const InventoryManagement = () => {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-7 text-xs px-2 rounded-lg gap-1 border-[#DDE5F0]"
+                            className="h-7 text-xs px-2 rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
                             onClick={() => {
                               setMoveMat(m);
                               setMoveForm({
@@ -340,20 +364,20 @@ const InventoryManagement = () => {
                             variant="ghost"
                             aria-label={`Edit ${m.name}`}
                             title={`Edit ${m.name}`}
-                            className="h-8 w-8"
+                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
                             onClick={() => {
                               setForm({ ...m });
                               setEditOpen(true);
                             }}
                           >
-                            <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                            <Pencil className="w-3.5 h-3.5" />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
                             aria-label={`Delete ${m.name}`}
                             title={`Delete ${m.name}`}
-                            className="h-8 w-8 hover:text-red-600"
+                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-red-50 hover:text-[#DC2626]"
                             onClick={async () => {
                               if (!window.confirm(`Delete ${m.name}?`)) return;
                               await materialsApi.remove(m.id);
@@ -370,6 +394,13 @@ const InventoryManagement = () => {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            totalItems={filtered.length}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
         </Card>
       ) : (
         <Card className="border-[#DDE5F0] rounded-2xl overflow-hidden">
@@ -385,14 +416,14 @@ const InventoryManagement = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EDF2F7]">
-                {movements.length === 0 ? (
+                {filteredMovements.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-10 text-center text-slate-400">
                       No stock movements yet.
                     </td>
                   </tr>
                 ) : (
-                  movements.map((mv) => (
+                  pagedMovements.map((mv) => (
                     <tr key={mv.id}>
                       <td className="py-2.5 px-4 text-xs text-slate-500">
                         {mv.movement_date}
@@ -425,6 +456,13 @@ const InventoryManagement = () => {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={movPage}
+            pageSize={pageSize}
+            totalItems={filteredMovements.length}
+            onPageChange={setMovPage}
+            onPageSizeChange={setPageSize}
+          />
         </Card>
       )}
 

@@ -127,13 +127,19 @@ const AdminLayout = () => {
                       key={item.path}
                       to={item.path}
                       onClick={() => setSidebarOpen(false)}
-                      className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                      className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] ${
                         active
                           ? "bg-[#1558B0] text-white shadow-sm"
-                          : "text-slate-700 hover:bg-[#F4F7FC] hover:text-[#1558B0]"
+                          : "text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
                       }`}
                     >
-                      <Icon className="w-4 h-4 shrink-0" />
+                      <Icon
+                        className={`w-4 h-4 shrink-0 transition-colors duration-150 ${
+                          active
+                            ? "text-white"
+                            : "text-slate-400 group-hover:text-[#1558B0]"
+                        }`}
+                      />
                       <span>{item.name}</span>
                     </Link>
                   );
@@ -156,7 +162,7 @@ const AdminLayout = () => {
             onClick={handleLogout}
             variant="outline"
             size="sm"
-            className="w-full justify-center gap-2 rounded-xl border-[#DDE5F0] text-slate-700 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+            className="w-full justify-center gap-2 rounded-xl border-[#DDE5F0] text-slate-700 hover:text-[#DC2626] hover:border-red-200 hover:bg-red-50 active:bg-red-100"
           >
             <LogOut className="w-4 h-4" />
             Logout
@@ -165,7 +171,7 @@ const AdminLayout = () => {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <header className="bg-white border-b border-[#DDE5F0] px-4 py-3 lg:px-6 sticky top-0 z-30 print:hidden">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">

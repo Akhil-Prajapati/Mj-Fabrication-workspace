@@ -87,7 +87,7 @@ const AdminLogin = () => {
               variant="ghost"
               size="sm"
               onClick={() => navigate("/")}
-              className="flex items-center gap-1.5 text-slate-600"
+              className="flex items-center gap-1.5 text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0] rounded-lg"
               disabled={isLoading}
             >
               <ArrowLeft className="h-4 w-4" />

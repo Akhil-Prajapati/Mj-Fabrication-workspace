@@ -45,6 +45,11 @@ import {
   type CompanyProfileData,
 } from "@/api/phpClient";
 import { toast } from "@/hooks/use-toast";
+import { PaginationBar } from "@/components/admin/PaginationBar";
+import {
+  SearchableCombobox,
+  type ComboboxOption,
+} from "@/components/admin/SearchableCombobox";
 
 const DOC_LABELS: Record<DocType, string> = {
   quotation: "Quotation",
@@ -120,6 +125,8 @@ const BillingPage = () => {
   const [company, setCompany] = useState<CompanyProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Create modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -223,12 +230,42 @@ const BillingPage = () => {
     );
   });
 
+  const pagedDocs = filtered.slice((page - 1) * pageSize, page * pageSize);
+
   const applicableParties = parties.filter((p) => {
     if (docType === "vendor_bill") {
       return p.party_type === "vendor" || p.party_type === "both";
     }
     return p.party_type === "client" || p.party_type === "both";
   });
+
+  const partyOptions: ComboboxOption[] = applicableParties.map((p) => ({
+    value: String(p.id),
+    label: p.name,
+    sublabel: [p.company_name, p.gstin, p.phone].filter(Boolean).join(" · "),
+    keywords: `${p.name} ${p.company_name || ""} ${p.gstin || ""} ${p.phone || ""}`,
+  }));
+
+  const stateOptions: ComboboxOption[] = INDIAN_STATES.map((s) => ({
+    value: s.code,
+    label: `${s.name} (${s.code})`,
+    keywords: `${s.code} ${s.name}`,
+  }));
+
+  const materialOptions: ComboboxOption[] = materials.map((m) => ({
+    value: String(m.id),
+    label: m.name,
+    sublabel: [
+      m.hsn_code ? `HSN: ${m.hsn_code}` : "",
+      `${m.unit}`,
+      Number(m.sell_rate || m.buy_rate || 0) > 0
+        ? formatINR(docType === "vendor_bill" ? m.buy_rate : m.sell_rate)
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    keywords: `${m.name} ${m.hsn_code || ""} ${m.category || ""}`,
+  }));
 
   const updateItem = (
     idx: number,
@@ -397,11 +434,14 @@ const BillingPage = () => {
             <button
               key={key}
               type="button"
-              onClick={() => setTab(key)}
+              onClick={() => {
+                setTab(key);
+                setPage(1);
+              }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 tab === key
                   ? "bg-[#1558B0] text-white"
-                  : "text-slate-600 hover:bg-[#F4F7FC]"
+                  : "text-slate-600 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
               }`}
             >
               {label}
@@ -415,7 +455,10 @@ const BillingPage = () => {
             <Input
               placeholder="Search doc no., party..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               className="pl-9 rounded-xl bg-white border-[#DDE5F0] h-9 text-sm"
             />
           </div>
@@ -464,7 +507,7 @@ const BillingPage = () => {
                   </td>
                 </tr>
               ) : (
-                filtered.map((doc) => {
+                pagedDocs.map((doc) => {
                   const due = Math.max(
                     0,
                     Number(doc.grand_total) - Number(doc.paid_amount)
@@ -515,17 +558,17 @@ const BillingPage = () => {
                             variant="ghost"
                             aria-label={`View or print ${doc.doc_number}`}
                             title="View / Print A4"
-                            className="h-8 w-8"
+                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-[#EFF6FF] hover:text-[#1558B0]"
                             onClick={() => handleViewPrint(doc.id)}
                           >
-                            <Printer className="w-4 h-4 text-slate-600" />
+                            <Printer className="w-4 h-4" />
                           </Button>
                           {doc.doc_type === "quotation" &&
                             doc.status !== "converted" && (
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-7 text-[11px] px-2 rounded-lg gap-1 border-[#DDE5F0]"
+                                className="h-7 text-[11px] px-2 rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
                                 onClick={() => handleConvert(doc, "invoice")}
                               >
                                 <ArrowRightLeft className="w-3 h-3 text-[#1558B0]" />
@@ -537,7 +580,7 @@ const BillingPage = () => {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-7 text-[11px] px-2 rounded-lg gap-1 border-[#DDE5F0]"
+                                className="h-7 text-[11px] px-2 rounded-lg gap-1 border-[#DDE5F0] text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300"
                                 onClick={() => {
                                   setPayDoc(doc);
                                   setPayForm({
@@ -560,7 +603,7 @@ const BillingPage = () => {
                             variant="ghost"
                             aria-label={`Delete ${doc.doc_number}`}
                             title={`Delete ${doc.doc_number}`}
-                            className="h-8 w-8 hover:text-red-600"
+                            className="h-8 w-8 rounded-lg text-slate-500 hover:bg-red-50 hover:text-[#DC2626]"
                             onClick={() => handleDelete(doc)}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -574,307 +617,406 @@ const BillingPage = () => {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          page={page}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </Card>
 
-      {/* Create Document Modal */}
+      {/* Create Document Modal — Zybra-style Tabular Editor */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              Create {DOC_LABELS[docType]}
-              {enquiryId ? ` (from Enquiry #${enquiryId})` : ""}
-            </DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="space-y-1">
-                <Label>Document Type</Label>
-                <Select
-                  value={docType}
-                  onValueChange={(v) => {
-                    setDocType(v as DocType);
-                    setPartyId("");
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="quotation">Quotation</SelectItem>
-                    <SelectItem value="invoice">Tax Invoice</SelectItem>
-                    <SelectItem value="challan">Delivery Challan</SelectItem>
-                    <SelectItem value="vendor_bill">Vendor Bill</SelectItem>
-                  </SelectContent>
-                </Select>
+        <DialogContent className="max-w-6xl w-[96vw] max-h-[92vh] overflow-y-auto p-0 gap-0 rounded-xl border-[#CBD5E1]">
+          <DialogHeader className="px-6 py-4 border-b border-[#EDF2F7] bg-white sticky top-0 z-10">
+            <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
+              <DialogTitle className="text-lg font-bold text-[#0F172A]">
+                {DOC_LABELS[docType]}
+                {enquiryId ? ` · From Enquiry #${enquiryId}` : ""}
+              </DialogTitle>
+              <div className="flex items-center gap-2">
+                {(
+                  [
+                    ["quotation", "Quotation"],
+                    ["invoice", "Invoice"],
+                    ["challan", "Challan"],
+                    ["vendor_bill", "Vendor Bill"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setDocType(key);
+                      setPartyId("");
+                    }}
+                    className={`px-3 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                      docType === key
+                        ? "bg-[#1558B0] text-white border-[#1558B0]"
+                        : "bg-white text-slate-600 border-[#DDE5F0] hover:bg-[#EFF6FF] hover:text-[#1558B0] hover:border-[#1558B0]/35"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
+            </div>
+          </DialogHeader>
 
-              <div className="space-y-1 sm:col-span-2">
-                <Label>
-                  {docType === "vendor_bill" ? "Vendor *" : "Client *"}
+          <form onSubmit={handleCreate} className="p-6 space-y-5 bg-white">
+            {/* Top Header Grid (Zybra-style) */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+              <div className="md:col-span-4 space-y-1">
+                <Label className="text-xs font-semibold text-red-600">
+                  {docType === "vendor_bill" ? "Vendor Name *" : "Customer Name *"}
                 </Label>
-                <Select
+                <SearchableCombobox
+                  options={partyOptions}
                   value={partyId}
-                  onValueChange={(v) => {
-                    setPartyId(v);
-                    const p = parties.find((x) => String(x.id) === v);
+                  onChange={(val) => {
+                    setPartyId(val);
+                    const p = parties.find((x) => String(x.id) === val);
                     if (p?.state_code) setPlaceOfSupply(p.state_code);
                   }}
-                >
-                  <SelectTrigger>
-                    <SelectValue
-                      placeholder={`Select ${
-                        docType === "vendor_bill" ? "vendor" : "client"
-                      }`}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {applicableParties.length === 0 ? (
-                      <div className="px-3 py-2 text-xs text-slate-500">
-                        Add a {docType === "vendor_bill" ? "vendor" : "client"} first
-                      </div>
-                    ) : (
-                      applicableParties.map((p) => (
-                        <SelectItem key={p.id} value={String(p.id)}>
-                          {p.name}
-                          {p.company_name ? ` (${p.company_name})` : ""}
-                        </SelectItem>
-                      ))
-                    )}
-                  </SelectContent>
-                </Select>
+                  placeholder={`Select ${
+                    docType === "vendor_bill" ? "Vendor" : "Customer"
+                  }`}
+                  searchPlaceholder="Search name, GSTIN, phone..."
+                  emptyText="No matching party found."
+                />
               </div>
 
-              <div className="space-y-1">
-                <Label>Place of Supply</Label>
-                <Select value={placeOfSupply} onValueChange={setPlaceOfSupply}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {INDIAN_STATES.map((s) => (
-                      <SelectItem key={s.code} value={s.code}>
-                        {s.code} — {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1">
-                <Label>Date</Label>
+              <div className="md:col-span-2 space-y-1">
+                <Label className="text-xs font-semibold text-slate-700">
+                  {docType === "quotation" ? "Quote Date" : "Invoice Date"}
+                </Label>
                 <Input
                   type="date"
+                  className="h-9 rounded-md border-[#DDE5F0] text-sm"
                   value={docDate}
                   onChange={(e) => setDocDate(e.target.value)}
                 />
               </div>
-              <div className="space-y-1">
-                <Label>Due Date</Label>
+
+              <div className="md:col-span-2 space-y-1">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Due Date
+                </Label>
                 <Input
                   type="date"
+                  className="h-9 rounded-md border-[#DDE5F0] text-sm"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                 />
               </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label>Site / Project Name</Label>
+
+              <div className="md:col-span-2 space-y-1">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Place of Supply
+                </Label>
+                <SearchableCombobox
+                  options={stateOptions}
+                  value={placeOfSupply}
+                  onChange={(val) => setPlaceOfSupply(val)}
+                  placeholder="Select State"
+                  searchPlaceholder="Search state..."
+                />
+              </div>
+
+              <div className="md:col-span-2 space-y-1">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Site / Reference
+                </Label>
                 <Input
-                  placeholder="e.g. Naroda Shed / Gandhinagar School"
+                  placeholder="e.g. Naroda Shed"
+                  className="h-9 rounded-md border-[#DDE5F0] text-sm"
                   value={siteName}
                   onChange={(e) => setSiteName(e.target.value)}
                 />
               </div>
             </div>
 
-            {/* Line Items */}
-            <div className="border border-[#DDE5F0] rounded-xl overflow-hidden">
-              <div className="bg-[#F8FAFC] px-3 py-2 flex items-center justify-between border-b border-[#EDF2F7]">
-                <span className="text-xs font-bold text-slate-700">
-                  Line Items ({isInterstate ? "IGST" : "CGST + SGST"})
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 text-xs gap-1"
-                  onClick={() => setItems((p) => [...p, EMPTY_ITEM()])}
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add Row
-                </Button>
-              </div>
-              <div className="divide-y divide-[#EDF2F7]">
-                {items.map((it, idx) => {
-                  const base =
-                    (Number(it.quantity) || 0) * (Number(it.rate) || 0);
-                  const taxable =
-                    base * (1 - (Number(it.discount_percent) || 0) / 100);
-                  const lineTotal =
-                    taxable * (1 + (Number(it.gst_rate) || 0) / 100);
-                  return (
-                    <div
-                      key={idx}
-                      className="p-3 grid grid-cols-12 gap-2.5 items-end"
-                    >
-                      <div className="col-span-12 md:col-span-4 space-y-1">
-                        <Label className="text-[11px]">Item / Material</Label>
-                        <Input
-                          placeholder="Fabrication work or material"
-                          value={it.item_name}
-                          onChange={(e) =>
-                            updateItem(idx, { item_name: e.target.value })
-                          }
-                          required
-                        />
-                        {materials.length > 0 && (
-                          <select
-                            className="text-[11px] text-[#1558B0] bg-transparent rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-                            value=""
-                            onChange={(e) => pickMaterial(idx, e.target.value)}
-                          >
-                            <option value="">+ Pick from materials...</option>
-                            {materials.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name} ({m.unit})
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-                      <div className="col-span-4 md:col-span-2 space-y-1">
-                        <Label className="text-[11px]">HSN/SAC</Label>
-                        <Input
-                          value={it.hsn_code || ""}
-                          onChange={(e) =>
-                            updateItem(idx, { hsn_code: e.target.value })
-                          }
-                        />
-                      </div>
-                      <div className="col-span-4 md:col-span-1 space-y-1">
-                        <Label className="text-[11px]">Qty</Label>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          className="px-2 tabular-nums"
-                          value={it.quantity}
-                          onChange={(e) =>
-                            updateItem(idx, {
-                              quantity: Number(e.target.value || 0),
-                            })
-                          }
-                        />
-                      </div>
-                      <div className="col-span-4 md:col-span-1 space-y-1">
-                        <Label className="text-[11px]">Unit</Label>
-                        <Input
-                          className="px-2"
-                          value={it.unit}
-                          onChange={(e) =>
-                            updateItem(idx, { unit: e.target.value })
-                          }
-                        />
-                      </div>
-                      <div className="col-span-5 md:col-span-2 space-y-1">
-                        <Label className="text-[11px]">Rate (₹)</Label>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          className="tabular-nums"
-                          value={it.rate}
-                          onChange={(e) =>
-                            updateItem(idx, {
-                              rate: Number(e.target.value || 0),
-                            })
-                          }
-                        />
-                      </div>
-                      <div className="col-span-4 md:col-span-1 space-y-1">
-                        <Label className="text-[11px]">GST %</Label>
-                        <Input
-                          type="number"
-                          step="0.5"
-                          className="px-2 tabular-nums"
-                          value={it.gst_rate}
-                          onChange={(e) =>
-                            updateItem(idx, {
-                              gst_rate: Number(e.target.value || 0),
-                            })
-                          }
-                        />
-                      </div>
-                      <div className="col-span-3 md:col-span-1 flex items-center justify-end gap-1 pb-1">
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          aria-label="Remove line item"
-                          title="Remove line item"
-                          className="h-8 w-8 text-slate-400 hover:text-red-600"
-                          onClick={() =>
-                            setItems((p) =>
-                              p.length > 1 ? p.filter((_, i) => i !== idx) : p
-                            )
-                          }
+            {/* Zybra-style Bordered Line Items Table */}
+            <div className="border border-[#CBD5E1] rounded-lg overflow-visible">
+              <div className="overflow-x-auto overflow-y-visible">
+                <table className="w-full min-w-[780px] border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-[#F8FAFC] border-b border-[#CBD5E1] text-slate-700">
+                      <th className="py-2.5 px-3 text-left font-bold border-r border-[#E2E8F0] w-[32%]">
+                        Item
+                      </th>
+                      <th className="py-2.5 px-3 text-left font-bold border-r border-[#E2E8F0] w-[20%]">
+                        Description / HSN
+                      </th>
+                      <th className="py-2.5 px-2 text-right font-bold border-r border-[#E2E8F0] w-[10%]">
+                        Qty
+                      </th>
+                      <th className="py-2.5 px-2 text-right font-bold border-r border-[#E2E8F0] w-[12%]">
+                        Rate (₹)
+                      </th>
+                      <th className="py-2.5 px-2 text-center font-bold border-r border-[#E2E8F0] w-[12%]">
+                        Tax ({isInterstate ? "IGST" : "GST"})
+                      </th>
+                      <th className="py-2.5 px-3 text-right font-bold w-[14%]">
+                        Total
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((it, idx) => {
+                      const base =
+                        (Number(it.quantity) || 0) * (Number(it.rate) || 0);
+                      const taxable =
+                        base * (1 - (Number(it.discount_percent) || 0) / 100);
+                      const lineTotal =
+                        taxable * (1 + (Number(it.gst_rate) || 0) / 100);
+                      return (
+                        <tr
+                          key={idx}
+                          className="border-b border-[#E2E8F0] align-top"
                         >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
-                      <div className="col-span-12 text-right text-[11px] text-slate-500 tabular-nums">
-                        Line Total:{" "}
-                        <span className="font-semibold text-[#0F172A]">
-                          {formatINR(lineTotal)}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+                          <td className="p-2 border-r border-[#E2E8F0]">
+                            <SearchableCombobox
+                              options={materialOptions}
+                              value={
+                                it.material_id
+                                  ? String(it.material_id)
+                                  : it.item_name
+                              }
+                              allowCustomText
+                              placeholder="Search 139 items or type..."
+                              searchPlaceholder="Type item name or HSN..."
+                              emptyText="No match — press Enter to use custom name."
+                              buttonClassName="h-8 text-xs border-[#E2E8F0]"
+                              onChange={(val, opt) => {
+                                if (opt) {
+                                  pickMaterial(idx, val);
+                                } else {
+                                  updateItem(idx, {
+                                    material_id: null,
+                                    item_name: val,
+                                  });
+                                }
+                              }}
+                            />
+                            {it.item_name && (
+                              <div className="text-[10px] text-slate-400 mt-1 px-1 truncate">
+                                Selected: {it.item_name}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-2 border-r border-[#E2E8F0] space-y-1">
+                            <input
+                              type="text"
+                              placeholder="Optional note / spec"
+                              value={it.description || ""}
+                              onChange={(e) =>
+                                updateItem(idx, { description: e.target.value })
+                              }
+                              className="w-full h-7 px-2 rounded border border-[#E2E8F0] text-xs focus:outline-none focus:border-[#1558B0]"
+                            />
+                            <div className="flex items-center gap-1.5 px-1">
+                              <span className="text-[10px] text-slate-400 font-medium">
+                                HSN:
+                              </span>
+                              <input
+                                type="text"
+                                placeholder="7308"
+                                value={it.hsn_code || ""}
+                                onChange={(e) =>
+                                  updateItem(idx, { hsn_code: e.target.value })
+                                }
+                                className="w-24 h-5 px-1 rounded border border-dashed border-[#CBD5E1] text-[10px] text-slate-700 focus:outline-none focus:border-[#1558B0]"
+                              />
+                            </div>
+                          </td>
+                          <td className="p-2 border-r border-[#E2E8F0] space-y-1">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={it.quantity}
+                              onChange={(e) =>
+                                updateItem(idx, {
+                                  quantity: Number(e.target.value || 0),
+                                })
+                              }
+                              className="w-full h-8 px-2 rounded border border-[#E2E8F0] text-right text-xs tabular-nums focus:outline-none focus:border-[#1558B0]"
+                            />
+                            <input
+                              type="text"
+                              value={it.unit}
+                              onChange={(e) =>
+                                updateItem(idx, { unit: e.target.value })
+                              }
+                              className="w-full h-5 px-1 rounded text-right text-[10px] text-slate-500 uppercase bg-transparent focus:outline-none focus:bg-[#F8FAFC]"
+                            />
+                          </td>
+                          <td className="p-2 border-r border-[#E2E8F0]">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={it.rate}
+                              onChange={(e) =>
+                                updateItem(idx, {
+                                  rate: Number(e.target.value || 0),
+                                })
+                              }
+                              className="w-full h-8 px-2 rounded border border-[#E2E8F0] text-right text-xs tabular-nums focus:outline-none focus:border-[#1558B0]"
+                            />
+                          </td>
+                          <td className="p-2 border-r border-[#E2E8F0]">
+                            <select
+                              value={it.gst_rate}
+                              onChange={(e) =>
+                                updateItem(idx, {
+                                  gst_rate: Number(e.target.value),
+                                })
+                              }
+                              className="w-full h-8 px-1.5 rounded border border-[#E2E8F0] bg-white text-xs text-center focus:outline-none focus:border-[#1558B0]"
+                            >
+                              <option value={0}>0% (Nil)</option>
+                              <option value={5}>
+                                {isInterstate ? "IGST 5%" : "GST 5%"}
+                              </option>
+                              <option value={12}>
+                                {isInterstate ? "IGST 12%" : "GST 12%"}
+                              </option>
+                              <option value={18}>
+                                {isInterstate ? "IGST 18%" : "GST 18%"}
+                              </option>
+                              <option value={28}>
+                                {isInterstate ? "IGST 28%" : "GST 28%"}
+                              </option>
+                            </select>
+                          </td>
+                          <td className="p-2 text-right">
+                            <div className="flex items-center justify-end gap-1.5 h-8">
+                              <span className="font-semibold text-[#0F172A] tabular-nums">
+                                {formatINR(lineTotal)}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="Remove line item"
+                                title="Remove row"
+                                onClick={() =>
+                                  setItems((p) =>
+                                    p.length > 1
+                                      ? p.filter((_, i) => i !== idx)
+                                      : p
+                                  )
+                                }
+                                className="w-5 h-5 rounded-full inline-flex items-center justify-center text-slate-400 hover:bg-red-50 hover:text-red-600"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-[#F8FAFC]">
+                      <td colSpan={2} className="py-2 px-3">
+                        <button
+                          type="button"
+                          onClick={() => setItems((p) => [...p, EMPTY_ITEM()])}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1558B0] hover:underline"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Row
+                        </button>
+                      </td>
+                      <td className="py-2 px-2 text-right font-semibold text-slate-700 tabular-nums">
+                        {items
+                          .reduce((s, r) => s + (Number(r.quantity) || 0), 0)
+                          .toFixed(2)}
+                      </td>
+                      <td colSpan={2} />
+                      <td className="py-2 px-3 text-right font-bold text-[#0F172A] tabular-nums">
+                        {formatINR(liveTotals.taxable)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-              <div className="space-y-1">
-                <Label>Notes / Remarks</Label>
-                <Textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Delivery timeline, paint spec, erection scope..."
-                />
+            {/* Bottom Summary Grid (Zybra-style) */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start pt-1">
+              <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Terms &amp; Conditions
+                  </Label>
+                  <Textarea
+                    rows={3}
+                    className="text-xs rounded-md border-[#DDE5F0] bg-[#F8FAFC]"
+                    value={company?.terms || "General Terms & Conditions apply."}
+                    readOnly
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Notes / Remarks
+                  </Label>
+                  <Textarea
+                    rows={3}
+                    className="text-xs rounded-md border-[#DDE5F0]"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Thank you for your business."
+                  />
+                </div>
               </div>
-              <Card className="bg-[#F8FAFC] border-[#DDE5F0] rounded-xl">
-                <CardContent className="p-4 space-y-1.5 text-sm">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Taxable Value</span>
-                    <span>{formatINR(liveTotals.taxable)}</span>
+
+              <div className="md:col-span-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2 text-sm">
+                <div className="flex justify-between text-slate-600 tabular-nums">
+                  <span>Subtotal</span>
+                  <span className="font-medium">
+                    {formatINR(liveTotals.taxable)}
+                  </span>
+                </div>
+                {isInterstate ? (
+                  <div className="flex justify-between text-slate-600 tabular-nums">
+                    <span>IGST</span>
+                    <span>{formatINR(liveTotals.tax)}</span>
                   </div>
-                  {isInterstate ? (
-                    <div className="flex justify-between text-slate-600">
-                      <span>IGST</span>
-                      <span>{formatINR(liveTotals.tax)}</span>
+                ) : (
+                  <>
+                    <div className="flex justify-between text-slate-600 tabular-nums">
+                      <span>CGST</span>
+                      <span>{formatINR(liveTotals.tax / 2)}</span>
                     </div>
-                  ) : (
-                    <>
-                      <div className="flex justify-between text-slate-600">
-                        <span>CGST</span>
-                        <span>{formatINR(liveTotals.tax / 2)}</span>
-                      </div>
-                      <div className="flex justify-between text-slate-600">
-                        <span>SGST</span>
-                        <span>{formatINR(liveTotals.tax / 2)}</span>
-                      </div>
-                    </>
-                  )}
-                  <div className="flex justify-between font-extrabold text-base text-[#0F172A] pt-2 border-t border-[#DDE5F0]">
-                    <span>Grand Total (est.)</span>
-                    <span>{formatINR(Math.round(liveTotals.grand))}</span>
-                  </div>
-                </CardContent>
-              </Card>
+                    <div className="flex justify-between text-slate-600 tabular-nums">
+                      <span>SGST</span>
+                      <span>{formatINR(liveTotals.tax / 2)}</span>
+                    </div>
+                  </>
+                )}
+                <div className="flex justify-between text-slate-500 text-xs tabular-nums">
+                  <span>Round Off</span>
+                  <span>
+                    {(Math.round(liveTotals.grand) - liveTotals.grand).toFixed(
+                      2
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between items-baseline font-extrabold text-xl text-[#0F172A] pt-2 border-t border-[#CBD5E1] tabular-nums">
+                  <span>Total</span>
+                  <span>{formatINR(Math.round(liveTotals.grand))}</span>
+                </div>
+              </div>
             </div>
 
-            <div className="flex justify-end gap-2">
+            {/* Footer Action Bar */}
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#EDF2F7]">
               <Button
                 type="button"
                 variant="outline"
+                className="rounded-md border-[#CBD5E1] px-5"
                 onClick={() => setCreateOpen(false)}
               >
                 Cancel
@@ -882,7 +1024,7 @@ const BillingPage = () => {
               <Button
                 type="submit"
                 disabled={saving}
-                className="bg-[#1558B0] hover:bg-[#0F448B]"
+                className="bg-[#1558B0] hover:bg-[#0F448B] rounded-md px-6 font-semibold"
               >
                 {saving ? "Saving..." : `Save ${DOC_LABELS[docType]}`}
               </Button>
