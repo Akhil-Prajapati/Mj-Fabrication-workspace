@@ -1586,11 +1586,12 @@ export function buildGateModel(p: MaterialPalette): BuiltScene {
 }
 
 /**
- * Florida, USA Export Assembly:
+ * Texas, USA Export Assembly:
  * Brushed SS 304 flange-spool with radial gussets & hex bolts mounted on an
- * ISPM-15 wooden export pallet beside a semi-open export crate corner frame.
+ * ISPM-15 wooden export pallet beside a semi-open export crate featuring a
+ * crisp 3D Texas Lone Star flag shipping plaque.
  */
-export function buildFloridaExportModel(p: MaterialPalette): BuiltScene {
+export function buildTexasExportModel(p: MaterialPalette): BuiltScene {
   const root = new THREE.Group();
   addSlab(root, p, 5.4, 3.6);
 
@@ -1715,7 +1716,7 @@ export function buildFloridaExportModel(p: MaterialPalette): BuiltScene {
 
   root.add(spoolGroup);
 
-  // --- Semi-open Wooden Export Crate Frame (right side, FL·USA stencil accent) ---
+  // --- Semi-open Wooden Export Crate Frame (right side, 3D Texas Lone Star flag plaque) ---
   const crate = new THREE.Group();
   crate.position.set(1.38, 0, -0.15);
   const cw = 1.12;
@@ -1735,10 +1736,31 @@ export function buildFloridaExportModel(p: MaterialPalette): BuiltScene {
     addBox(crate, 0.04, 0.09, cd, p.palletWood, -cw / 2 + 0.02, ry, 0);
     addBox(crate, 0.04, 0.09, cd, p.palletWood, cw / 2 - 0.02, ry, 0);
   }
-  // Front top header + blue FL shipping stencil panel
+  // Front top header + crisp 3D Texas Lone Star flag plaque
   addBox(crate, cw, 0.09, 0.04, p.palletWood, 0, 1.16, cd / 2 - 0.02);
-  addBox(crate, 0.56, 0.24, 0.03, p.royalBlue, 0, 0.62, cd / 2 - 0.02);
-  addBox(crate, 0.44, 0.045, 0.036, p.safetyOrange, 0, 0.62, cd / 2 - 0.018);
+  // Blue hoist band (left 1/3)
+  addBox(crate, 0.2, 0.34, 0.032, p.royalBlue, -0.2, 0.62, cd / 2 - 0.018);
+  // Upper white stripe (right 2/3)
+  addBox(crate, 0.4, 0.17, 0.032, p.paperWhite, 0.1, 0.705, cd / 2 - 0.018);
+  // Lower red stripe (right 2/3)
+  addBox(crate, 0.4, 0.17, 0.032, p.toolboxRed, 0.1, 0.535, cd / 2 - 0.018);
+  // Lone Star emblem (5-point white star centered in blue hoist)
+  const starShape = new THREE.Shape();
+  const outerR = 0.068;
+  const innerR = 0.028;
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i * Math.PI) / 5 + Math.PI / 2;
+    const sx = Math.cos(a) * r;
+    const sy = Math.sin(a) * r;
+    if (i === 0) starShape.moveTo(sx, sy);
+    else starShape.lineTo(sx, sy);
+  }
+  starShape.closePath();
+  const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.012, bevelEnabled: false });
+  const starMesh = new THREE.Mesh(starGeo, p.paperWhite);
+  starMesh.position.set(-0.2, 0.62, cd / 2 - 0.002);
+  crate.add(starMesh);
   // Diagonal timber brace on right side
   const brace = addBox(crate, 0.04, 0.07, 1.32, p.palletWood, cw / 2 - 0.02, 0.66, 0);
   brace.rotation.x = 0.72;
@@ -1774,7 +1796,7 @@ export function buildFloridaExportModel(p: MaterialPalette): BuiltScene {
         b: [0.01, 1.66, 0],
         anchorA: [-0.89, 1.26, 0],
         anchorB: [-0.01, 1.26, 0],
-        label: "Ø0.88 m Coastal Flange",
+        label: "Ø0.88 m Export Flange",
       },
       {
         a: [-1.42, 0.125, -0.58],

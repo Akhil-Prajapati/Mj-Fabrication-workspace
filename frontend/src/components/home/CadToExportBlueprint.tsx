@@ -9,13 +9,13 @@ const STAGES = [
   { num: "01", label: "CAD · D & K", cls: "ce-step-1" },
   { num: "02", label: "Manufacture · MJ", cls: "ce-step-2" },
   { num: "03", label: "Export Crate", cls: "ce-step-3" },
-  { num: "04", label: "Runway · FL, USA", cls: "ce-step-4" },
+  { num: "04", label: "Runway · 🇺🇸 TX, USA", cls: "ce-step-4" },
 ];
 
 /**
  * Borderless, cinematic scroll-linked engineering timeline using CSS `position: sticky`
  * (zero GSAP pin-offset shifting!) + MotionPathPlugin for the airplane takeoff.
- *   01 CAD Design -> 02 Manufacture -> 03 Export Crate -> 04 Runway Takeoff (AMD -> FL, USA)
+ *   01 CAD Design -> 02 Manufacture -> 03 Export Crate -> 04 Runway Takeoff (AMD -> TX, USA)
  */
 const CadToExportBlueprint = () => {
   const scrollWrapRef = useRef<HTMLDivElement>(null);
@@ -200,7 +200,7 @@ const CadToExportBlueprint = () => {
     <div ref={scrollWrapRef} className="relative w-full h-[215vh] md:h-[220vh]">
       <div
         role="img"
-        aria-label="Cinematic scroll-linked engineering timeline: 01 CAD design at D and K Scientific, 02 steel fabrication at MJ Fabrication, 03 export crating, and 04 runway takeoff air freight from Ahmedabad to Florida, USA."
+        aria-label="Cinematic scroll-linked engineering timeline: 01 CAD design at D and K Scientific, 02 steel fabrication at MJ Fabrication, 03 export crating, and 04 runway takeoff air freight from Ahmedabad to Texas, USA."
         className="sticky top-20 md:top-24 w-full py-6 sm:py-8 border-y border-white/15 bg-[#0F172A]"
       >
         {/* Minimal editorial header */}
@@ -208,7 +208,7 @@ const CadToExportBlueprint = () => {
           <div className="flex items-center gap-3">
             <span className="h-px w-8 bg-[#EA6A1A]" aria-hidden="true" />
             <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#93C5FD]">
-              End-to-End Export Pipeline · AMD → FL, USA
+              End-to-End Export Pipeline · AMD → 🇺🇸 TX, USA
             </span>
           </div>
           <span className="text-[11px] uppercase tracking-[0.16em] text-[#64748B]">
@@ -369,7 +369,7 @@ const CadToExportBlueprint = () => {
                 <g className="ce-crate-fill">
                   <rect x="670" y="130" width="35" height="17" fill="#0B1322" fillOpacity="0.9" stroke="#93C5FD" strokeWidth="0.9" />
                   <text x="687.5" y="141.5" textAnchor="middle" fill="#FFFFFF" fontSize="7.5" fontWeight="800" fontFamily="monospace">
-                    FL·US
+                    TX·US
                   </text>
                   <text x="664" y="204" textAnchor="middle" fill="#94A3B8" fontSize="9" fontFamily="monospace">PACKED · ISPM-15</text>
                   <text x="664" y="220" textAnchor="middle" fill="#FFFFFF" fontWeight="700" fontSize="10" fontFamily="sans-serif">
@@ -384,15 +384,22 @@ const CadToExportBlueprint = () => {
               {/* ========================= STAGE 04: RUNWAY & AIR EXPORT ========================= */}
               <g>
                 <text x="946" y="34" textAnchor="middle" fill="#FDBA74" fontSize="10" fontWeight="700" letterSpacing="1.6">
-                  04 · RUNWAY TO FLORIDA
+                  04 · RUNWAY TO TEXAS
                 </text>
 
-                {/* Destination beacon */}
+                {/* Destination beacon + crisp Texas Lone Star flag */}
                 <g className="ce-route-label">
                   <circle cx="1074" cy="78" r="16" fill="#EA6A1A" opacity="0.16" />
                   <circle cx="1074" cy="78" r="5" fill="#EA6A1A" stroke="#FFFFFF" strokeWidth="1.4" />
-                  <text x="1074" y="55" textAnchor="middle" fill="#FDBA74" fontSize="9.5" fontWeight="800" fontFamily="monospace">
-                    FL, USA
+                  {/* Mini SVG Texas Lone Star Flag */}
+                  <g transform="translate(1041, 45)">
+                    <rect x="0" y="0" width="16" height="11" rx="1" fill="#FFFFFF" stroke="rgba(255,255,255,0.4)" strokeWidth="0.5" />
+                    <rect x="0" y="5.5" width="16" height="5.5" fill="#BF0A30" />
+                    <rect x="0" y="0" width="5.5" height="11" fill="#002868" />
+                    <polygon points="2.75,3.2 3.3,4.85 5,4.85 3.6,5.85 4.15,7.5 2.75,6.5 1.35,7.5 1.9,5.85 0.5,4.85 2.2,4.85" fill="#FFFFFF" />
+                  </g>
+                  <text x="1062" y="54" textAnchor="start" fill="#FDBA74" fontSize="9.5" fontWeight="800" fontFamily="monospace">
+                    TX, USA
                   </text>
                 </g>
 
@@ -439,9 +446,9 @@ const CadToExportBlueprint = () => {
                 <g className="ce-route-label" fontSize="9" fontFamily="monospace">
                   <circle cx="806" cy="172" r="3" fill="#93C5FD" />
                   <text x="806" y="204" textAnchor="start" fill="#CBD5E1" fontWeight="700">AMD · Runway</text>
-                  <text x="1074" y="204" textAnchor="end" fill="#FDBA74" fontWeight="700">MIA / TPA / ORL</text>
+                  <text x="1074" y="204" textAnchor="end" fill="#FDBA74" fontWeight="700">IAH / DFW / AUS</text>
                   <text x="946" y="220" textAnchor="middle" fill="#FFFFFF" fontWeight="700" fontSize="10" fontFamily="sans-serif">
-                    Ahmedabad → Florida, USA
+                    Ahmedabad → Texas, USA
                   </text>
                 </g>
               </g>
@@ -479,7 +486,7 @@ const CadToExportBlueprint = () => {
             <span className="mx-8 text-[#60A5FA]">·</span>
             <span>CAD TO EXPORT</span>
             <span className="mx-8 text-[#EA6A1A]">·</span>
-            <span>FL, USA</span>
+            <span>🇺🇸 TX, USA</span>
             <span className="mx-8 text-[#60A5FA]">·</span>
             <span>D &amp; K SCIENTIFIC</span>
             <span className="mx-8 text-[#EA6A1A]">·</span>

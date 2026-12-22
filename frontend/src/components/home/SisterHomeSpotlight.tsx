@@ -183,7 +183,7 @@ const SisterHomeSpotlight = () => {
             </h2>
 
             <p className="dk-home-intro text-sm sm:text-base text-[#CBD5E1] leading-relaxed max-w-md">
-              <strong className="text-white">MJ Fabrication</strong> stays focused on sheds, shades, gazebos, grills, railings, racks &amp; site steelwork. For overseas &amp; <strong className="text-white">Florida, USA</strong> orders, we pair <strong className="text-white">CAD Design (D &amp; K) → Fabrication (MJ) → Export</strong> — from shop drawings &amp; CNC parts to coastal-grade hardware and bolted flat-pack kits.
+              <strong className="text-white">MJ Fabrication</strong> stays focused on sheds, shades, gazebos, grills, railings, racks &amp; site steelwork. For overseas &amp; <strong className="text-white">🇺🇸 Texas, USA</strong> orders, we pair <strong className="text-white">CAD Design (D &amp; K) → Fabrication (MJ) → Export</strong> — from shop drawings &amp; CNC parts to industrial-grade hardware and bolted flat-pack kits.
             </p>
 
             <div className="dk-home-intro pt-2 flex flex-wrap items-center gap-4">
@@ -197,7 +197,7 @@ const SisterHomeSpotlight = () => {
                 <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
               <span className="text-xs text-[#94A3B8]">
-                Separate venture · India, Florida (USA) &amp; Export
+                Separate venture · India, 🇺🇸 Texas (USA) &amp; Export
               </span>
             </div>
           </div>
