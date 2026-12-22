@@ -27,6 +27,8 @@ frontend/public/api/config.php
 api/config.php
 frontend/public/api/seed_zybra_data.sql
 api/seed_zybra_data.sql
+frontend/public/api/seed_invoices.sql
+api/seed_invoices.sql
 
 # Env
 .env

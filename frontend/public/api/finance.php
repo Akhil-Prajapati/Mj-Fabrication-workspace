@@ -272,12 +272,85 @@ if ($method === 'PUT' || $method === 'PATCH') {
         mj_json(['success' => false, 'error' => 'Document ID required.'], 422);
     }
     $b = mj_input();
+
+    // Full document + line-item edit mode
+    if (is_array($b['items'] ?? null) && count($b['items']) > 0) {
+        $stmt = $pdo->prepare('SELECT * FROM documents WHERE id = ?');
+        $stmt->execute([$id]);
+        $existing = $stmt->fetch();
+        if (!$existing) {
+            mj_json(['success' => false, 'error' => 'Document not found.'], 404);
+        }
+
+        $docType = in_array($b['doc_type'] ?? '', ['quotation', 'invoice', 'challan', 'vendor_bill'], true)
+            ? $b['doc_type']
+            : $existing['doc_type'];
+        $partyId = !empty($b['party_id']) ? (int) $b['party_id'] : (int) $existing['party_id'];
+        $docDate = trim((string) ($b['doc_date'] ?? $existing['doc_date']));
+        $dueDate = trim((string) ($b['due_date'] ?? $existing['due_date'])) ?: $docDate;
+        $docNum = trim((string) ($b['doc_number'] ?? $existing['doc_number'])) ?: $existing['doc_number'];
+
+        $companyState = (string) ($pdo->query('SELECT state_code FROM company_profile WHERE id = 1')->fetchColumn() ?: '24');
+        $pStmt = $pdo->prepare('SELECT state_code FROM parties WHERE id = ?');
+        $pStmt->execute([$partyId]);
+        $pos = trim((string) ($b['place_of_supply'] ?? '')) ?: ((string) $pStmt->fetchColumn() ?: $companyState);
+        $isInterstate = $pos !== $companyState;
+
+        $calc = mj_calculate_items($b['items'], $isInterstate);
+
+        $pdo->beginTransaction();
+        try {
+            $upd = $pdo->prepare('
+                UPDATE documents SET
+                  doc_type = ?, doc_number = ?, party_id = ?, doc_date = ?, due_date = ?,
+                  place_of_supply = ?, is_interstate = ?, subtotal = ?, discount_total = ?,
+                  taxable_total = ?, cgst_total = ?, sgst_total = ?, igst_total = ?,
+                  round_off = ?, grand_total = ?, site_name = ?, notes = ?, terms = ?
+                WHERE id = ?
+            ');
+            $upd->execute([
+                $docType, $docNum, $partyId, $docDate, $dueDate,
+                $pos, $isInterstate ? 1 : 0, $calc['subtotal'], $calc['discount_total'],
+                $calc['taxable_total'], $calc['cgst_total'], $calc['sgst_total'], $calc['igst_total'],
+                $calc['round_off'], $calc['grand_total'],
+                trim((string) ($b['site_name'] ?? '')),
+                trim((string) ($b['notes'] ?? '')),
+                trim((string) ($b['terms'] ?? '')),
+                $id,
+            ]);
+
+            $pdo->prepare('DELETE FROM document_items WHERE document_id = ?')->execute([$id]);
+            $itemStmt = $pdo->prepare('
+                INSERT INTO document_items (document_id, material_id, item_name, description, hsn_code, quantity, unit, rate, discount_percent, taxable_amount, gst_rate, tax_amount, total_amount, sort_order)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ');
+            foreach ($calc['items'] as $it) {
+                $itemStmt->execute([
+                    $id, $it['material_id'], $it['item_name'], $it['description'], $it['hsn_code'],
+                    $it['quantity'], $it['unit'], $it['rate'], $it['discount_percent'], $it['taxable_amount'],
+                    $it['gst_rate'], $it['tax_amount'], $it['total_amount'], $it['sort_order'],
+                ]);
+            }
+
+            if (in_array($docType, ['invoice', 'vendor_bill'], true)) {
+                mj_sync_document_payment_status($pdo, $id);
+            }
+
+            $pdo->commit();
+            mj_json(['success' => true, 'id' => $id, 'doc_number' => $docNum, 'grand_total' => $calc['grand_total']]);
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            mj_json(['success' => false, 'error' => 'Could not update document. Check unique number or party.'], 500);
+        }
+    }
+
+    // Status-only update fallback
     $allowed = ['draft', 'sent', 'accepted', 'unpaid', 'partially_paid', 'paid', 'overdue', 'converted', 'cancelled'];
     if (!empty($b['status']) && in_array($b['status'], $allowed, true)) {
         $pdo->prepare('UPDATE documents SET status = ? WHERE id = ?')->execute([$b['status'], $id]);
         mj_json(['success' => true]);
     }
-    mj_json(['success' => false, 'error' => 'No valid status supplied.'], 422);
+    mj_json(['success' => false, 'error' => 'No valid update data supplied.'], 422);
 }
 
 if ($method === 'DELETE') {

@@ -9,11 +9,13 @@ import {
   Download,
   FileText,
   IndianRupee,
+  Pencil,
   Plus,
   PlusCircle,
   Printer,
   Receipt,
   Search,
+  Settings,
   Trash2,
   X,
 } from "lucide-react";
@@ -178,11 +180,87 @@ function inrWords(amount: number): string {
   n %= 1000;
   const rest = n;
   const parts: string[] = [];
-  if (crore) parts.push(`${twoDigits(crore)} Crore`);
+  if (crore) parts.push(`${threeDigits(crore)} Crore`);
   if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
   if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
   if (rest) parts.push(threeDigits(rest));
   return `${parts.join(" ")} Rupees only`;
+}
+
+interface NumberSeriesRow {
+  id: string;
+  prefix: string;
+  nextNumber: string;
+  suffix: string;
+  isDefault: boolean;
+}
+
+interface DocNumberConfig {
+  mode: "auto" | "manual";
+  series: NumberSeriesRow[];
+}
+
+const NUMBER_SERIES_STORAGE_KEY = "mj_doc_number_series_v1";
+
+const DEFAULT_NUMBER_CONFIGS: Record<DocType, DocNumberConfig> = {
+  invoice: {
+    mode: "auto",
+    series: [{ id: "inv-default", prefix: "INV-", nextNumber: "011", suffix: "", isDefault: true }],
+  },
+  quotation: {
+    mode: "auto",
+    series: [{ id: "qtn-default", prefix: "QTN-", nextNumber: "001", suffix: "", isDefault: true }],
+  },
+  challan: {
+    mode: "auto",
+    series: [{ id: "dc-default", prefix: "DC-", nextNumber: "001", suffix: "", isDefault: true }],
+  },
+  vendor_bill: {
+    mode: "auto",
+    series: [{ id: "bill-default", prefix: "BILL-", nextNumber: "001", suffix: "", isDefault: true }],
+  },
+};
+
+function formatSeriesPreview(row: Pick<NumberSeriesRow, "prefix" | "nextNumber" | "suffix">): string {
+  return `${row.prefix || ""}${row.nextNumber || "1"}${row.suffix || ""}`;
+}
+
+function incrementPaddedNumber(numStr: string): string {
+  const raw = (numStr || "1").trim();
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "1";
+  const next = Number(digits) + 1;
+  return String(next).padStart(digits.length, "0");
+}
+
+function loadNumberConfigs(): Record<DocType, DocNumberConfig> {
+  try {
+    const raw = localStorage.getItem(NUMBER_SERIES_STORAGE_KEY);
+    if (!raw) return DEFAULT_NUMBER_CONFIGS;
+    const parsed = JSON.parse(raw) as Partial<Record<DocType, DocNumberConfig>>;
+    return {
+      invoice: parsed.invoice?.series?.length ? parsed.invoice : DEFAULT_NUMBER_CONFIGS.invoice,
+      quotation: parsed.quotation?.series?.length ? parsed.quotation : DEFAULT_NUMBER_CONFIGS.quotation,
+      challan: parsed.challan?.series?.length ? parsed.challan : DEFAULT_NUMBER_CONFIGS.challan,
+      vendor_bill: parsed.vendor_bill?.series?.length ? parsed.vendor_bill : DEFAULT_NUMBER_CONFIGS.vendor_bill,
+    };
+  } catch {
+    return DEFAULT_NUMBER_CONFIGS;
+  }
+}
+
+function saveNumberConfigs(configs: Record<DocType, DocNumberConfig>) {
+  try {
+    localStorage.setItem(NUMBER_SERIES_STORAGE_KEY, JSON.stringify(configs));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getDefaultPreviewForType(cfg: DocNumberConfig): string {
+  if (cfg.mode !== "auto" || !cfg.series.length) return "";
+  const chosen = cfg.series.find((s) => s.isDefault) || cfg.series[0];
+  return formatSeriesPreview(chosen);
 }
 
 function extractPanFromGstin(gstin?: string): string {
@@ -206,7 +284,8 @@ const BillingPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Full-page Create form state
+  // Full-page Create / Edit form state
+  const [editingDocId, setEditingDocId] = useState<number | null>(null);
   const [docType, setDocType] = useState<DocType>("invoice");
   const [docNumber, setDocNumber] = useState("");
   const [partyId, setPartyId] = useState("");
@@ -230,6 +309,14 @@ const BillingPage = () => {
   const [enquiryId, setEnquiryId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [loadingLastItems, setLoadingLastItems] = useState(false);
+  const [numberConfigs, setNumberConfigs] = useState<Record<DocType, DocNumberConfig>>(() =>
+    loadNumberConfigs()
+  );
+  const [showNumSettings, setShowNumSettings] = useState(false);
+  const [draftNumConfig, setDraftNumConfig] = useState<DocNumberConfig>(
+    () => loadNumberConfigs().invoice
+  );
+  const [editingSeriesId, setEditingSeriesId] = useState<string | null>(null);
   const viewWrapRef = useRef<HTMLDivElement>(null);
   const customerPanelRef = useRef<HTMLDivElement>(null);
 
@@ -297,8 +384,9 @@ const BillingPage = () => {
   }, [tab]);
 
   const openCreatePage = (type: DocType, enq?: string | null) => {
+    setEditingDocId(null);
     setDocType(type);
-    setDocNumber("");
+    setDocNumber(getDefaultPreviewForType(numberConfigs[type]));
     setPartyId("");
     setDocDate(todayISO());
     setDueDate(todayISO());
@@ -320,6 +408,65 @@ const BillingPage = () => {
     setItems([EMPTY_ITEM()]);
     setViewMode("create");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const openEditPage = async (docId: number) => {
+    try {
+      const res = await financeApi.get(docId);
+      const d = res.data;
+      setEditingDocId(d.id);
+      setDocType(d.doc_type);
+      setDocNumber(d.doc_number);
+      setPartyId(String(d.party_id));
+      setDocDate(d.doc_date?.slice(0, 10) || todayISO());
+      setDueDate(d.due_date?.slice(0, 10) || d.doc_date?.slice(0, 10) || todayISO());
+      setPlaceOfSupply(d.place_of_supply || company?.state_code || "24");
+      setSiteName(d.site_name || "");
+      const party = parties.find((p) => p.id === d.party_id);
+      const addrBits = [d.party_address || party?.address || ""];
+      if (d.party_gstin) addrBits.push(`GSTN : ${d.party_gstin}`);
+      setBillingAddress(addrBits.filter(Boolean).join(", "));
+      setShippingAddress(
+        d.site_name || (d.party_address ? d.party_address : "")
+      );
+      setTaxMode("exclusive");
+      setDiscountType("percent");
+      setDiscountValue(0);
+      setReceiveNow(false);
+      setReceiveRef("");
+      setNotes(d.notes || "Thank you for your business.");
+      setTerms(d.terms || company?.terms || "General Terms & Conditions apply.");
+      setShowAdditional(false);
+      setEnquiryId(null);
+      setItems(
+        d.items.length
+          ? d.items.map((it) => ({
+              material_id: it.material_id ?? null,
+              item_name: it.item_name,
+              description: it.description || "",
+              hsn_code: it.hsn_code || "",
+              quantity: Number(it.quantity),
+              unit: it.unit || "nos",
+              rate: Number(it.rate),
+              discount_percent: Number(it.discount_percent || 0),
+              gst_rate: Number(it.gst_rate ?? 18),
+            }))
+          : [EMPTY_ITEM()]
+      );
+      setItemAccounts(
+        (d.items.length ? d.items : [null]).map(() =>
+          d.doc_type === "vendor_bill" ? "Purchase" : "Sales"
+        )
+      );
+      setViewMode("create");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      toast({
+        title: "Failed to load document for editing",
+        description: (err as Error).message,
+        variant: "destructive",
+      });
+    }
   };
 
   // GSAP entrance animation when switching between List / Create / View modes
@@ -589,48 +736,93 @@ const BillingPage = () => {
     }
     setSaving(true);
     try {
-      const res = await financeApi.create({
-        doc_type: docType,
-        doc_number: docNumber.trim() || undefined,
-        party_id: Number(partyId),
-        doc_date: docDate,
-        due_date: dueDate,
-        place_of_supply: placeOfSupply,
-        site_name: siteName,
-        notes,
-        terms,
-        enquiry_id: enquiryId,
-        items: cleanItems,
-      });
+      let savedId: number;
+      if (editingDocId !== null) {
+        const res = await financeApi.update(editingDocId, {
+          doc_type: docType,
+          doc_number: docNumber.trim() || undefined,
+          party_id: Number(partyId),
+          doc_date: docDate,
+          due_date: dueDate,
+          place_of_supply: placeOfSupply,
+          site_name: siteName,
+          notes,
+          terms,
+          items: cleanItems,
+        });
+        savedId = res.id;
+        toast({
+          title: `${DOC_LABELS[docType]} updated`,
+          description: `${res.doc_number} · ${formatINR(res.grand_total)}`,
+        });
+      } else {
+        const res = await financeApi.create({
+          doc_type: docType,
+          doc_number: docNumber.trim() || undefined,
+          party_id: Number(partyId),
+          doc_date: docDate,
+          due_date: dueDate,
+          place_of_supply: placeOfSupply,
+          site_name: siteName,
+          notes,
+          terms,
+          enquiry_id: enquiryId,
+          items: cleanItems,
+        });
+        savedId = res.id;
 
-      if (
-        receiveNow &&
-        (docType === "invoice" || docType === "vendor_bill") &&
-        res.grand_total > 0
-      ) {
-        try {
-          await financeApi.recordPayment({
-            party_id: Number(partyId),
-            document_id: res.id,
-            direction: docType === "vendor_bill" ? "out" : "in",
-            amount: Number(res.grand_total),
-            payment_date: docDate,
-            payment_mode: receiveMode,
-            reference_no: receiveRef.trim(),
-            notes: `Settled on ${res.doc_number}`,
-          });
-        } catch {
-          // Document saved; user can record payment from list view if needed
+        if (
+          receiveNow &&
+          (docType === "invoice" || docType === "vendor_bill") &&
+          res.grand_total > 0
+        ) {
+          try {
+            await financeApi.recordPayment({
+              party_id: Number(partyId),
+              document_id: res.id,
+              direction: docType === "vendor_bill" ? "out" : "in",
+              amount: Number(res.grand_total),
+              payment_date: docDate,
+              payment_mode: receiveMode,
+              reference_no: receiveRef.trim(),
+              notes: `Settled on ${res.doc_number}`,
+            });
+          } catch {
+            // Document saved; user can record payment from list view if needed
+          }
         }
+
+        // Auto-increment the matching numbering series in localStorage
+        const activeCfg = numberConfigs[docType];
+        if (activeCfg.mode === "auto") {
+          const matchedIdx = activeCfg.series.findIndex(
+            (s) => formatSeriesPreview(s) === docNumber.trim()
+          );
+          if (matchedIdx >= 0) {
+            const updatedSeries = activeCfg.series.map((s, idx) =>
+              idx === matchedIdx
+                ? { ...s, nextNumber: incrementPaddedNumber(s.nextNumber) }
+                : s
+            );
+            const nextConfigs = {
+              ...numberConfigs,
+              [docType]: { ...activeCfg, series: updatedSeries },
+            };
+            setNumberConfigs(nextConfigs);
+            saveNumberConfigs(nextConfigs);
+          }
+        }
+
+        toast({
+          title: `${DOC_LABELS[docType]} saved`,
+          description: `${res.doc_number} · ${formatINR(res.grand_total)}`,
+        });
       }
 
-      toast({
-        title: `${DOC_LABELS[docType]} saved`,
-        description: `${res.doc_number} · ${formatINR(res.grand_total)}`,
-      });
+      setEditingDocId(null);
       await loadAll(tab);
-      const created = await financeApi.get(res.id);
-      setViewDoc(created.data);
+      const updated = await financeApi.get(savedId);
+      setViewDoc(updated.data);
       setViewMode("view");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -745,9 +937,13 @@ const BillingPage = () => {
     return (
       <div ref={viewWrapRef} className="space-y-5">
         <PageHeader
-          title={`New ${DOC_LABELS[docType]}${
-            enquiryId ? ` · Enquiry #${enquiryId}` : ""
-          }`}
+          title={
+            editingDocId !== null
+              ? `Edit ${DOC_LABELS[docType]} · ${docNumber || ""}`
+              : `New ${DOC_LABELS[docType]}${
+                  enquiryId ? ` · Enquiry #${enquiryId}` : ""
+                }`
+          }
           description={
             isInterstate
               ? "Interstate supply — IGST will be applied automatically."
@@ -761,6 +957,7 @@ const BillingPage = () => {
                 onChange={(key) => {
                   const next = key as DocType;
                   setDocType(next);
+                  setDocNumber(getDefaultPreviewForType(numberConfigs[next]));
                   setPartyId("");
                   setBillingAddress("");
                   setShippingAddress("");
@@ -849,15 +1046,61 @@ const BillingPage = () => {
                 </div>
 
                 <div className="lg:col-span-2 space-y-1.5 min-w-0">
-                  <Label className="text-xs font-semibold text-[#DC2626]">
-                    {docType === "quotation" ? "Quote #" : "Invoice #"}
-                  </Label>
-                  <Input
-                    placeholder="Auto (e.g. INV-011)"
-                    className="h-9 text-sm w-full"
-                    value={docNumber}
-                    onChange={(e) => setDocNumber(e.target.value)}
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <Label className="text-xs font-semibold text-[#DC2626]">
+                      {docType === "quotation" ? "Quote #" : "Invoice #"}
+                    </Label>
+                    <button
+                      type="button"
+                      title="Configure auto-number series"
+                      aria-label="Configure invoice number settings"
+                      onClick={() => {
+                        setDraftNumConfig(
+                          JSON.parse(JSON.stringify(numberConfigs[docType]))
+                        );
+                        setEditingSeriesId(null);
+                        setShowNumSettings(true);
+                      }}
+                      className="text-slate-500 hover:text-[#1558B0] transition-colors p-0.5 rounded hover:bg-[#EAF2FD]"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  {numberConfigs[docType].mode === "auto" &&
+                  editingDocId === null ? (
+                    <Select
+                      value={
+                        docNumber ||
+                        getDefaultPreviewForType(numberConfigs[docType])
+                      }
+                      onValueChange={(val) => setDocNumber(val)}
+                    >
+                      <SelectTrigger className="h-9 text-sm w-full bg-white font-medium tabular-nums">
+                        <SelectValue placeholder="Select number" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {numberConfigs[docType].series.map((s) => {
+                          const preview = formatSeriesPreview(s);
+                          return (
+                            <SelectItem
+                              key={s.id}
+                              value={preview}
+                              className="text-sm tabular-nums"
+                            >
+                              {preview}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      placeholder="Enter number manually"
+                      className="h-9 text-sm w-full tabular-nums"
+                      value={docNumber}
+                      onChange={(e) => setDocNumber(e.target.value)}
+                    />
+                  )}
                 </div>
 
                 <div className="lg:col-span-2 space-y-1.5 min-w-0">
@@ -874,8 +1117,8 @@ const BillingPage = () => {
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div className="w-full sm:max-w-xs space-y-1.5">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="w-full sm:w-80 space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-700">
                     Reference / PO / Site
                   </Label>
@@ -890,9 +1133,15 @@ const BillingPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowAdditional((s) => !s)}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#DDE5F0] bg-white hover:bg-[#EAF2FD] hover:border-[#1558B0]/30 text-xs font-semibold text-[#1558B0] transition-colors self-start sm:self-end shrink-0"
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#DDE5F0] bg-white hover:bg-[#EAF2FD] hover:border-[#1558B0]/40 text-xs font-semibold text-[#1558B0] transition-colors shrink-0"
                 >
                   Additional Fields
+                  {selectedParty && !showAdditional && (
+                    <span
+                      title="Customer billing & shipping addresses ready"
+                      className="w-1.5 h-1.5 rounded-full bg-[#1558B0]"
+                    />
+                  )}
                   <PlusCircle
                     className={`w-3.5 h-3.5 transition-transform duration-150 ${
                       showAdditional ? "rotate-45" : ""
@@ -902,8 +1151,8 @@ const BillingPage = () => {
               </div>
             </div>
 
-            {/* Auto-Filled Billing & Shipping Address Strip (opens automatically on customer select) */}
-            {(showAdditional || selectedParty) && (
+            {/* Billing & Shipping Address Strip — toggled cleanly by "Additional Fields +" */}
+            {showAdditional && (
               <div
                 ref={customerPanelRef}
                 className="space-y-3 border-t border-b border-[#E5ECF5] py-4 bg-[#F8FAFD] -mx-5 sm:-mx-6 px-5 sm:px-6"
@@ -923,12 +1172,23 @@ const BillingPage = () => {
                   <Label className="md:col-span-2 text-xs font-semibold text-slate-700">
                     Shipping Address :
                   </Label>
-                  <Input
-                    className="md:col-span-10 h-9 bg-white text-xs"
-                    placeholder="Site or delivery address..."
-                    value={shippingAddress}
-                    onChange={(e) => setShippingAddress(e.target.value)}
-                  />
+                  <div className="md:col-span-10 flex flex-col sm:flex-row gap-2">
+                    <Input
+                      className="flex-1 h-9 bg-white text-xs"
+                      placeholder="Site or delivery address..."
+                      value={shippingAddress}
+                      onChange={(e) => setShippingAddress(e.target.value)}
+                    />
+                    {billingAddress && (
+                      <button
+                        type="button"
+                        onClick={() => setShippingAddress(billingAddress)}
+                        className="h-9 px-3 rounded-lg border border-[#DDE5F0] bg-white hover:bg-[#EAF2FD] text-[11px] font-semibold text-[#1558B0] whitespace-nowrap shrink-0 transition-colors"
+                      >
+                        Same as Billing
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1257,8 +1517,9 @@ const BillingPage = () => {
                   </div>
                 </div>
 
-                {/* Inline "I have received the payment" checkbox (matching Zybra) */}
-                {(docType === "invoice" || docType === "vendor_bill") && (
+                {/* Inline "I have received the payment" checkbox (new documents only) */}
+                {editingDocId === null &&
+                  (docType === "invoice" || docType === "vendor_bill") && (
                   <div className="rounded-xl border border-[#DDE5F0] bg-[#F8FAFD] p-3.5 space-y-3">
                     <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1558B0] cursor-pointer select-none">
                       <input
@@ -1391,6 +1652,14 @@ const BillingPage = () => {
                   <span>Total</span>
                   <span>{formatINR(Math.round(liveTotals.grand))}</span>
                 </div>
+                <div className="pt-2 border-t border-dashed border-[#DDE5F0] text-right">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Amount in words
+                  </p>
+                  <p className="text-xs font-semibold text-[#1558B0] leading-snug mt-0.5">
+                    {inrWords(Math.round(liveTotals.grand))}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -1406,10 +1675,300 @@ const BillingPage = () => {
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={saving} className="px-6">
-              {saving ? "Saving..." : `Save ${DOC_LABELS[docType]}`}
+              {saving
+                ? "Saving..."
+                : editingDocId !== null
+                ? `Update ${DOC_LABELS[docType]}`
+                : `Save ${DOC_LABELS[docType]}`}
             </Button>
           </div>
         </form>
+
+        {/* Exact Zybra Invoice / Document Number Settings Modal */}
+        <Dialog open={showNumSettings} onOpenChange={setShowNumSettings}>
+          <DialogContent className="max-w-2xl bg-white p-0 gap-0 overflow-hidden">
+            <DialogHeader className="px-6 py-4 border-b border-[#E5ECF5]">
+              <DialogTitle className="text-base font-bold text-[#0F172A]">
+                {PRINT_TITLES[docType]} Number
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="px-6 py-5 space-y-5 text-sm text-slate-700">
+              <p className="text-[13px] text-slate-600 leading-relaxed">
+                Your {PRINT_TITLES[docType].toLowerCase()} numbers are set on
+                auto-generate mode to save your time. Are you sure about
+                changing this setting?
+              </p>
+
+              {/* Option 1: Auto-generate */}
+              <div className="space-y-3">
+                <label className="flex items-center gap-2.5 cursor-pointer font-medium text-[#0F172A] text-[13px]">
+                  <input
+                    type="radio"
+                    name="num-mode"
+                    checked={draftNumConfig.mode === "auto"}
+                    onChange={() =>
+                      setDraftNumConfig((prev) => ({ ...prev, mode: "auto" }))
+                    }
+                    className="accent-[#1558B0] w-4 h-4"
+                  />
+                  Continue auto-generating{" "}
+                  {PRINT_TITLES[docType].toLowerCase()} numbers
+                </label>
+
+                {draftNumConfig.mode === "auto" && (
+                  <div className="pl-6 space-y-2">
+                    <div className="border border-[#DDE5F0] rounded-lg overflow-hidden">
+                      <table className="w-full text-xs border-collapse">
+                        <thead>
+                          <tr className="bg-[#F8FAFD] border-b border-[#DDE5F0] text-[#0F172A] font-semibold">
+                            <th className="py-2 px-2.5 border-r border-[#DDE5F0] text-center">
+                              Prefix
+                            </th>
+                            <th className="py-2 px-2.5 border-r border-[#DDE5F0] text-center">
+                              Next Number
+                            </th>
+                            <th className="py-2 px-2.5 border-r border-[#DDE5F0] text-center">
+                              Suffix
+                            </th>
+                            <th className="py-2 px-2.5 border-r border-[#DDE5F0] text-center">
+                              Preview
+                            </th>
+                            <th className="py-2 px-2.5 border-r border-[#DDE5F0] text-center w-16">
+                              Default
+                            </th>
+                            <th className="py-2 px-2.5 text-center w-20">
+                              Action
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E5ECF5]">
+                          {draftNumConfig.series.map((row) => {
+                            const isEditing = editingSeriesId === row.id;
+                            return (
+                              <tr key={row.id} className="bg-white">
+                                <td className="py-2 px-2 border-r border-[#E5ECF5] text-center">
+                                  {isEditing ? (
+                                    <Input
+                                      value={row.prefix}
+                                      onChange={(e) =>
+                                        setDraftNumConfig((prev) => ({
+                                          ...prev,
+                                          series: prev.series.map((r) =>
+                                            r.id === row.id
+                                              ? { ...r, prefix: e.target.value }
+                                              : r
+                                          ),
+                                        }))
+                                      }
+                                      className="h-7 text-xs text-center"
+                                    />
+                                  ) : (
+                                    row.prefix || "-"
+                                  )}
+                                </td>
+                                <td className="py-2 px-2 border-r border-[#E5ECF5] text-center tabular-nums">
+                                  {isEditing ? (
+                                    <Input
+                                      value={row.nextNumber}
+                                      onChange={(e) =>
+                                        setDraftNumConfig((prev) => ({
+                                          ...prev,
+                                          series: prev.series.map((r) =>
+                                            r.id === row.id
+                                              ? {
+                                                  ...r,
+                                                  nextNumber: e.target.value,
+                                                }
+                                              : r
+                                          ),
+                                        }))
+                                      }
+                                      className="h-7 text-xs text-center tabular-nums"
+                                    />
+                                  ) : (
+                                    row.nextNumber
+                                  )}
+                                </td>
+                                <td className="py-2 px-2 border-r border-[#E5ECF5] text-center">
+                                  {isEditing ? (
+                                    <Input
+                                      value={row.suffix}
+                                      onChange={(e) =>
+                                        setDraftNumConfig((prev) => ({
+                                          ...prev,
+                                          series: prev.series.map((r) =>
+                                            r.id === row.id
+                                              ? { ...r, suffix: e.target.value }
+                                              : r
+                                          ),
+                                        }))
+                                      }
+                                      className="h-7 text-xs text-center"
+                                    />
+                                  ) : (
+                                    row.suffix || "-"
+                                  )}
+                                </td>
+                                <td className="py-2 px-2 border-r border-[#E5ECF5] text-center font-semibold text-[#0F172A] tabular-nums">
+                                  {formatSeriesPreview(row)}
+                                </td>
+                                <td className="py-2 px-2 border-r border-[#E5ECF5] text-center">
+                                  <input
+                                    type="radio"
+                                    name="default-series"
+                                    checked={row.isDefault}
+                                    onChange={() =>
+                                      setDraftNumConfig((prev) => ({
+                                        ...prev,
+                                        series: prev.series.map((r) => ({
+                                          ...r,
+                                          isDefault: r.id === row.id,
+                                        })),
+                                      }))
+                                    }
+                                    className="accent-[#1558B0] w-3.5 h-3.5 cursor-pointer"
+                                  />
+                                </td>
+                                <td className="py-2 px-2">
+                                  <div className="flex items-center justify-center gap-2">
+                                    <button
+                                      type="button"
+                                      title={isEditing ? "Done editing" : "Edit"}
+                                      onClick={() =>
+                                        setEditingSeriesId(
+                                          isEditing ? null : row.id
+                                        )
+                                      }
+                                      className="text-slate-500 hover:text-[#1558B0] transition-colors"
+                                    >
+                                      {isEditing ? (
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
+                                      ) : (
+                                        <Pencil className="w-3.5 h-3.5" />
+                                      )}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Delete series"
+                                      disabled={draftNumConfig.series.length <= 1}
+                                      onClick={() =>
+                                        setDraftNumConfig((prev) => {
+                                          const remaining = prev.series.filter(
+                                            (r) => r.id !== row.id
+                                          );
+                                          if (
+                                            remaining.length &&
+                                            !remaining.some((r) => r.isDefault)
+                                          ) {
+                                            remaining[0].isDefault = true;
+                                          }
+                                          return { ...prev, series: remaining };
+                                        })
+                                      }
+                                      className="text-slate-400 hover:text-red-600 disabled:opacity-30 transition-colors"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newId = `series-${Date.now()}`;
+                          setDraftNumConfig((prev) => ({
+                            ...prev,
+                            series: [
+                              ...prev.series,
+                              {
+                                id: newId,
+                                prefix:
+                                  docType === "invoice"
+                                    ? "INV/26-27/"
+                                    : `${docType.slice(0, 3).toUpperCase()}-`,
+                                nextNumber: "001",
+                                suffix: "",
+                                isDefault: prev.series.length === 0,
+                              },
+                            ],
+                          }));
+                          setEditingSeriesId(newId);
+                        }}
+                        className="text-xs font-semibold text-[#1558B0] hover:underline"
+                      >
+                        + Add Row
+                      </button>
+                      <span className="text-[11px] text-slate-500">
+                        Prefix and suffix can use letters, numbers and special
+                        characters (e.g. / - _ .)
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Option 2: Manual */}
+              <label className="flex items-center gap-2.5 cursor-pointer font-medium text-[#0F172A] text-[13px]">
+                <input
+                  type="radio"
+                  name="num-mode"
+                  checked={draftNumConfig.mode === "manual"}
+                  onChange={() =>
+                    setDraftNumConfig((prev) => ({ ...prev, mode: "manual" }))
+                  }
+                  className="accent-[#1558B0] w-4 h-4"
+                />
+                I will add them manually each time
+              </label>
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-[#E5ECF5] bg-[#F8FAFD] flex justify-end gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  const cleanCfg: DocNumberConfig = {
+                    ...draftNumConfig,
+                    series: draftNumConfig.series.length
+                      ? draftNumConfig.series
+                      : DEFAULT_NUMBER_CONFIGS[docType].series,
+                  };
+                  const nextConfigs = { ...numberConfigs, [docType]: cleanCfg };
+                  setNumberConfigs(nextConfigs);
+                  saveNumberConfigs(nextConfigs);
+                  setDocNumber(getDefaultPreviewForType(cleanCfg));
+                  setEditingSeriesId(null);
+                  setShowNumSettings(false);
+                  toast({
+                    title: `${PRINT_TITLES[docType]} numbering updated`,
+                    description:
+                      cleanCfg.mode === "auto"
+                        ? `Default: ${getDefaultPreviewForType(cleanCfg)}`
+                        : "Manual numbering enabled",
+                  });
+                }}
+              >
+                Save
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowNumSettings(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
@@ -1484,6 +2043,15 @@ const BillingPage = () => {
               )}
             <Button
               size="sm"
+              variant="outline"
+              onClick={() => openEditPage(viewDoc.id)}
+              className="gap-1.5"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Edit
+            </Button>
+            <Button
+              size="sm"
               onClick={() => window.print()}
               className="gap-1.5"
             >
@@ -1502,32 +2070,41 @@ const BillingPage = () => {
           </div>
         </div>
 
-        {/* Exact A4 Zybra-Style Sheet */}
+        {/* Exact A4 Zybra-Style Sheet — matched to real Zybra PDF */}
         <div className="max-w-[820px] mx-auto print:max-w-none print:mx-0">
           <div className="zybra-print-sheet bg-white border border-black text-black font-sans text-[11px] leading-[1.35] shadow-md print:shadow-none">
-            {/* Top Header */}
-            <div className="px-3.5 pt-3 pb-2.5 flex justify-between items-start border-b border-black">
-              <div className="space-y-0.5 max-w-[78%]">
-                <h1 className="text-[20px] font-extrabold tracking-tight leading-tight uppercase">
-                  {company?.business_name || "MJ FABRICATION"}
-                </h1>
-                {company?.address && (
-                  <p className="text-[11px] whitespace-pre-line">
-                    {company.address}
+            {/* Top Header (Logo + Company Details + Doc Type) */}
+            <div className="px-3 pt-2.5 pb-2.5 flex justify-between items-start border-b border-black">
+              <div className="flex items-start gap-5 max-w-[82%]">
+                <img
+                  src="/images/mj-logo-clean.webp"
+                  alt="MJ Fabrication"
+                  className="w-[82px] h-auto object-contain shrink-0 mt-2.5"
+                />
+                <div className="space-y-0.5">
+                  <h1 className="text-[20px] font-bold tracking-tight leading-tight uppercase">
+                    {company?.business_name || "MJ FABRICATION"}
+                  </h1>
+                  {company?.address && (
+                    <p className="text-[11px] whitespace-pre-line leading-[1.3]">
+                      {company.address}
+                    </p>
+                  )}
+                  <p className="text-[11px]">
+                    {company?.phone ? `M: ${company.phone}` : ""}
+                    {company?.phone && company?.email ? " , " : ""}
+                    {company?.email ? `Email: ${company.email}` : ""}
                   </p>
-                )}
-                <p className="text-[11px]">
-                  {company?.phone ? `M: ${company.phone}` : ""}
-                  {company?.phone && company?.email ? " , " : ""}
-                  {company?.email ? `Email: ${company.email}` : ""}
-                </p>
-                <p className="text-[11px] font-bold">
-                  {company?.gstin ? `GSTIN: ${company.gstin}` : ""}
-                  {company?.gstin && companyPan ? " , " : ""}
-                  {companyPan ? `PAN: ${companyPan}` : ""}
-                </p>
+                  <p className="text-[11px]">
+                    {company?.gstin ? (
+                      <span className="font-bold">GSTIN: {company.gstin}</span>
+                    ) : null}
+                    {company?.gstin && companyPan ? " , " : ""}
+                    {companyPan ? <span>PAN: {companyPan}</span> : null}
+                  </p>
+                </div>
               </div>
-              <div className="text-right text-[13px] font-medium pt-0.5">
+              <div className="text-right text-[12px] font-semibold pt-0.5 pr-1">
                 {PRINT_TITLES[viewDoc.doc_type]}
               </div>
             </div>
@@ -1535,19 +2112,19 @@ const BillingPage = () => {
             {/* Bill To & Doc Meta */}
             <div className="grid grid-cols-2 border-b border-black">
               <div className="border-r border-black">
-                <div className="zybra-print-bar bg-[#5AA9F8] text-black font-bold text-[11px] px-2.5 py-0.5 border-b border-black">
+                <div className="zybra-print-bar bg-[#E3E7FF] text-black font-semibold text-[11px] px-2 py-0.5 border-b border-black">
                   {viewDoc.doc_type === "vendor_bill" ? "Vendor" : "Bill To"}
                 </div>
-                <div className="px-2.5 py-2 space-y-0.5 text-[11px]">
-                  <p className="font-bold text-[12px]">{viewDoc.party_name}</p>
+                <div className="px-2 py-1.5 space-y-0.5 text-[11px] leading-[1.32]">
+                  <p className="font-bold text-[11.5px]">{viewDoc.party_name}</p>
                   {viewDoc.party_company && <p>{viewDoc.party_company}</p>}
                   {viewDoc.party_address && (
-                    <p className="whitespace-pre-line">
+                    <p className="whitespace-pre-line text-[10.5px]">
                       {viewDoc.party_address}
                     </p>
                   )}
-                  {partyPan && <p>PAN: {partyPan}</p>}
-                  <p>
+                  {partyPan && <p className="text-[10.5px]">PAN: {partyPan}</p>}
+                  <p className="font-bold">
                     Place of Supply: {posStateName} ({viewDoc.place_of_supply})
                   </p>
                   {viewDoc.party_gstin && (
@@ -1562,7 +2139,7 @@ const BillingPage = () => {
                 </div>
               </div>
 
-              <div className="px-2.5 py-2 space-y-0.5 text-[11px]">
+              <div className="px-2.5 py-2 space-y-0.5 text-[11px] leading-[1.35]">
                 <p>
                   <span className="font-bold">
                     {PRINT_TITLES[viewDoc.doc_type]} No:
@@ -1576,8 +2153,7 @@ const BillingPage = () => {
                   {formatDMY(viewDoc.doc_date)}
                 </p>
                 <p>
-                  <span className="font-bold">Payment Terms:</span> Due on
-                  Receipt
+                  <span className="font-bold">Payment Terms:</span> Due on Receipt
                 </p>
                 <p>
                   <span className="font-bold">
@@ -1588,78 +2164,28 @@ const BillingPage = () => {
               </div>
             </div>
 
-            {/* Line Items Table */}
+            {/* Line Items Table — exact 6 Zybra columns */}
             <table className="w-full border-collapse table-fixed">
               <thead>
-                <tr className="zybra-print-bar bg-[#5AA9F8] text-black border-b border-black text-[11px]">
-                  <th
-                    rowSpan={2}
-                    className="border-r border-black px-1.5 py-1 text-left w-[5%]"
-                  >
+                <tr className="zybra-print-bar bg-[#5AA9F8] text-black border-b border-black text-[11px] font-bold">
+                  <th className="border-r border-black px-1.5 py-1 text-left w-[4.5%]">
                     Sr.
                   </th>
-                  <th
-                    rowSpan={2}
-                    className="border-r border-black px-2 py-1 text-center w-[31%]"
-                  >
+                  <th className="border-r border-black px-2 py-1 text-center w-[35.5%]">
                     Item &amp; Description
                   </th>
-                  <th
-                    rowSpan={2}
-                    className="border-r border-black px-1.5 py-1 text-center w-[12%]"
-                  >
+                  <th className="border-r border-black px-1.5 py-1 text-center w-[13%]">
                     HSN / SAC
                   </th>
-                  <th
-                    rowSpan={2}
-                    className="border-r border-black px-1.5 py-1 text-center w-[14%]"
-                  >
+                  <th className="border-r border-black px-1.5 py-1 text-center w-[14%]">
                     Qty
                   </th>
-                  {Number(viewDoc.is_interstate) === 1 ? (
-                    <th
-                      colSpan={2}
-                      className="border-r border-b border-black px-1 py-0.5 text-center w-[22%]"
-                    >
-                      IGST
-                    </th>
-                  ) : (
-                    <>
-                      <th
-                        colSpan={2}
-                        className="border-r border-b border-black px-1 py-0.5 text-center w-[12%]"
-                      >
-                        CGST
-                      </th>
-                      <th
-                        colSpan={2}
-                        className="border-r border-b border-black px-1 py-0.5 text-center w-[12%]"
-                      >
-                        SGST
-                      </th>
-                    </>
-                  )}
-                  <th rowSpan={2} className="px-2 py-1 text-center w-[14%]">
+                  <th className="border-r border-black px-1.5 py-1 text-center w-[16%]">
+                    Rate
+                  </th>
+                  <th className="px-2 py-1 text-center w-[17%]">
                     Amount
                   </th>
-                </tr>
-                <tr className="zybra-print-bar bg-[#5AA9F8] text-black border-b border-black text-[10px]">
-                  <th className="border-r border-black px-1 py-0.5 text-center">
-                    %
-                  </th>
-                  <th className="border-r border-black px-1 py-0.5 text-center">
-                    Amt
-                  </th>
-                  {Number(viewDoc.is_interstate) !== 1 && (
-                    <>
-                      <th className="border-r border-black px-1 py-0.5 text-center">
-                        %
-                      </th>
-                      <th className="border-r border-black px-1 py-0.5 text-center">
-                        Amt
-                      </th>
-                    </>
-                  )}
                 </tr>
               </thead>
               <tbody>
@@ -1669,56 +2195,32 @@ const BillingPage = () => {
                     it.taxable_amount ??
                       base * (1 - Number(it.discount_percent || 0) / 100)
                   );
-                  const tax = Number(it.tax_amount || 0);
-                  const halfRate = Number(it.gst_rate || 0) / 2;
                   return (
                     <tr key={it.id} className="text-[11px] align-top">
-                      <td className="border-r border-black px-1.5 py-2 text-left">
+                      <td className="border-r border-black px-1.5 py-1.5 text-left">
                         {idx + 1}
                       </td>
-                      <td className="border-r border-black px-2 py-2">
-                        <div className="font-medium">{it.item_name}</div>
+                      <td className="border-r border-black px-2 py-1.5">
+                        <div className="font-normal">{it.item_name}</div>
                         {it.description && (
                           <div className="text-[10px] text-slate-700 mt-0.5">
                             {it.description}
                           </div>
                         )}
                       </td>
-                      <td className="border-r border-black px-1.5 py-2 text-center">
+                      <td className="border-r border-black px-1.5 py-1.5 text-center">
                         {it.hsn_code || ""}
                       </td>
-                      <td className="border-r border-black px-1.5 py-2 text-right tabular-nums whitespace-nowrap">
+                      <td className="border-r border-black px-1.5 py-1.5 text-right tabular-nums whitespace-nowrap">
                         {Number(it.quantity).toFixed(2)}{" "}
                         <span className="text-[8.5px] uppercase font-medium">
                           {it.unit}
                         </span>
                       </td>
-                      {Number(viewDoc.is_interstate) === 1 ? (
-                        <>
-                          <td className="border-r border-black px-1 py-2 text-center tabular-nums">
-                            {Number(it.gst_rate)}%
-                          </td>
-                          <td className="border-r border-black px-1.5 py-2 text-right tabular-nums">
-                            {formatPlainAmount(tax)}
-                          </td>
-                        </>
-                      ) : (
-                        <>
-                          <td className="border-r border-black px-1 py-2 text-center tabular-nums">
-                            {halfRate}%
-                          </td>
-                          <td className="border-r border-black px-1 py-2 text-right tabular-nums">
-                            {formatPlainAmount(tax / 2)}
-                          </td>
-                          <td className="border-r border-black px-1 py-2 text-center tabular-nums">
-                            {halfRate}%
-                          </td>
-                          <td className="border-r border-black px-1 py-2 text-right tabular-nums">
-                            {formatPlainAmount(tax / 2)}
-                          </td>
-                        </>
-                      )}
-                      <td className="px-2 py-2 text-right tabular-nums">
+                      <td className="border-r border-black px-2 py-1.5 text-right tabular-nums">
+                        {formatPlainAmount(Number(it.rate))}
+                      </td>
+                      <td className="px-2 py-1.5 text-right tabular-nums">
                         {formatPlainAmount(taxable)}
                       </td>
                     </tr>
@@ -1732,50 +2234,23 @@ const BillingPage = () => {
                     <td className="border-r border-black" />
                     <td className="border-r border-black" />
                     <td className="border-r border-black" />
-                    <td className="border-r border-black" />
-                    {Number(viewDoc.is_interstate) !== 1 && (
-                      <>
-                        <td className="border-r border-black" />
-                        <td className="border-r border-black" />
-                      </>
-                    )}
                     <td />
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="zybra-print-bar bg-[#5AA9F8] text-black font-bold border-y border-black text-[11px]">
-                  <td colSpan={3} className="border-r border-black px-2 py-1">
+                  <td className="border-r border-black px-1.5 py-0.5" />
+                  <td className="border-r border-black px-2 py-0.5">
                     Total
                   </td>
-                  <td className="border-r border-black px-1.5 py-1 text-right tabular-nums">
+                  <td className="border-r border-black px-1.5 py-0.5" />
+                  <td className="border-r border-black px-1.5 py-0.5 text-right tabular-nums">
                     {totalQty.toFixed(2)}
                   </td>
-                  {Number(viewDoc.is_interstate) === 1 ? (
-                    <td
-                      colSpan={2}
-                      className="border-r border-black px-1.5 py-1 text-right tabular-nums"
-                    >
-                      {formatINR(viewDoc.igst_total)}
-                    </td>
-                  ) : (
-                    <>
-                      <td
-                        colSpan={2}
-                        className="border-r border-black px-1 py-1 text-right tabular-nums"
-                      >
-                        {formatINR(viewDoc.cgst_total)}
-                      </td>
-                      <td
-                        colSpan={2}
-                        className="border-r border-black px-1 py-1 text-right tabular-nums"
-                      >
-                        {formatINR(viewDoc.sgst_total)}
-                      </td>
-                    </>
-                  )}
-                  <td className="px-2 py-1 text-right tabular-nums">
-                    {formatINR(viewDoc.taxable_total)}
+                  <td className="border-r border-black px-1.5 py-0.5" />
+                  <td className="px-2 py-0.5 text-right tabular-nums whitespace-nowrap">
+                    ₹ {formatPlainAmount(viewDoc.taxable_total)}
                   </td>
                 </tr>
               </tfoot>
@@ -1783,14 +2258,14 @@ const BillingPage = () => {
 
             {/* Bottom Split Section */}
             <div className="grid grid-cols-12">
-              <div className="col-span-7 px-2.5 py-2 space-y-2.5 border-r border-black text-[11px]">
+              <div className="col-span-7 px-2 py-1.5 space-y-2 border-r border-black text-[10.5px] leading-[1.35]">
                 <div>
-                  <p className="font-bold">Total in words:</p>
+                  <p className="font-bold text-[11px]">Total in words:</p>
                   <p>{inrWords(viewDoc.grand_total)}</p>
                 </div>
 
                 {company?.bank_name && (
-                  <div>
+                  <div className="pt-0.5">
                     <p className="font-bold">Bank Details:</p>
                     <p>Bank Name: {company.bank_name}</p>
                     <p>Account Number: {company.bank_account}</p>
@@ -1798,14 +2273,14 @@ const BillingPage = () => {
                   </div>
                 )}
 
-                <div>
+                <div className="pt-0.5">
                   <p className="font-bold">Notes:</p>
                   <p className="whitespace-pre-line">
                     {viewDoc.notes || "Thank you for your business."}
                   </p>
                 </div>
 
-                <div>
+                <div className="pt-0.5">
                   <p className="font-bold">Terms &amp; Conditions:</p>
                   <p className="whitespace-pre-line">
                     {viewDoc.terms ||
@@ -1817,13 +2292,13 @@ const BillingPage = () => {
 
               <div className="col-span-5 flex flex-col justify-between">
                 <div className="text-[11px] tabular-nums">
-                  <div className="flex justify-between px-2.5 pt-1.5 pb-0.5">
-                    <span className="font-semibold">Subtotal:</span>
+                  <div className="flex justify-between px-2.5 pt-1 pb-0.5">
+                    <span className="font-bold">Subtotal:</span>
                     <span>{formatINR(viewDoc.taxable_total)}</span>
                   </div>
                   {Number(viewDoc.is_interstate) === 1 ? (
                     <div className="flex justify-between px-2.5 py-0.5">
-                      <span className="font-semibold">
+                      <span className="font-bold">
                         IGST {primaryRate}%:
                       </span>
                       <span>{formatINR(viewDoc.igst_total)}</span>
@@ -1831,20 +2306,20 @@ const BillingPage = () => {
                   ) : (
                     <>
                       <div className="flex justify-between px-2.5 py-0.5">
-                        <span className="font-semibold">
+                        <span className="font-bold">
                           CGST {halfPrimaryRate}%:
                         </span>
                         <span>{formatINR(viewDoc.cgst_total)}</span>
                       </div>
                       <div className="flex justify-between px-2.5 py-0.5">
-                        <span className="font-semibold">
+                        <span className="font-bold">
                           SGST {halfPrimaryRate}%:
                         </span>
                         <span>{formatINR(viewDoc.sgst_total)}</span>
                       </div>
                     </>
                   )}
-                  <div className="zybra-print-bar flex justify-between bg-[#5AA9F8] text-black font-bold px-2.5 py-1 border-y border-black mt-1">
+                  <div className="zybra-print-bar flex justify-between bg-[#5AA9F8] text-black font-bold px-2.5 py-0.5 border-y border-black mt-0.5">
                     <span>Total :</span>
                     <span>{formatINR(viewDoc.grand_total)}</span>
                   </div>
@@ -1866,7 +2341,7 @@ const BillingPage = () => {
               </div>
             </div>
           </div>
-          <p className="text-[10px] text-black mt-1 pl-2">
+          <p className="text-[9.5px] text-black mt-1 pl-2">
             *This is a computer generated receipt
           </p>
         </div>
@@ -2128,6 +2603,16 @@ const BillingPage = () => {
                                   : "Receive"}
                               </Button>
                             )}
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Edit ${doc.doc_number}`}
+                            title={`Edit ${doc.doc_number}`}
+                            className="h-8 w-8 text-slate-500 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+                            onClick={() => openEditPage(doc.id)}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </Button>
                           <Button
                             size="icon"
                             variant="ghost"

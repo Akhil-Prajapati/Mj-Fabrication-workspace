@@ -557,6 +557,28 @@ export const financeApi = {
         body: JSON.stringify(payload),
       }
     ),
+  update: (
+    id: number,
+    payload: {
+      doc_type: DocType;
+      doc_number?: string;
+      party_id: number;
+      doc_date: string;
+      due_date?: string;
+      place_of_supply?: string;
+      site_name?: string;
+      notes?: string;
+      terms?: string;
+      items: DocumentItemInput[];
+    }
+  ) =>
+    request<{ id: number; doc_number: string; grand_total: number }>(
+      `/finance.php?id=${id}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    ),
   convert: (source_id: number, target_type: "invoice" | "challan", doc_date?: string) =>
     request<{ id: number; doc_number: string }>("/finance.php?action=convert", {
       method: "POST",
