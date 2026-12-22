@@ -20,6 +20,219 @@ $pdo = mj_db();
 $method = mj_method();
 $action = trim((string) ($_GET['action'] ?? ''));
 
+/* ------------------------- Helper: INR Words & Zybra HTML for ZIP ------------------------- */
+
+function mj_inr_words(float $amount): string
+{
+    $num = (int) round($amount);
+    if ($num <= 0) return 'Zero Rupees only';
+    $a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    $b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    $two = fn(int $n): string => $n < 20 ? $a[$n] : $b[intdiv($n, 10)] . ($n % 10 ? ' ' . $a[$n % 10] : '');
+    $three = function (int $n) use ($a, $two): string {
+        $h = intdiv($n, 100);
+        $r = $n % 100;
+        return ($h ? $a[$h] . ' Hundred' : '') . ($h && $r ? ' ' : '') . ($r ? $two($r) : '');
+    };
+    $parts = [];
+    $crore = intdiv($num, 10000000); $num %= 10000000;
+    $lakh = intdiv($num, 100000); $num %= 100000;
+    $thousand = intdiv($num, 1000); $num %= 1000;
+    if ($crore) $parts[] = $three($crore) . ' Crore';
+    if ($lakh) $parts[] = $two($lakh) . ' Lakh';
+    if ($thousand) $parts[] = $two($thousand) . ' Thousand';
+    if ($num) $parts[] = $three($num);
+    return implode(' ', $parts) . ' Rupees only';
+}
+
+function mj_zybra_sheet_html(array $doc, array $items, array $company): string
+{
+    $esc = fn($v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
+    $titles = ['invoice' => 'Invoice', 'quotation' => 'Quotation', 'challan' => 'Delivery Challan', 'vendor_bill' => 'Vendor Bill'];
+    $docTitle = $titles[$doc['doc_type']] ?? 'Invoice';
+    $dmy = fn($s): string => ($ts = strtotime(substr((string) $s, 0, 10))) ? date('d/m/Y', $ts) : (string) $s;
+    $fmt = fn($n): string => number_format((float) $n, 2, '.', ',');
+    $compGstin = trim((string) ($company['gstin'] ?? ''));
+    $compPan = trim((string) ($company['pan'] ?? '')) ?: (strlen($compGstin) === 15 ? substr($compGstin, 2, 10) : '');
+    $partyGstin = trim((string) ($doc['party_gstin'] ?? ''));
+    $partyPan = strlen($partyGstin) === 15 ? substr($partyGstin, 2, 10) : '';
+    $pos = str_pad(trim((string) ($doc['place_of_supply'] ?? '24')), 2, '0', STR_PAD_LEFT);
+    $totalQty = array_reduce($items, fn($s, $i) => $s + (float) $i['quantity'], 0.0);
+    $filler = max(0, 10 - count($items));
+    $rowsHtml = '';
+    foreach ($items as $idx => $it) {
+        $rowsHtml .= '<tr>'
+            . '<td class="br px">' . ($idx + 1) . '</td>'
+            . '<td class="br px">' . $esc($it['item_name']) . ($it['description'] ? '<div class="sub">' . $esc($it['description']) . '</div>' : '') . '</td>'
+            . '<td class="br px tc">' . $esc($it['hsn_code']) . '</td>'
+            . '<td class="br px tr">' . number_format((float) $it['quantity'], 2, '.', '') . ' <span class="u">' . $esc(strtoupper((string) $it['unit'])) . '</span></td>'
+            . '<td class="br px tr">' . $fmt($it['rate']) . '</td>'
+            . '<td class="px tr">' . $fmt($it['taxable_amount']) . '</td>'
+            . '</tr>';
+    }
+    for ($i = 0; $i < $filler; $i++) {
+        $rowsHtml .= '<tr class="pad"><td class="br"></td><td class="br"></td><td class="br"></td><td class="br"></td><td class="br"></td><td></td></tr>';
+    }
+    $taxHtml = (int) $doc['is_interstate'] === 1
+        ? '<div class="sum-row"><b>IGST:</b><span>₹' . $fmt($doc['igst_total']) . '</span></div>'
+        : '<div class="sum-row"><b>CGST 9%:</b><span>₹' . $fmt($doc['cgst_total']) . '</span></div>'
+          . '<div class="sum-row"><b>SGST 9%:</b><span>₹' . $fmt($doc['sgst_total']) . '</span></div>';
+    $bankHtml = !empty($company['bank_name'])
+        ? '<div class="blk"><b>Bank Details:</b><br>Bank Name: ' . $esc($company['bank_name']) . '<br>Account Number: ' . $esc($company['bank_account']) . '<br>IFSC: ' . $esc($company['bank_ifsc']) . '</div>'
+        : '';
+
+    return '<div class="sheet">'
+        . '<div class="hdr">'
+        . '<div class="hdr-left"><img src="https://mjfabrication.in/images/mj-logo-clean.webp" class="logo" alt="MJ" /><div>'
+        . '<div class="cname">' . $esc($company['business_name'] ?? 'MJ FABRICATION') . '</div>'
+        . '<div>' . $esc($company['address'] ?? '') . '</div>'
+        . '<div>M: ' . $esc($company['phone'] ?? '') . ' , Email: ' . $esc($company['email'] ?? '') . '</div>'
+        . '<div><b>GSTIN: ' . $esc($compGstin) . '</b>' . ($compPan ? ' , PAN: ' . $esc($compPan) : '') . '</div>'
+        . '</div></div><div class="dtype">' . $esc($docTitle) . '</div></div>'
+        . '<div class="meta">'
+        . '<div class="br"><div class="billto">' . ($doc['doc_type'] === 'vendor_bill' ? 'Vendor' : 'Bill To') . '</div>'
+        . '<div class="mbody"><b>' . $esc($doc['party_name']) . '</b><br>'
+        . ($doc['party_address'] ? nl2br($esc($doc['party_address'])) . '<br>' : '')
+        . ($partyPan ? 'PAN: ' . $esc($partyPan) . '<br>' : '')
+        . '<b>Place of Supply: ' . $esc($pos) . '</b><br>'
+        . ($partyGstin ? '<b>GSTIN: ' . $esc($partyGstin) . '</b>' : '')
+        . '</div></div>'
+        . '<div class="mbody"><b>' . $esc($docTitle) . ' No:</b> ' . $esc($doc['doc_number']) . '<br>'
+        . '<b>' . $esc($docTitle) . ' Date:</b> ' . $esc($dmy($doc['doc_date'])) . '<br>'
+        . '<b>Payment Terms:</b> Due on Receipt<br>'
+        . '<b>' . $esc($docTitle) . ' Due Date:</b> ' . $esc($dmy($doc['due_date'] ?: $doc['doc_date']))
+        . '</div></div>'
+        . '<table><thead><tr class="blue">'
+        . '<th class="br" style="width:4.5%">Sr.</th>'
+        . '<th class="br tc" style="width:35.5%">Item &amp; Description</th>'
+        . '<th class="br tc" style="width:13%">HSN / SAC</th>'
+        . '<th class="br tc" style="width:14%">Qty</th>'
+        . '<th class="br tc" style="width:16%">Rate</th>'
+        . '<th class="tc" style="width:17%">Amount</th></tr></thead>'
+        . '<tbody>' . $rowsHtml . '</tbody>'
+        . '<tfoot><tr class="blue bold"><td class="br"></td><td class="br px">Total</td><td class="br"></td>'
+        . '<td class="br px tr">' . number_format($totalQty, 2, '.', '') . '</td><td class="br"></td>'
+        . '<td class="px tr">₹ ' . $fmt($doc['taxable_total']) . '</td></tr></tfoot></table>'
+        . '<div class="btm"><div class="br left">'
+        . '<div><b>Total in words:</b><br>' . $esc(mj_inr_words((float) $doc['grand_total'])) . '</div>'
+        . $bankHtml
+        . '<div class="blk"><b>Notes:</b><br>' . nl2br($esc($doc['notes'] ?: 'Thank you for your business.')) . '</div>'
+        . '<div class="blk"><b>Terms &amp; Conditions:</b><br>' . nl2br($esc($doc['terms'] ?: ($company['terms'] ?? 'General Terms & Conditions apply.'))) . '</div>'
+        . '</div><div class="right">'
+        . '<div><div class="sum-row"><b>Subtotal:</b><span>₹' . $fmt($doc['taxable_total']) . '</span></div>'
+        . $taxHtml
+        . '<div class="sum-row blue bold by"><span>Total :</span><span>₹' . $fmt($doc['grand_total']) . '</span></div></div>'
+        . '<div class="sig">For, ' . $esc($company['business_name'] ?? 'MJ FABRICATION') . '<br><br><br><b>Authorized signature</b></div>'
+        . '</div></div></div><div class="foot">*This is a computer generated receipt</div>';
+}
+
+function mj_zybra_wrap_doc(string $title, string $body): string
+{
+    $css = 'body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#000;margin:12px;}'
+        . '.sheet{border:1px solid #000;max-width:794px;margin:0 auto;}'
+        . '.hdr{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #000;}'
+        . '.hdr-left{display:flex;gap:16px;align-items:flex-start;}.logo{width:76px;height:auto;margin-top:6px;}'
+        . '.cname{font-size:19px;font-weight:700;}.dtype{font-size:12px;font-weight:600;}'
+        . '.meta{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #000;}'
+        . '.billto{background:#E3E7FF;font-weight:700;padding:3px 8px;border-bottom:1px solid #000;}'
+        . '.mbody{padding:6px 8px;line-height:1.4;}.br{border-right:1px solid #000;}.by{border-top:1px solid #000;border-bottom:1px solid #000;}'
+        . 'table{width:100%;border-collapse:collapse;table-layout:fixed;}th,td{padding:4px 6px;vertical-align:top;}'
+        . '.blue{background:#5AA9F8;border-bottom:1px solid #000;font-weight:700;}.bold{font-weight:700;}'
+        . '.pad td{height:30px;}.tc{text-align:center;}.tr{text-align:right;}.px{padding:5px 7px;}.u{font-size:8.5px;}.sub{font-size:9.5px;color:#333;}'
+        . '.btm{display:grid;grid-template-columns:7fr 5fr;}.left{padding:8px;line-height:1.4;}.blk{margin-top:8px;}'
+        . '.right{display:flex;flex-direction:column;justify-content:space-between;}.sum-row{display:flex;justify-content:space-between;padding:3px 10px;}'
+        . '.sig{text-align:center;padding:16px 10px;}.foot{max-width:794px;margin:4px auto 18px;font-size:9.5px;}'
+        . '.pb{page-break-after:always;}@media print{body{margin:0;}.sheet{max-width:none;}@page{size:A4 portrait;margin:8mm;}}';
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'
+        . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</title><style>' . $css . '</style></head><body>' . $body . '</body></html>';
+}
+
+/* ------------------------- Bulk ZIP Download Endpoint ------------------------- */
+
+if ($method === 'GET' && $action === 'bulk_zip') {
+    if (!class_exists('ZipArchive')) {
+        mj_json(['success' => false, 'error' => 'ZipArchive PHP extension is not enabled on this server.'], 500);
+    }
+    $idsParam = trim((string) ($_GET['ids'] ?? ''));
+    $from = trim((string) ($_GET['from'] ?? ''));
+    $to = trim((string) ($_GET['to'] ?? ''));
+    $type = trim((string) ($_GET['type'] ?? 'all'));
+
+    $sql = 'SELECT d.*, p.name AS party_name, p.gstin AS party_gstin, p.address AS party_address
+            FROM documents d JOIN parties p ON p.id = d.party_id WHERE 1=1';
+    $params = [];
+    if ($idsParam !== '') {
+        $ids = array_values(array_filter(array_map('intval', explode(',', $idsParam)), fn($x) => $x > 0));
+        if (!$ids) {
+            mj_json(['success' => false, 'error' => 'No valid document IDs provided.'], 422);
+        }
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $sql .= " AND d.id IN ({$ph})";
+        $params = $ids;
+    } else {
+        if (in_array($type, ['quotation', 'invoice', 'challan', 'vendor_bill'], true)) {
+            $sql .= ' AND d.doc_type = ?';
+            $params[] = $type;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+            $sql .= ' AND d.doc_date >= ?';
+            $params[] = $from;
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
+            $sql .= ' AND d.doc_date <= ?';
+            $params[] = $to;
+        }
+    }
+    $sql .= ' ORDER BY d.doc_date ASC, d.id ASC';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $docs = $stmt->fetchAll();
+
+    if (!$docs) {
+        mj_json(['success' => false, 'error' => 'No documents matched your selection or date range.'], 404);
+    }
+
+    $company = $pdo->query('SELECT * FROM company_profile WHERE id = 1')->fetch() ?: [];
+    $zipPath = tempnam(sys_get_temp_dir(), 'mjf_zip_');
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath, ZipArchive::OVERWRITE | ZipArchive::CREATE) !== true) {
+        mj_json(['success' => false, 'error' => 'Could not create ZIP archive.'], 500);
+    }
+
+    $itemStmt = $pdo->prepare('SELECT * FROM document_items WHERE document_id = ? ORDER BY sort_order ASC, id ASC');
+    $allHtml = '';
+    $csvStream = fopen('php://temp', 'r+');
+    fputcsv($csvStream, ['Number', 'Type', 'Date', 'Party', 'GSTIN', 'POS', 'Taxable', 'CGST', 'SGST', 'IGST', 'Grand Total', 'Paid', 'Status']);
+
+    foreach ($docs as $idx => $d) {
+        $itemStmt->execute([(int) $d['id']]);
+        $its = $itemStmt->fetchAll();
+        $sheet = mj_zybra_sheet_html($d, $its, $company);
+        $safeNo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $d['doc_number']) ?: ('doc-' . $d['id']);
+        $zip->addFromString("invoices/{$safeNo}.html", mj_zybra_wrap_doc((string) $d['doc_number'], $sheet));
+        $allHtml .= '<div class="' . ($idx < count($docs) - 1 ? 'pb' : '') . '">' . $sheet . '</div>';
+        fputcsv($csvStream, [
+            $d['doc_number'], $d['doc_type'], $d['doc_date'], $d['party_name'], $d['party_gstin'],
+            $d['place_of_supply'], $d['taxable_total'], $d['cgst_total'], $d['sgst_total'],
+            $d['igst_total'], $d['grand_total'], $d['paid_amount'], $d['status'],
+        ]);
+    }
+
+    $zip->addFromString('ALL-PRINT.html', mj_zybra_wrap_doc('MJ Fabrication — Bulk Invoices', $allHtml));
+    rewind($csvStream);
+    $zip->addFromString('summary.csv', stream_get_contents($csvStream) ?: '');
+    fclose($csvStream);
+    $zip->close();
+
+    $slug = $idsParam !== '' ? 'selected-' . count($docs) : (($from ?: 'start') . '-to-' . ($to ?: 'latest'));
+    header('Content-Type: application/zip');
+    header("Content-Disposition: attachment; filename=\"MJF-Invoices-{$slug}.zip\"");
+    header('Content-Length: ' . filesize($zipPath));
+    readfile($zipPath);
+    @unlink($zipPath);
+    exit;
+}
+
 if ($method === 'GET' && !empty($_GET['id'])) {
     $id = (int) $_GET['id'];
     $stmt = $pdo->prepare('

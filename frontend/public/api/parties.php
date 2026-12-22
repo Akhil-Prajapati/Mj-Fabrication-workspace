@@ -142,29 +142,76 @@ if ($method === 'GET') {
     mj_json(['success' => true, 'data' => $rows]);
 }
 
+function mj_party_columns(PDO $pdo): array
+{
+    $cols = [];
+    foreach ($pdo->query('SHOW COLUMNS FROM parties')->fetchAll() as $row) {
+        $cols[$row['Field']] = true;
+    }
+    return $cols;
+}
+
+function mj_party_payload(array $b, array $cols, string $fallbackType = 'client'): array
+{
+    $type = in_array($b['party_type'] ?? '', ['client', 'vendor', 'both'], true) ? $b['party_type'] : $fallbackType;
+    $gstin = strtoupper(trim((string) ($b['gstin'] ?? '')));
+    $pan = strtoupper(trim((string) ($b['pan'] ?? '')));
+    if ($pan === '' && strlen($gstin) === 15) {
+        $pan = substr($gstin, 2, 10);
+    }
+    $rawName = trim((string) ($b['name'] ?? ''));
+    $rawCompany = trim((string) ($b['company_name'] ?? ''));
+    $name = $rawName !== '' ? $rawName : $rawCompany;
+
+    $map = [
+        'party_type' => $type,
+        'name' => $name,
+        'company_name' => $rawCompany,
+        'phone' => trim((string) ($b['phone'] ?? '')),
+        'phone_work' => trim((string) ($b['phone_work'] ?? '')),
+        'email' => trim((string) ($b['email'] ?? '')),
+        'gstin' => $gstin,
+        'gst_type' => trim((string) ($b['gst_type'] ?? 'Regular')) ?: 'Regular',
+        'pan' => $pan,
+        'state_code' => trim((string) ($b['state_code'] ?? '24')) ?: '24',
+        'address' => trim((string) ($b['address'] ?? '')),
+        'opening_balance' => (float) ($b['opening_balance'] ?? 0),
+        'payment_terms' => trim((string) ($b['payment_terms'] ?? 'Due on Receipt')) ?: 'Due on Receipt',
+        'discount_percent' => (float) ($b['discount_percent'] ?? 0),
+        'credit_limit' => (float) ($b['credit_limit'] ?? 0),
+        'tags' => trim((string) ($b['tags'] ?? '')),
+        'billing_attention' => trim((string) ($b['billing_attention'] ?? '')),
+        'billing_city' => trim((string) ($b['billing_city'] ?? '')),
+        'billing_pincode' => trim((string) ($b['billing_pincode'] ?? '')),
+        'billing_country' => trim((string) ($b['billing_country'] ?? 'India')) ?: 'India',
+        'shipping_attention' => trim((string) ($b['shipping_attention'] ?? '')),
+        'shipping_address' => trim((string) ($b['shipping_address'] ?? '')),
+        'shipping_city' => trim((string) ($b['shipping_city'] ?? '')),
+        'shipping_state_code' => trim((string) ($b['shipping_state_code'] ?? '24')) ?: '24',
+        'shipping_gstin' => strtoupper(trim((string) ($b['shipping_gstin'] ?? ''))),
+        'shipping_pincode' => trim((string) ($b['shipping_pincode'] ?? '')),
+        'shipping_country' => trim((string) ($b['shipping_country'] ?? 'India')) ?: 'India',
+        'bank_name' => trim((string) ($b['bank_name'] ?? '')),
+        'bank_branch' => trim((string) ($b['bank_branch'] ?? '')),
+        'bank_ifsc' => strtoupper(trim((string) ($b['bank_ifsc'] ?? ''))),
+        'bank_account' => trim((string) ($b['bank_account'] ?? '')),
+        'notes' => trim((string) ($b['notes'] ?? '')),
+    ];
+
+    return array_filter($map, fn($v, $k) => isset($cols[$k]), ARRAY_FILTER_USE_BOTH);
+}
+
 if ($method === 'POST') {
     $b = mj_input();
-    $name = trim((string) ($b['name'] ?? ''));
-    if ($name === '') {
-        mj_json(['success' => false, 'error' => 'Party name is required.'], 422);
+    $cols = mj_party_columns($pdo);
+    $data = mj_party_payload($b, $cols, 'client');
+    if (($data['name'] ?? '') === '') {
+        mj_json(['success' => false, 'error' => 'Contact or business name is required.'], 422);
     }
-    $type = in_array($b['party_type'] ?? '', ['client', 'vendor', 'both'], true) ? $b['party_type'] : 'client';
-    $stmt = $pdo->prepare('
-        INSERT INTO parties (party_type, name, company_name, phone, email, gstin, state_code, address, opening_balance, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ');
-    $stmt->execute([
-        $type,
-        $name,
-        trim((string) ($b['company_name'] ?? '')),
-        trim((string) ($b['phone'] ?? '')),
-        trim((string) ($b['email'] ?? '')),
-        strtoupper(trim((string) ($b['gstin'] ?? ''))),
-        trim((string) ($b['state_code'] ?? '24')) ?: '24',
-        trim((string) ($b['address'] ?? '')),
-        (float) ($b['opening_balance'] ?? 0),
-        trim((string) ($b['notes'] ?? '')),
-    ]);
+    $fields = array_keys($data);
+    $placeholders = implode(', ', array_fill(0, count($fields), '?'));
+    $stmt = $pdo->prepare('INSERT INTO parties (' . implode(', ', $fields) . ') VALUES (' . $placeholders . ')');
+    $stmt->execute(array_values($data));
     mj_json(['success' => true, 'id' => (int) $pdo->lastInsertId()], 201);
 }
 
@@ -174,26 +221,16 @@ if ($method === 'PUT' || $method === 'PATCH') {
         mj_json(['success' => false, 'error' => 'Party ID required.'], 422);
     }
     $b = mj_input();
-    $type = in_array($b['party_type'] ?? '', ['client', 'vendor', 'both'], true) ? $b['party_type'] : 'client';
-    $stmt = $pdo->prepare('
-        UPDATE parties SET
-          party_type = ?, name = ?, company_name = ?, phone = ?, email = ?,
-          gstin = ?, state_code = ?, address = ?, opening_balance = ?, notes = ?
-        WHERE id = ?
-    ');
-    $stmt->execute([
-        $type,
-        trim((string) ($b['name'] ?? '')),
-        trim((string) ($b['company_name'] ?? '')),
-        trim((string) ($b['phone'] ?? '')),
-        trim((string) ($b['email'] ?? '')),
-        strtoupper(trim((string) ($b['gstin'] ?? ''))),
-        trim((string) ($b['state_code'] ?? '24')) ?: '24',
-        trim((string) ($b['address'] ?? '')),
-        (float) ($b['opening_balance'] ?? 0),
-        trim((string) ($b['notes'] ?? '')),
-        $id,
-    ]);
+    $cols = mj_party_columns($pdo);
+    $data = mj_party_payload($b, $cols, 'client');
+    if (($data['name'] ?? '') === '') {
+        mj_json(['success' => false, 'error' => 'Contact or business name is required.'], 422);
+    }
+    $sets = implode(', ', array_map(fn($f) => "{$f} = ?", array_keys($data)));
+    $values = array_values($data);
+    $values[] = $id;
+    $stmt = $pdo->prepare("UPDATE parties SET {$sets} WHERE id = ?");
+    $stmt->execute($values);
     mj_json(['success' => true]);
 }
 

@@ -7,8 +7,12 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  FileArchive,
+  FileDown,
   FileText,
   IndianRupee,
+  Link2,
+  MoreHorizontal,
   Pencil,
   Plus,
   PlusCircle,
@@ -30,6 +34,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -281,6 +292,9 @@ const BillingPage = () => {
   const [company, setCompany] = useState<CompanyProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -515,18 +529,25 @@ const BillingPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, setSearchParams]);
 
+  // Support deep-linking from copied invoice links (?view=ID)
+  useEffect(() => {
+    const viewParam = searchParams.get("view");
+    if (viewParam && /^\d+$/.test(viewParam)) {
+      handleViewPrint(Number(viewParam));
+      const next = new URLSearchParams(searchParams);
+      next.delete("view");
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, setSearchParams]);
+
   const companyState = company?.state_code || "24";
   const isInterstate = placeOfSupply !== companyState;
 
-  // Real summary computed strictly from loaded documents
-  const summaryTotal = docs.reduce((s, d) => s + Number(d.grand_total || 0), 0);
-  const summaryDue = docs.reduce((s, d) => {
-    if (!["invoice", "vendor_bill"].includes(d.doc_type)) return s;
-    return s + Math.max(0, Number(d.grand_total) - Number(d.paid_amount));
-  }, 0);
-  const summaryPaid = docs.filter((d) => d.status === "paid").length;
-
   const filtered = docs.filter((d) => {
+    const iso = (d.doc_date || "").slice(0, 10);
+    if (dateFrom && iso < dateFrom) return false;
+    if (dateTo && iso > dateTo) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -536,7 +557,32 @@ const BillingPage = () => {
     );
   });
 
+  // Live summary computed from active filtered view (updates with From/To & Search!)
+  const summaryTotal = filtered.reduce((s, d) => s + Number(d.grand_total || 0), 0);
+  const summaryDue = filtered.reduce((s, d) => {
+    if (!["invoice", "vendor_bill"].includes(d.doc_type)) return s;
+    return s + Math.max(0, Number(d.grand_total) - Number(d.paid_amount));
+  }, 0);
+  const summaryPaid = filtered.filter((d) => d.status === "paid").length;
+
   const pagedDocs = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const allPageSelected =
+    pagedDocs.length > 0 && pagedDocs.every((d) => selectedIds.includes(d.id));
+  const toggleSelectRow = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+  const toggleSelectPage = () => {
+    if (allPageSelected) {
+      const pageSet = new Set(pagedDocs.map((d) => d.id));
+      setSelectedIds((prev) => prev.filter((id) => !pageSet.has(id)));
+    } else {
+      setSelectedIds((prev) =>
+        Array.from(new Set([...prev, ...pagedDocs.map((d) => d.id)]))
+      );
+    }
+  };
 
   const applicableParties = parties.filter((p) =>
     docType === "vendor_bill"
@@ -1993,86 +2039,213 @@ const BillingPage = () => {
     const primaryRate = uniqueRates.length === 1 ? uniqueRates[0] : 18;
     const halfPrimaryRate = primaryRate / 2;
     const totalRowsFiller = Math.max(0, 10 - viewDoc.items.length);
+    const viewDue = Math.max(
+      0,
+      Number(viewDoc.grand_total) - Number(viewDoc.paid_amount)
+    );
 
     return (
-      <div ref={viewWrapRef} className="space-y-4">
-        {/* Action Bar (hidden when printing) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div className="flex items-center gap-3">
-            <Button
+      <div ref={viewWrapRef} className="-m-4 sm:-m-6 print:m-0 min-h-[calc(100vh-4rem)] bg-[#F2F4F8] print:bg-white">
+        {/* Exact Zybra Minimal Top Action Bar (hidden when printing) */}
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 bg-white border-b border-[#E2E8F0] print:hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={() => setViewMode("list")}
-              className="gap-1.5"
+              aria-label="Back to list"
+              title="Back"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back
-            </Button>
-            <div>
-              <h2 className="font-display text-base font-semibold text-[#0F172A]">
-                {DOC_LABELS[viewDoc.doc_type]} —{" "}
-                <span className="tabular-nums">{viewDoc.doc_number}</span>
-              </h2>
-              <p className="text-xs text-slate-500">
-                Choose &ldquo;Save as PDF&rdquo; inside the print dialog for an
-                exact A4 PDF matching Zybra.
-              </p>
+            </button>
+            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500 min-w-0">
+              <span className="font-semibold text-[#0F172A] truncate">
+                {DOC_LABELS[viewDoc.doc_type]}
+              </span>
+              <span>·</span>
+              <span className="font-semibold text-[#1558B0] tabular-nums">
+                {viewDoc.doc_number}
+              </span>
+              <span className="hidden md:inline">· {viewDoc.party_name}</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {viewDoc.doc_type === "quotation" &&
-              viewDoc.status !== "converted" && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleConvert(viewDoc, "challan")}
-                  >
-                    Convert to Challan
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleConvert(viewDoc, "invoice")}
-                  >
-                    Convert to Invoice
-                  </Button>
-                </>
-              )}
-            <Button
-              size="sm"
-              variant="outline"
+          {/* Joined Zybra segmented action strip */}
+          <div className="inline-flex items-center bg-white border border-[#D8E1EC] rounded-md divide-x divide-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+            <button
+              type="button"
+              title="Edit"
+              aria-label="Edit document"
               onClick={() => openEditPage(viewDoc.id)}
-              className="gap-1.5"
+              className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors"
             >
               <Pencil className="w-3.5 h-3.5" />
-              Edit
-            </Button>
-            <Button
-              size="sm"
+            </button>
+            <button
+              type="button"
+              title="Print"
+              aria-label="Print document"
               onClick={() => window.print()}
-              className="gap-1.5"
+              className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors"
             >
-              <Printer className="w-4 h-4" />
-              Print / Save PDF
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
+              <Printer className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              title="Copy invoice link"
+              aria-label="Copy invoice link"
+              onClick={() => {
+                const url = `${window.location.origin}/admin/invoices?tab=${viewDoc.doc_type}&view=${viewDoc.id}`;
+                navigator.clipboard?.writeText(url).catch(() => {});
+                toast({
+                  title: "Link copied",
+                  description: `${viewDoc.doc_number} link copied to clipboard.`,
+                });
+              }}
+              className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              title="Save as A4 PDF"
+              aria-label="Save as A4 PDF"
               onClick={() => window.print()}
-              className="gap-1.5"
+              className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors"
             >
-              <Download className="w-4 h-4" />
-              Download A4
-            </Button>
+              <FileDown className="w-3.5 h-3.5" />
+            </button>
+            {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
+              viewDue > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayDoc(viewDoc);
+                    setPayForm({
+                      amount: String(viewDue.toFixed(2)),
+                      payment_date: todayISO(),
+                      payment_mode: "bank",
+                      reference_no: "",
+                      notes: "",
+                    });
+                  }}
+                  className="h-9 px-3.5 flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#EAF2FD] hover:text-[#1558B0] whitespace-nowrap transition-colors"
+                >
+                  {viewDoc.doc_type === "vendor_bill"
+                    ? "Record Payment"
+                    : "Add Receipt"}
+                </button>
+              )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="More actions"
+                  title="More actions"
+                  className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors focus:outline-none"
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 bg-white">
+                <DropdownMenuItem
+                  onClick={() => openEditPage(viewDoc.id)}
+                  className="gap-2 text-xs cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit {PRINT_TITLES[viewDoc.doc_type]}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => window.print()}
+                  className="gap-2 text-xs cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download A4 PDF
+                </DropdownMenuItem>
+                {viewDoc.doc_type === "quotation" &&
+                  viewDoc.status !== "converted" && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => handleConvert(viewDoc, "invoice")}
+                        className="gap-2 text-xs cursor-pointer"
+                      >
+                        <ArrowRightLeft className="w-3.5 h-3.5" />
+                        Convert to Invoice
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleConvert(viewDoc, "challan")}
+                        className="gap-2 text-xs cursor-pointer"
+                      >
+                        <ArrowRightLeft className="w-3.5 h-3.5" />
+                        Convert to Challan
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => setDeleteTarget(viewDoc)}
+                  className="gap-2 text-xs text-[#B42318] focus:text-[#B42318] focus:bg-[#FEF3F2] cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete {PRINT_TITLES[viewDoc.doc_type]}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
-        {/* Exact A4 Zybra-Style Sheet — matched to real Zybra PDF */}
-        <div className="max-w-[820px] mx-auto print:max-w-none print:mx-0">
-          <div className="zybra-print-sheet bg-white border border-black text-black font-sans text-[11px] leading-[1.35] shadow-md print:shadow-none">
+        {/* Exact Zybra Paper Showcase Frame (padding + soft shadow on screen; strips clean on print) */}
+        <div className="py-7 px-3 sm:px-6 print:p-0">
+          <div className="max-w-[860px] mx-auto bg-white p-5 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.09)] relative print:max-w-none print:mx-0 print:p-0 print:shadow-none">
+            {/* Screen-only diagonal status ribbon pinned to outer white paper corner */}
+            {(() => {
+              const isOverdue =
+                ["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
+                viewDoc.status !== "paid" &&
+                Number(viewDoc.grand_total) > Number(viewDoc.paid_amount) &&
+                viewDoc.due_date &&
+                viewDoc.due_date.slice(0, 10) < todayISO();
+              const label = isOverdue
+                ? "Overdue"
+                : viewDoc.status === "paid"
+                ? "Paid"
+                : viewDoc.status === "partially_paid"
+                ? "Partial"
+                : viewDoc.status === "unpaid"
+                ? "Unpaid"
+                : viewDoc.status === "converted"
+                ? "Converted"
+                : viewDoc.status === "sent"
+                ? "Sent"
+                : viewDoc.status === "draft"
+                ? "Draft"
+                : viewDoc.status;
+              const bg = isOverdue
+                ? "bg-[#DC2626]"
+                : viewDoc.status === "paid"
+                ? "bg-[#15803D]"
+                : viewDoc.status === "partially_paid"
+                ? "bg-[#D97706]"
+                : viewDoc.status === "unpaid"
+                ? "bg-[#C2410C]"
+                : viewDoc.status === "sent"
+                ? "bg-[#1558B0]"
+                : "bg-slate-600";
+              return (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none overflow-hidden w-28 h-28 absolute top-0 left-0 z-10 print:hidden"
+                >
+                  <div
+                    className={`${bg} text-white text-[10.5px] font-bold tracking-wide text-center py-1 w-36 -rotate-45 -translate-x-9 translate-y-5 shadow-sm`}
+                  >
+                    {label}
+                  </div>
+                </div>
+              );
+            })()}
+            <div className="zybra-print-sheet bg-white border border-black text-black font-sans text-[11px] leading-[1.35]">
             {/* Top Header (Logo + Company Details + Doc Type) */}
             <div className="px-3 pt-2.5 pb-2.5 flex justify-between items-start border-b border-black">
               <div className="flex items-start gap-5 max-w-[82%]">
@@ -2345,6 +2518,107 @@ const BillingPage = () => {
             *This is a computer generated receipt
           </p>
         </div>
+        </div>
+
+        {/* Record Payment Modal (accessible directly from Zybra "Add Receipt" button) */}
+        <Dialog open={!!payDoc} onOpenChange={(o) => !o && setPayDoc(null)}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {payDoc?.doc_type === "vendor_bill"
+                  ? "Pay Vendor Bill"
+                  : "Receive Payment"}{" "}
+                — {payDoc?.doc_number}
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleRecordPayment} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Amount (₹)
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    required
+                    className="tabular-nums"
+                    value={payForm.amount}
+                    onChange={(e) =>
+                      setPayForm((p) => ({ ...p, amount: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Date
+                  </Label>
+                  <DatePickerField
+                    aria-label="Payment date"
+                    value={payForm.payment_date}
+                    onChange={(iso) =>
+                      setPayForm((p) => ({ ...p, payment_date: iso }))
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Mode
+                  </Label>
+                  <Select
+                    value={payForm.payment_mode}
+                    onValueChange={(v) =>
+                      setPayForm((p) => ({
+                        ...p,
+                        payment_mode: v as typeof p.payment_mode,
+                      }))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="bank">Bank / NEFT / RTGS</SelectItem>
+                      <SelectItem value="upi">UPI</SelectItem>
+                      <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="cheque">Cheque</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    UTR / Ref No.
+                  </Label>
+                  <Input
+                    value={payForm.reference_no}
+                    onChange={(e) =>
+                      setPayForm((p) => ({ ...p, reference_no: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF0F3]">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPayDoc(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={saving}
+                  className="bg-[#067647] text-white hover:bg-[#055B37]"
+                >
+                  {saving ? "Saving..." : "Save Payment"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         <ConfirmDialog
           open={!!deleteTarget}
@@ -2391,8 +2665,8 @@ const BillingPage = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label={tab === "all" ? "Total Documents" : `${DOC_LABELS[tab]}s`}
-          value={String(docs.length)}
-          subtitle="In current view"
+          value={String(filtered.length)}
+          subtitle={dateFrom || dateTo ? "In selected date range" : "In current view"}
           icon={FileText}
           accent="navy"
         />
@@ -2420,34 +2694,134 @@ const BillingPage = () => {
         />
       </div>
 
-      {/* Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <SegmentedTabs
-          items={TAB_ITEMS}
-          value={tab}
-          onChange={(key) => {
-            const nextTab = key as "all" | DocType;
-            setTab(nextTab);
-            setPage(1);
-            const next = new URLSearchParams(searchParams);
-            if (nextTab === "all") next.delete("tab");
-            else next.set("tab", nextTab);
-            setSearchParams(next, { replace: true });
-          }}
-        />
-
-        <div className="relative w-full lg:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <Input
-            placeholder="Search doc no., party, site..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
+      {/* Toolbar: Tabs + From/To Date Filter + Search + Bulk ZIP */}
+      <div className="space-y-3">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <SegmentedTabs
+            items={TAB_ITEMS}
+            value={tab}
+            onChange={(key) => {
+              const nextTab = key as "all" | DocType;
+              setTab(nextTab);
+              setSelectedIds([]);
               setPage(1);
+              const next = new URLSearchParams(searchParams);
+              if (nextTab === "all") next.delete("tab");
+              else next.set("tab", nextTab);
+              setSearchParams(next, { replace: true });
             }}
-            className="pl-9 h-9 bg-white text-sm"
           />
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 bg-white border border-[#DDE5F0] rounded-lg px-2 h-9">
+              <span className="text-[11px] font-semibold text-slate-500">From</span>
+              <input
+                type="date"
+                aria-label="Filter from date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
+                className="text-xs text-[#0F172A] bg-transparent focus:outline-none w-[118px]"
+              />
+              <span className="text-slate-300">–</span>
+              <span className="text-[11px] font-semibold text-slate-500">To</span>
+              <input
+                type="date"
+                aria-label="Filter to date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
+                className="text-xs text-[#0F172A] bg-transparent focus:outline-none w-[118px]"
+              />
+              {(dateFrom || dateTo) && (
+                <button
+                  type="button"
+                  title="Clear date filter"
+                  onClick={() => {
+                    setDateFrom("");
+                    setDateTo("");
+                    setPage(1);
+                  }}
+                  className="text-slate-400 hover:text-slate-700 p-0.5"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="relative w-full sm:w-56">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
+                placeholder="Search doc no., party..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                className="pl-9 h-9 bg-white text-sm"
+              />
+            </div>
+
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="h-9 gap-1.5 border-[#1558B0]/30 text-[#1558B0] hover:bg-[#EAF2FD] whitespace-nowrap"
+            >
+              <a
+                href={financeApi.bulkZipUrl(
+                  selectedIds.length > 0
+                    ? { ids: selectedIds }
+                    : { type: tab, from: dateFrom, to: dateTo }
+                )}
+              >
+                <FileArchive className="w-4 h-4" />
+                {selectedIds.length > 0
+                  ? `ZIP (${selectedIds.length})`
+                  : dateFrom || dateTo
+                  ? "ZIP Range"
+                  : "Download ZIP"}
+              </a>
+            </Button>
+          </div>
         </div>
+
+        {/* Zybra-style selection action bar */}
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-lg bg-[#EAF2FD] border border-[#CFE0F7] text-xs">
+            <div className="flex items-center gap-3 font-semibold text-[#1558B0]">
+              <span>{selectedIds.length} selected</span>
+              {selectedIds.length < filtered.length && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(filtered.map((d) => d.id))}
+                  className="underline hover:text-[#0F3F80]"
+                >
+                  Select all {filtered.length} filtered
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button asChild size="sm" className="h-7 px-3 text-xs gap-1.5 bg-[#1558B0] hover:bg-[#10468E] text-white">
+                <a href={financeApi.bulkZipUrl({ ids: selectedIds })}>
+                  <FileArchive className="w-3.5 h-3.5" />
+                  Download Selected ZIP
+                </a>
+              </Button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="text-slate-600 hover:text-[#0F172A] font-medium px-2"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Table */}
@@ -2456,6 +2830,15 @@ const BillingPage = () => {
           <table className="w-full text-[13px]">
             <thead className="bg-[#F8F9FB] border-b border-[#EEF0F3] text-[11px] uppercase tracking-[0.04em] text-slate-500">
               <tr>
+                <th className="w-10 py-2.5 pl-4 pr-2 text-center">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all rows on this page"
+                    checked={allPageSelected}
+                    onChange={toggleSelectPage}
+                    className="h-4 w-4 rounded border-slate-300 accent-[#1558B0] cursor-pointer"
+                  />
+                </th>
                 <th className="text-left py-2.5 px-4 font-semibold whitespace-nowrap">
                   Number
                 </th>
@@ -2484,10 +2867,10 @@ const BillingPage = () => {
             </thead>
             <tbody className="divide-y divide-[#EEF0F3]">
               {loading ? (
-                <TableRowsSkeleton rows={5} cols={8} />
+                <TableRowsSkeleton rows={5} cols={9} />
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
                     <EmptyState
                       icon={FileText}
                       title="No documents found"
@@ -2523,10 +2906,36 @@ const BillingPage = () => {
                   return (
                     <tr
                       key={doc.id}
-                      className="transition-colors hover:bg-[#F8F9FB]"
+                      onClick={() => handleViewPrint(doc.id)}
+                      className={`cursor-pointer transition-colors ${
+                        selectedIds.includes(doc.id)
+                          ? "bg-[#EAF2FD]/70 hover:bg-[#EAF2FD]"
+                          : "hover:bg-[#F1F6FE]"
+                      }`}
                     >
-                      <td className="py-3 px-4 font-semibold text-[#0F172A] whitespace-nowrap tabular-nums">
-                        {doc.doc_number}
+                      <td
+                        className="w-10 py-3 pl-4 pr-2 text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${doc.doc_number}`}
+                          checked={selectedIds.includes(doc.id)}
+                          onChange={() => toggleSelectRow(doc.id)}
+                          className="h-4 w-4 rounded border-slate-300 accent-[#1558B0] cursor-pointer"
+                        />
+                      </td>
+                      <td className="py-3 px-4 font-semibold whitespace-nowrap tabular-nums">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewPrint(doc.id);
+                          }}
+                          className="text-[#1558B0] hover:text-[#0F3F80] hover:underline font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0] rounded"
+                        >
+                          {doc.doc_number}
+                        </button>
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
                         {DOC_LABELS[doc.doc_type]}
@@ -2556,7 +2965,10 @@ const BillingPage = () => {
                       <td className="py-3 px-4 text-center whitespace-nowrap">
                         <StatusBadge status={doc.status} />
                       </td>
-                      <td className="py-3 px-4">
+                      <td
+                        className="py-3 px-4"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             size="icon"

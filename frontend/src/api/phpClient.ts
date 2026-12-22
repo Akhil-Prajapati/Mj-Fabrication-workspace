@@ -108,11 +108,33 @@ export interface PartyRecord {
   name: string;
   company_name: string;
   phone: string;
+  phone_work?: string;
   email: string;
   gstin: string;
+  gst_type?: string;
+  pan?: string;
   state_code: string;
   address: string;
   opening_balance: number;
+  payment_terms?: string;
+  discount_percent?: number;
+  credit_limit?: number;
+  tags?: string;
+  billing_attention?: string;
+  billing_city?: string;
+  billing_pincode?: string;
+  billing_country?: string;
+  shipping_attention?: string;
+  shipping_address?: string;
+  shipping_city?: string;
+  shipping_state_code?: string;
+  shipping_gstin?: string;
+  shipping_pincode?: string;
+  shipping_country?: string;
+  bank_name?: string;
+  bank_branch?: string;
+  bank_ifsc?: string;
+  bank_account?: string;
   notes: string;
   total_invoiced?: number;
   total_billed?: number;
@@ -386,8 +408,23 @@ export interface GstReportBucket {
   count: number;
 }
 
+export interface GstReportBucket {
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  total: number;
+  count: number;
+  b2b_count?: number;
+  b2c_count?: number;
+}
+
 export interface GstReportData {
+  period?: "month" | "fy";
   month: string;
+  fy?: string;
+  period_label?: string;
+  available_fys?: string[];
   sales: GstReportBucket;
   purchases: GstReportBucket;
   net_gst_payable: number;
@@ -602,6 +639,21 @@ export const financeApi = {
     request<{ success: boolean }>(`/finance.php?action=delete_payment&id=${id}`, {
       method: "DELETE",
     }),
+  bulkZipUrl: (opts: {
+    ids?: number[];
+    from?: string;
+    to?: string;
+    type?: "all" | DocType;
+  }) => {
+    const qs = new URLSearchParams({ action: "bulk_zip" });
+    if (opts.ids && opts.ids.length > 0) qs.set("ids", opts.ids.join(","));
+    else {
+      if (opts.type) qs.set("type", opts.type);
+      if (opts.from) qs.set("from", opts.from);
+      if (opts.to) qs.set("to", opts.to);
+    }
+    return `${API_BASE}/finance.php?${qs.toString()}`;
+  },
   updateStatus: (id: number, status: DocStatus) =>
     request<{ success: boolean }>(`/finance.php?id=${id}`, {
       method: "PUT",
@@ -734,13 +786,36 @@ export const reportsApi = {
     request<DashboardData>(
       `/reports.php?action=dashboard${month ? `&month=${encodeURIComponent(month)}` : ""}`
     ),
-  gst: (month?: string) =>
-    request<GstReportData>(
-      `/reports.php?action=gst${month ? `&month=${encodeURIComponent(month)}` : ""}`
-    ),
-  csvUrl: (type: "invoices" | "vendor_bills", month: string) =>
-    `${API_BASE}/reports.php?action=export_csv&type=${type}&month=${encodeURIComponent(month)}`,
+  gst: (opts?: { period?: "month" | "fy"; month?: string; fy?: string }) => {
+    const period = opts?.period || "month";
+    const qs = new URLSearchParams({ action: "gst", period });
+    if (period === "fy" && opts?.fy) qs.set("fy", opts.fy);
+    else if (opts?.month) qs.set("month", opts.month);
+    return request<GstReportData>(`/reports.php?${qs.toString()}`);
+  },
+  csvUrl: (
+    type: "invoices" | "vendor_bills",
+    period: "month" | "fy",
+    month: string,
+    fy: string
+  ) =>
+    `${API_BASE}/reports.php?action=export_csv&type=${type}&period=${period}&month=${encodeURIComponent(month)}&fy=${encodeURIComponent(fy)}`,
+  gstrExportUrl: (opts: {
+    returnType: "gstr1" | "gstr2";
+    format: "excel" | "json";
+    period: "month" | "fy";
+    month: string;
+    fy: string;
+  }) =>
+    `${API_BASE}/reports.php?action=gstr_export&return=${opts.returnType}&format=${opts.format}&period=${opts.period}&month=${encodeURIComponent(opts.month)}&fy=${encodeURIComponent(opts.fy)}`,
 };
+
+export function currentFinancialYear(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  return m >= 4 ? `${y}-${String(y + 1).slice(-2)}` : `${y - 1}-${String(y).slice(-2)}`;
+}
 
 /* -------------------------------------------------------------------------- */
 /*                                 Helpers                                    */

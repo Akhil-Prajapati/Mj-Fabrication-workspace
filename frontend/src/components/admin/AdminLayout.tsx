@@ -71,6 +71,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItemDef[] }> = [
       { name: "Invoices & Quotes", path: "/admin/invoices", icon: FileText },
       { name: "Clients & Payments", path: "/admin/clients", icon: Users },
       { name: "Vendors", path: "/admin/vendors", icon: Truck },
+      { name: "Materials & Stock", path: "/admin/inventory", icon: Package },
     ],
   },
   {
@@ -96,11 +97,6 @@ const NAV_GROUPS: Array<{ label: string; items: NavItemDef[] }> = [
             name: "Hired Teams",
             path: "/admin/workers?tab=teams",
             icon: UsersRound,
-          },
-          {
-            name: "Materials & Stock",
-            path: "/admin/inventory",
-            icon: Package,
           },
         ],
       },
