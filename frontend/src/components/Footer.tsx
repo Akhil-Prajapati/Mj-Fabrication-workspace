@@ -157,7 +157,7 @@ const Footer = () => {
           <span>
             Serving: Ahmedabad · Naroda · Odhav · Vatva · Changodar · Sanand · Gandhinagar · GIFT City · Vadodara · Rajkot · Surat · Gujarat
           </span>
-          <span className="text-[#CBD5E1] shrink-0">India · Europe · Gulf Export</span>
+          <span className="text-[#CBD5E1] shrink-0">India · Florida, USA · Europe · Gulf Export</span>
         </div>
 
         <div className="pt-8 pr-0 sm:pr-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">

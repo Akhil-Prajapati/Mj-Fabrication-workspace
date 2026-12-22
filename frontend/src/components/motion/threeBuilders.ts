@@ -1584,3 +1584,218 @@ export function buildGateModel(p: MaterialPalette): BuiltScene {
     },
   };
 }
+
+/**
+ * Florida, USA Export Assembly:
+ * Brushed SS 304 flange-spool with radial gussets & hex bolts mounted on an
+ * ISPM-15 wooden export pallet beside a semi-open export crate corner frame.
+ */
+export function buildFloridaExportModel(p: MaterialPalette): BuiltScene {
+  const root = new THREE.Group();
+  addSlab(root, p, 5.4, 3.6);
+
+  // --- Wooden ISPM-15 Export Pallet (left/center) ---
+  const palletGroup = new THREE.Group();
+  palletGroup.position.set(-0.45, 0, 0);
+  // 3 bottom stringer runners
+  for (const sz of [-0.52, 0, 0.52]) {
+    addBox(palletGroup, 1.32, 0.09, 0.1, p.palletWood, 0, 0.045, sz);
+  }
+  // 6 top deck slats
+  for (let i = 0; i < 6; i++) {
+    const sx = -0.55 + i * 0.22;
+    addBox(palletGroup, 0.17, 0.035, 1.22, p.palletWood, sx, 0.108, 0);
+  }
+  // Safety-orange shipping corner straps
+  for (const sx of [-0.63, 0.63]) {
+    addBox(palletGroup, 0.04, 0.12, 1.24, p.safetyOrange, sx, 0.065, 0);
+  }
+  root.add(palletGroup);
+
+  // --- SS 304 Flange & Pipe Spool Assembly on Pallet ---
+  const spoolGroup = new THREE.Group();
+  spoolGroup.position.set(-0.45, 0.125, 0);
+
+  // Bottom mounting flange plate (SS 304)
+  const botFlange = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.46, 0.06, 36),
+    p.stainless
+  );
+  botFlange.position.set(0, 0.03, 0);
+  botFlange.castShadow = true;
+  botFlange.receiveShadow = true;
+  spoolGroup.add(botFlange);
+
+  // Orange weld bead collar (bottom joint)
+  const botWeld = new THREE.Mesh(
+    new THREE.TorusGeometry(0.245, 0.018, 12, 32),
+    p.safetyOrange
+  );
+  botWeld.rotation.x = Math.PI / 2;
+  botWeld.position.set(0, 0.068, 0);
+  spoolGroup.add(botWeld);
+
+  // Vertical SS 304 cylindrical pipe spool
+  const pipeBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.23, 0.23, 1.12, 36),
+    p.galvSteel
+  );
+  pipeBody.position.set(0, 0.62, 0);
+  pipeBody.castShadow = true;
+  pipeBody.receiveShadow = true;
+  spoolGroup.add(pipeBody);
+
+  // Mid inspection collar ring
+  const midRing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.255, 0.255, 0.06, 36),
+    p.stainless
+  );
+  midRing.position.set(0, 0.62, 0);
+  spoolGroup.add(midRing);
+
+  // 4 radial gusset stiffener fins at base
+  for (let i = 0; i < 4; i++) {
+    const angle = (i * Math.PI) / 2;
+    const finWrap = new THREE.Group();
+    finWrap.rotation.y = angle;
+    const shape = new THREE.Shape();
+    shape.moveTo(0.22, 0.06);
+    shape.lineTo(0.42, 0.06);
+    shape.lineTo(0.22, 0.34);
+    shape.closePath();
+    const finGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.028, bevelEnabled: false });
+    finGeo.translate(0, 0, -0.014);
+    const fin = new THREE.Mesh(finGeo, p.royalBlue);
+    fin.castShadow = true;
+    finWrap.add(fin);
+    spoolGroup.add(finWrap);
+  }
+
+  // Orange weld bead collar (top joint)
+  const topWeld = new THREE.Mesh(
+    new THREE.TorusGeometry(0.245, 0.018, 12, 32),
+    p.safetyOrange
+  );
+  topWeld.rotation.x = Math.PI / 2;
+  topWeld.position.set(0, 1.18, 0);
+  spoolGroup.add(topWeld);
+
+  // Top coastal epoxy-coated royal blue flange collar
+  const topFlange = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.44, 0.44, 0.075, 36),
+    p.royalBlue
+  );
+  topFlange.position.set(0, 1.22, 0);
+  topFlange.castShadow = true;
+  topFlange.receiveShadow = true;
+  spoolGroup.add(topFlange);
+
+  // Inner bore ring recess on top face
+  const boreCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.08, 28),
+    p.darkSteel
+  );
+  boreCap.position.set(0, 1.222, 0);
+  spoolGroup.add(boreCap);
+
+  // 8 radial hex bolts on bottom & top flange pitch circles
+  const boltGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.045, 6);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const bx = Math.cos(a) * 0.35;
+    const bz = Math.sin(a) * 0.35;
+    const bBot = new THREE.Mesh(boltGeo, p.stainless);
+    bBot.position.set(bx, 0.08, bz);
+    spoolGroup.add(bBot);
+
+    const bTop = new THREE.Mesh(boltGeo, p.brass);
+    bTop.position.set(bx, 1.27, bz);
+    spoolGroup.add(bTop);
+  }
+
+  root.add(spoolGroup);
+
+  // --- Semi-open Wooden Export Crate Frame (right side, FL·USA stencil accent) ---
+  const crate = new THREE.Group();
+  crate.position.set(1.38, 0, -0.15);
+  const cw = 1.12;
+  const cd = 1.04;
+  const ch = 1.15;
+  // Base deck
+  addBox(crate, cw, 0.08, cd, p.palletWood, 0, 0.04, 0);
+  // 4 corner timber posts
+  for (const cx of [-cw / 2 + 0.05, cw / 2 - 0.05]) {
+    for (const cz of [-cd / 2 + 0.05, cd / 2 - 0.05]) {
+      addBox(crate, 0.08, ch, 0.08, p.palletWood, cx, ch / 2 + 0.06, cz);
+    }
+  }
+  // Horizontal side rails (back & sides, open front look)
+  for (const ry of [0.38, 0.78, 1.16]) {
+    addBox(crate, cw, 0.09, 0.04, p.palletWood, 0, ry, -cd / 2 + 0.02);
+    addBox(crate, 0.04, 0.09, cd, p.palletWood, -cw / 2 + 0.02, ry, 0);
+    addBox(crate, 0.04, 0.09, cd, p.palletWood, cw / 2 - 0.02, ry, 0);
+  }
+  // Front top header + blue FL shipping stencil panel
+  addBox(crate, cw, 0.09, 0.04, p.palletWood, 0, 1.16, cd / 2 - 0.02);
+  addBox(crate, 0.56, 0.24, 0.03, p.royalBlue, 0, 0.62, cd / 2 - 0.02);
+  addBox(crate, 0.44, 0.045, 0.036, p.safetyOrange, 0, 0.62, cd / 2 - 0.018);
+  // Diagonal timber brace on right side
+  const brace = addBox(crate, 0.04, 0.07, 1.32, p.palletWood, cw / 2 - 0.02, 0.66, 0);
+  brace.rotation.x = 0.72;
+  // Compact bracket box sitting inside crate
+  addBox(crate, 0.58, 0.42, 0.5, p.boxSlate, 0, 0.29, -0.05);
+  addBox(crate, 0.6, 0.04, 0.52, p.safetyOrange, 0, 0.46, -0.05);
+  root.add(crate);
+
+  // Workshop props
+  addToolbox(root, p, -1.78, 0.52, 0.2);
+  addSafetyCone(root, p, 2.25, 0.62);
+
+  // Worker inspecting flange bolt torque
+  const worker = createWorkerRig(p);
+  worker.group.position.set(-1.32, 0, 0.32);
+  worker.group.rotation.y = 1.25;
+  root.add(worker.group);
+
+  return {
+    root,
+    worker,
+    action: "wrench",
+    dimensions: [
+      {
+        a: [-1.11, 0.06, 0.92],
+        b: [0.21, 0.06, 0.92],
+        anchorA: [-1.11, 0.09, 0.61],
+        anchorB: [0.21, 0.09, 0.61],
+        label: "1.32 m ISPM-15 Pallet",
+      },
+      {
+        a: [-0.91, 1.66, 0],
+        b: [0.01, 1.66, 0],
+        anchorA: [-0.89, 1.26, 0],
+        anchorB: [-0.01, 1.26, 0],
+        label: "Ø0.88 m Coastal Flange",
+      },
+      {
+        a: [-1.42, 0.125, -0.58],
+        b: [-1.42, 1.38, -0.58],
+        anchorA: [-0.91, 0.125, 0],
+        anchorB: [-0.89, 1.38, 0],
+        label: "1.26 m SS 304 Spool",
+      },
+    ],
+    cameraPreset: { pos: [4.0, 2.35, 4.9], target: [0.2, 0.68, 0] },
+    update(t, showWorker) {
+      // Gentle turntable showcase on the flange spool
+      spoolGroup.rotation.y = Math.sin(t * 0.45) * 0.38;
+      worker.group.visible = showWorker;
+      const w = Math.sin(t * 3.8);
+      worker.rightArm.shoulder.rotation.set(-0.95 + w * 0.12, 0.18, 0.18);
+      worker.rightArm.elbow.rotation.set(-0.55 + w * 0.18, 0, 0);
+      worker.leftArm.shoulder.rotation.set(-0.72, -0.15, -0.18);
+      worker.leftArm.elbow.rotation.set(-0.55, 0, 0);
+      worker.head.rotation.set(0.2 + Math.sin(t * 1.4) * 0.05, 0.12, 0);
+      return null;
+    },
+  };
+}

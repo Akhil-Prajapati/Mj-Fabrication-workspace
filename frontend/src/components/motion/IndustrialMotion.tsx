@@ -423,7 +423,7 @@ export const ExpandingActionButton: React.FC<{
       <span
         className={cn(
           "overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 ease-out hidden xl:inline-block",
-          enableExpand && expanded ? "max-w-[160px] opacity-100 pr-3.5" : "max-w-0 opacity-0 pr-0"
+          enableExpand && expanded ? "max-w-[230px] opacity-100 pr-3.5" : "max-w-0 opacity-0 pr-0"
         )}
       >
         {label}

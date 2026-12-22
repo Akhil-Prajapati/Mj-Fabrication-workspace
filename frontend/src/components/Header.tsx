@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { MessageCircle, Phone } from "lucide-react";
+import { Mail, MessageCircle } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -108,11 +108,11 @@ const Header = () => {
           {/* Desktop Actions — expansion only at xl+ so 1024px never overflows */}
           <div className="hidden lg:flex items-center gap-2 shrink-0">
             <ExpandingActionButton
-              href={`tel:+${COMPANY.phoneRaw}`}
-              onClick={() => trackEvent("click_phone", { source: "header" })}
-              icon={<Phone className="w-4 h-4" />}
-              label={COMPANY.phoneDisplay}
-              ariaLabel="Call MJ Fabrication"
+              href={`mailto:${COMPANY.email}`}
+              onClick={() => trackEvent("click_email", { source: "header" })}
+              icon={<Mail className="w-4 h-4" />}
+              label={COMPANY.email}
+              ariaLabel="Email MJ Fabrication"
               className="bg-[#F4F7FC] border border-[#DDE5F0] text-[#0F172A] hover:bg-[#EAF2FD] hover:text-[#1558B0]"
             />
             <ExpandingActionButton
@@ -199,12 +199,12 @@ const Header = () => {
                   WhatsApp · {COMPANY.phoneDisplay}
                 </a>
                 <a
-                  href={`tel:+${COMPANY.phoneRaw}`}
-                  onClick={() => trackEvent("click_phone", { source: "mobile_menu" })}
+                  href={`mailto:${COMPANY.email}`}
+                  onClick={() => trackEvent("click_email", { source: "mobile_menu" })}
                   className="flex items-center justify-center gap-2 py-3 rounded-full bg-[#1558B0] text-white font-semibold text-sm"
                 >
-                  <Phone className="w-4 h-4" />
-                  Call Now
+                  <Mail className="w-4 h-4" />
+                  Email Us · {COMPANY.email}
                 </a>
               </div>
             </div>

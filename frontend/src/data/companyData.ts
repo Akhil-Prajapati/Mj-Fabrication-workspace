@@ -91,10 +91,10 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 1,
     image: "/assets/hero/mj-industrial-shed.webp",
-    badge: "Trusted Since 2003 · Ahmedabad, Gujarat",
+    badge: "Est. 2003 · Gujarat & Export to Florida, USA",
     title: "Strong Steel Sheds, Shades & Structures Built to Last",
     description:
-      "We fabricate and install industrial, government, AMC & GMC sheds, factory roofing structures, and heavy canopies across Ahmedabad, Gandhinagar, and Gujarat.",
+      "We fabricate and install industrial, government, AMC & GMC sheds, factory roofing structures, and heavy canopies across Gujarat — plus CAD-to-export custom steelwork for Florida, USA & global buyers.",
     primaryCta: "Get a Free Quote",
     primaryLink: "/contact",
     secondaryCta: "See Our Work",
@@ -179,10 +179,10 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 5,
     image: "/images/dk-engineering-cad.webp",
-    badge: "Sister Engineering Venture · Nava Naroda",
+    badge: "Design → Fabricate → Export · Florida, USA",
     title: "D & K Scientific — CAD Design, CFD & Precision Machining",
     description:
-      "Need ASME/ANSI engineering drawings, fluid simulation, 5-axis CNC / VMC job work, or dairy & pharma SS components? Explore our separate sister firm serving India and export markets.",
+      "Design in CAD (D & K Scientific), fabricate & finish at MJ Fabrication, and export to Florida, USA & global markets — shop drawings, CFD/FEA, CNC parts, and custom coastal-grade hardware.",
     primaryCta: "Visit D & K Scientific",
     primaryLink: "https://dandkscientific.com/",
     secondaryCta: "MJ Fabrication Services",
@@ -383,6 +383,27 @@ export const CORE_SERVICES: ServiceItem[] = [
       "Honest thickness & weight verification before fabrication",
       "Cut-to-length supply helps reduce site wastage",
       "Clear GST billing with material & labour transparency",
+    ],
+  },
+  {
+    id: "cad-export-fabrication",
+    title: "CAD-to-Export Steelwork (Florida, USA & Global)",
+    shortLabel: "Export & CAD",
+    badge: "Florida, USA",
+    icon: ShieldCheck,
+    summary: "Designed in CAD (D & K Scientific), fabricated with coastal finishes at MJ & exported to Florida, USA.",
+    description:
+      "Built for overseas OEMs, contractors, and engineering teams — especially buyers in Florida, USA (Miami, Tampa, Orlando, Jacksonville). Parts are modeled and detailed in CAD by our sister firm D & K Scientific, fabricated & coastal-finished in-house at MJ Fabrication, and crated for export. (Final local building-code PE stamps stay with a Florida-licensed engineer.)",
+    image: "/images/dk-engineering-cad.webp",
+    typicalTime: "Quoted per BOM & freight",
+    materialSpec: "SS 304/316 & IS-grade MS brackets, flanges, embedded plates, racks & bolted kits",
+    finishSpec: "Hot-dip galvanizing, marine epoxy primer, or oven powder coating for coastal humidity",
+    bestFor: "Florida, USA & global engineering buyers, OEMs, food/pharma & industrial projects",
+    highlights: [
+      "ASME/ANSI & AISC/AWS 2D/3D CAD modeling & shop drawings",
+      "CFD flow simulation, FEA checks & reverse engineering via D & K Scientific",
+      "Custom steel brackets, flanges, fixtures, racks & bolted flat-pack modular kits",
+      "ISPM-15 export crating & follow-the-sun turnaround from Ahmedabad",
     ],
   },
 ];
@@ -712,12 +733,25 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     category: "Custom Work",
     image: "/assets/manufacturing/mj-workshop-inspection.webp",
     description:
-      "Careful measurement checks before dispatch, plus protective wooden crating for Gujarat, India, Europe & Gulf deliveries.",
-    location: "Gujarat & Export",
+      "Careful measurement checks before dispatch, plus protective ISPM-15 wooden crating for Gujarat, India, Florida (USA), Europe & Gulf deliveries.",
+    location: "Ahmedabad → Florida, USA",
     clientType: "OEM / Export Buyer",
-    materialNote: "Verified Dimensions & Weld Check",
-    featured: false,
+    materialNote: "Verified Dimensions & Coastal Finish",
+    featured: true,
     priorityOrder: 19,
+  },
+  {
+    id: 21,
+    title: "CAD-to-Export Flange & Bracket Assemblies",
+    category: "Custom Work",
+    image: "/images/dk-engineering-cad.webp",
+    description:
+      "End-to-end overseas workflow: 3D CAD modeling & ASME/AISC detailing by D & K Scientific, followed by SS 304/MS fabrication, coastal finishing, and export dispatch by MJ Fabrication.",
+    location: "Ahmedabad → Florida, USA",
+    clientType: "Florida & Global Engineering Buyer",
+    materialNote: "CAD (D & K) · Fabricated (MJ) · Export",
+    featured: true,
+    priorityOrder: 21,
   },
   {
     id: 20,
@@ -859,6 +893,7 @@ export const QUICK_TRUST_STRIP = [
   "Doors, Windows & Grills",
   "Heavy Railings & Stairs",
   "Warehouse Storage Racks",
+  "CAD-to-Export · Florida, USA",
   "Serving Ahmedabad & Gujarat Since 2003",
 ];
 
@@ -896,8 +931,8 @@ export const SEO_FAQS = [
     a: "Yes! WhatsApp us a photo and rough size at +91 97129 29748 (or email mjfabworld62@gmail.com). We are open Monday to Sunday, 9:00 AM to 7:00 PM, and GST registered (GSTIN: 24AFZPP4386C1ZY).",
   },
   {
-    q: "Do you also offer 3D CAD design, CFD simulation, 5-axis CNC/VMC machining, or dairy/pharma SS equipment?",
-    a: "Yes — those specialized engineering services are handled by our separate sister venture, D & K Scientific (https://dandkscientific.com/), also based in Nava Naroda, Ahmedabad. They handle 2D/3D CAD modeling (AutoCAD, SolidWorks, CATIA, Creo, UG NX), ASME/ANSI drafting, CFD fluid simulation, FEA structural analysis, 5-axis CNC/VMC job work, tool & die design, and sanitary dairy, food & pharma stainless steel equipment for India and global export markets.",
+    q: "Do you also offer 3D CAD design, CFD simulation, 5-axis CNC/VMC machining, or dairy/pharma SS equipment — including for Florida, USA?",
+    a: "Yes — through our combined workflow with sister venture D & K Scientific (https://dandkscientific.com/), also based in Nava Naroda, Ahmedabad. D & K Scientific handles 2D/3D CAD modeling (AutoCAD, SolidWorks, CATIA, Creo, UG NX), ASME/ANSI & AISC/AWS shop drawings, CFD/FEA simulation, 5-axis CNC/VMC job work, tool & die design, and sanitary dairy/food/pharma SS equipment. For Florida, USA and global export buyers, products are designed in CAD by D & K Scientific, fabricated with coastal-grade finishes at MJ Fabrication, and packed for export (brackets, flanges, embedded plates, racks, fixtures, and bolted flat-pack modular kits). Final local code PE stamps remain with a Florida-licensed engineer.",
   },
 ];
 

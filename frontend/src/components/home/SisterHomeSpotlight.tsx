@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight } from "lucide-react";
+import CadToExportBlueprint from "./CadToExportBlueprint";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -117,37 +118,18 @@ const SisterHomeSpotlight = () => {
           },
         });
 
-        // Smooth architectural frame reveal + subtle parallax zoom on banner photo
-        gsap.fromTo(
-          ".dk-photo-frame",
-          { clipPath: "inset(10% 0% 0% 0% round 20px)", opacity: 0 },
-          {
-            clipPath: "inset(0% 0% 0% 0% round 20px)",
-            opacity: 1,
-            duration: 0.85,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: ".dk-photo-frame",
-              start: "top 85%",
-              once: true,
-            },
-          }
-        );
-
-        gsap.fromTo(
-          ".dk-photo-img",
-          { scale: 1.09 },
-          {
-            scale: 1.0,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".dk-photo-frame",
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.6,
-            },
-          }
-        );
+        // Smooth entrance for scroll-linked schematic container
+        gsap.from(".dk-schematic-wrap", {
+          y: 22,
+          opacity: 0,
+          duration: 0.75,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".dk-schematic-wrap",
+            start: "top 88%",
+            once: true,
+          },
+        });
       }, el);
 
       return () => ctx.revert();
@@ -160,7 +142,7 @@ const SisterHomeSpotlight = () => {
     <section
       ref={sectionRef}
       aria-label="Engineering reference: sister venture D and K Scientific"
-      className="relative bg-[#0F172A] text-white overflow-hidden py-20 lg:py-28"
+      className="relative bg-[#0F172A] text-white overflow-x-clip py-20 lg:py-28"
     >
       {/* Subtle blueprint grid */}
       <div
@@ -173,10 +155,10 @@ const SisterHomeSpotlight = () => {
         }}
       />
 
-      {/* Parallax oversized engineering watermark */}
+      {/* Parallax oversized engineering watermark — kept high behind the intro grid */}
       <div
         aria-hidden="true"
-        className="dk-watermark pointer-events-none select-none absolute -right-8 top-1/2 -translate-y-1/2 font-display text-[120px] sm:text-[180px] lg:text-[230px] font-extrabold tracking-tighter text-white/[0.03] leading-none whitespace-nowrap"
+        className="dk-watermark pointer-events-none select-none absolute -right-8 top-24 lg:top-28 font-display text-[120px] sm:text-[170px] lg:text-[210px] font-extrabold tracking-tighter text-white/[0.025] leading-none whitespace-nowrap"
       >
         D&amp;K · CAD
       </div>
@@ -201,7 +183,7 @@ const SisterHomeSpotlight = () => {
             </h2>
 
             <p className="dk-home-intro text-sm sm:text-base text-[#CBD5E1] leading-relaxed max-w-md">
-              <strong className="text-white">MJ Fabrication</strong> stays focused on sheds, shades, gazebos, grills, railings, racks &amp; site steelwork. For advanced CAD, CFD simulations, or precision machined parts, explore our sister firm in Nava Naroda.
+              <strong className="text-white">MJ Fabrication</strong> stays focused on sheds, shades, gazebos, grills, railings, racks &amp; site steelwork. For overseas &amp; <strong className="text-white">Florida, USA</strong> orders, we pair <strong className="text-white">CAD Design (D &amp; K) → Fabrication (MJ) → Export</strong> — from shop drawings &amp; CNC parts to coastal-grade hardware and bolted flat-pack kits.
             </p>
 
             <div className="dk-home-intro pt-2 flex flex-wrap items-center gap-4">
@@ -215,30 +197,8 @@ const SisterHomeSpotlight = () => {
                 <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
               <span className="text-xs text-[#94A3B8]">
-                Separate venture · India &amp; Export
+                Separate venture · India, Florida (USA) &amp; Export
               </span>
-            </div>
-
-            {/* Crisp GSAP-revealed engineering studio photograph */}
-            <div className="dk-photo-frame relative mt-4 rounded-2xl overflow-hidden border border-white/15 shadow-2xl aspect-[16/9] bg-[#172033]">
-              <img
-                src="/images/dk-engineering-cad.webp"
-                alt="3D CAD engineering workstation alongside stainless steel sanitary fittings and flange at D & K Scientific"
-                loading="lazy"
-                className="dk-photo-img w-full h-full object-cover"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/80 via-transparent to-transparent"
-              />
-              <div className="absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded-full bg-[#0F172A]/75 backdrop-blur-sm border border-white/20 font-semibold text-white">
-                  CAD · CFD · SS 304 Parts
-                </span>
-                <span className="text-[#E2E8F0] font-medium">
-                  Nava Naroda, Ahmedabad
-                </span>
-              </div>
             </div>
           </div>
 
@@ -266,6 +226,11 @@ const SisterHomeSpotlight = () => {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Full-width scroll-linked CAD -> Manufacture -> Export Crate -> Runway takeoff schematic */}
+        <div className="dk-schematic-wrap mt-12 lg:mt-14 w-full">
+          <CadToExportBlueprint />
         </div>
       </div>
     </section>

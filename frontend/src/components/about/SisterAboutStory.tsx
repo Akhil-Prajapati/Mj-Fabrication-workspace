@@ -18,8 +18,8 @@ const PILLARS = [
   },
   {
     icon: Globe2,
-    heading: "Global Export Network",
-    text: "Serving engineering and industrial clients across India, North America, Europe, Australia & Brazil from Nava Naroda, Ahmedabad.",
+    heading: "Design → Fabricate → Export (Florida, USA)",
+    text: "Single pipeline from Ahmedabad: products are designed in CAD by D & K Scientific (ASME/ANSI, AISC/AWS, FEA/CFD), fabricated with coastal-grade finishes by MJ Fabrication, and exported to Florida, USA (brackets, flanges, fixtures, racks & bolted flat-pack kits) alongside India, Europe, Australia & Brazil.",
   },
 ];
 

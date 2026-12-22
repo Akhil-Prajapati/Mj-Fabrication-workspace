@@ -50,10 +50,17 @@
     Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
     Header always set Content-Signal "search=yes, ai-train=no"
-    Header always append Link '<https://mjfabrication.in/llms.txt>; rel="describedby"; type="text/plain"'
-    Header always append Link '<https://mjfabrication.in/index.md>; rel="alternate"; type="text/markdown"'
-    Header always append Link '<https://mjfabrication.in/.well-known/mcp/server-card.json>; rel="service-meta"; type="application/json"'
+    Header always set Link '<https://mjfabrication.in/llms.txt>; rel="describedby"; type="text/plain", <https://mjfabrication.in/index.md>; rel="alternate"; type="text/markdown", <https://mjfabrication.in/.well-known/mcp/server-card.json>; rel="service-meta"; type="application/json"'
+    Header always append Vary "Accept"
 </IfModule>
+
+# Ensure MCP Server Card is publicly readable as JSON with CORS
+<Files "server-card.json">
+    <IfModule mod_headers.c>
+        Header always set Content-Type "application/json; charset=utf-8"
+        Header always set Access-Control-Allow-Origin "*"
+    </IfModule>
+</Files>
 
 # Canonical HTTPS + non-www redirects + prerendered routes + real HTTP 404
 ErrorDocument 404 /404.html
@@ -72,8 +79,8 @@ ErrorDocument 404 /404.html
 
     # Serve Markdown representation on homepage when requested via Accept: text/markdown
     RewriteCond %{HTTP_ACCEPT} text/markdown [NC]
-    RewriteCond %{REQUEST_URI} ^/?$
-    RewriteRule ^$ /index.md [L,T=text/markdown]
+    RewriteCond %{REQUEST_URI} ^/(?:index\.html)?$
+    RewriteRule ^(?:index\.html)?$ /index.md [L,T=text/markdown]
 
     # Serve /privacy alias cleanly from /terms prerendered page
     RewriteRule ^privacy/?$ /terms/index.html [L]

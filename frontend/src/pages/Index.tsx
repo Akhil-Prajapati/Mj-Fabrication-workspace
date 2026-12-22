@@ -8,7 +8,6 @@ import {
   HomeCoreServices,
   HomeFeaturedProjects,
   HomeFinalCTA,
-  WhyMJBand,
 } from "@/components/home/HomeCompactSections";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -61,7 +60,6 @@ const Index = () => {
         <MachineryInfrastructure topColor="#F4F7FC" bottomColor="#F4F7FC" />
         <HomeFeaturedProjects />
         <SisterHomeSpotlight />
-        <WhyMJBand />
         <CustomerReviews />
         <HomeFinalCTA />
       </main>

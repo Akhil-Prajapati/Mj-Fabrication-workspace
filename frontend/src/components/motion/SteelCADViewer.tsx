@@ -11,6 +11,7 @@ import {
 } from "./IndustrialMotion";
 import {
   buildDoorModel,
+  buildFloridaExportModel,
   buildGateModel,
   buildParkingShadeModel,
   buildRackModel,
@@ -118,6 +119,16 @@ const MODELS: ModelSpec[] = [
     bestFor: "Factories, schools, societies & farmhouses",
     material: "SHS/RHS frame, floor rail & heavy roller wheels",
     build: buildGateModel,
+  },
+  {
+    id: "florida-export",
+    label: "FL Export Kit",
+    title: "Florida Export — SS 304 Flange & Crate",
+    heightInfo: "Export unit · ISPM-15 pallet",
+    workerActionLabel: "Checking coastal flange bolts · CAD → Fabricate → Export",
+    bestFor: "Florida, USA (Miami, Tampa, Orlando) & global buyers",
+    material: "SS 304/316 spool, epoxy blue flange, brass bolts & crate",
+    build: buildFloridaExportModel,
   },
 ];
 

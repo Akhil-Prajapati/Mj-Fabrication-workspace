@@ -47,8 +47,8 @@ const CORE_SERVICES = [
     href: "/services",
   },
   {
-    title: "Warehouse Racks & Custom Steel",
-    desc: "Heavy-duty pipe storage racks, mezzanine frames, brackets, channels, and batch-fabricated mild steel parts.",
+    title: "Racks, Custom & Export Steel",
+    desc: "Heavy-duty pipe storage racks, brackets, channels, and CAD-to-export coastal-grade hardware for Gujarat & Florida, USA.",
     image: "/assets/services/mj-warehouse-racks-india.webp",
     alt: "Cantilevered mild steel storage racks inside ventilated Indian industrial shed",
     href: "/services",

@@ -21,7 +21,7 @@
 - In-house welding, cutting, priming, and site installation in Nava Naroda — coordinated with trusted local Naroda, Odhav, and Vatva GIDC partners for CNC cutting, hydraulic bending, galvanizing, and oven powder coating
 
 ## Service Areas
-Ahmedabad, Nava Naroda, Naroda GIDC, Odhav GIDC, Vatva GIDC, Kathwada GIDC, Sanand, Changodar, Gandhinagar, GIFT City, Mehsana, Vadodara, Bharuch, Surat, Rajkot, Dholera SIR, Mundra & Kutch, and Gujarat-wide dispatch.
+Ahmedabad, Nava Naroda, Naroda GIDC, Odhav GIDC, Vatva GIDC, Kathwada GIDC, Sanand, Changodar, Gandhinagar, GIFT City, Mehsana, Vadodara, Bharuch, Surat, Rajkot, Dholera SIR, Mundra & Kutch, and Gujarat-wide dispatch. Custom export steel fabrication enquiries are also welcomed from Florida, USA and North America.
 
 ## Key Pages
 - [Home](https://mjfabrication.in/): Overview, capabilities, featured categories, process, and quick quote links
@@ -31,12 +31,17 @@ Ahmedabad, Nava Naroda, Naroda GIDC, Odhav GIDC, Vatva GIDC, Kathwada GIDC, Sana
 - [Contact](https://mjfabrication.in/contact): Free quote inquiry form, WhatsApp/phone contact, workshop map, and FAQs
 - [Terms & Privacy](https://mjfabrication.in/terms): Terms of service, quotation terms, and privacy policy
 
+## Design → Fabricate → Export (Florida, USA & Global)
+1. **Design in CAD (D & K Scientific):** 2D/3D CAD modeling (SolidWorks, AutoCAD, CATIA, Creo, UG NX), ASME/ANSI drafting, AISC/AWS structural steel detailing & shop drawings, FEA/CFD simulation, and reverse engineering.
+2. **Fabricate & Finish (MJ Fabrication):** In-house steel fabrication, welding, and assembly in Nava Naroda, Ahmedabad — paired with local GIDC partners for CNC cutting, bending, hot-dip galvanizing, and epoxy/powder coating suited for Florida coastal environments.
+3. **Export Packing & Dispatch:** Compact, high-value hardware ready for overseas freight — sanitary SS 304/316 fittings, CNC/VMC parts & fixtures, custom steel brackets, embedded plates, flanges, racks, and bolted flat-pack modular kits. *(Final local building-code PE stamps remain with a Florida-licensed engineer.)*
+
 ## Sister Engineering Venture (Optional Add-On)
 - **Name:** D & K Scientific (Est. 2022, separate sister firm in Nava Naroda, Ahmedabad 382330)
 - **Website:** https://dandkscientific.com/
 - **Address:** 228, Second Floor, Solitaire Arcade, Near Saptak Vihar Residency, Nava Naroda, Ahmedabad, Gujarat 382330, India
 - **Focus:** 2D/3D CAD modeling & ASME/ANSI drafting (AutoCAD, SolidWorks, CATIA, Creo, UG NX), CFD fluid simulation, FEA structural analysis, reverse engineering, 5-axis CNC / VMC machining job work, tool & die / jig & fixture design, and sanitary dairy, food & pharma stainless steel equipment.
-- **Reach:** India, North America, Europe, Australia, and Brazil.
+- **Reach:** India, Florida, USA (completed client projects — Miami, Tampa, Orlando & Jacksonville region, served remotely/export from Ahmedabad), North America, Europe, Australia, and Brazil.
 
 ## Machine-Readable Resources
 - [Markdown Overview](https://mjfabrication.in/index.md): Compact Markdown summary of this site
