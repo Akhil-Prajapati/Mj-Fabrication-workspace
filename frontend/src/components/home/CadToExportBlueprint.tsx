@@ -208,7 +208,7 @@ const CadToExportBlueprint = () => {
           <div className="flex items-center gap-3">
             <span className="h-px w-8 bg-[#EA6A1A]" aria-hidden="true" />
             <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#93C5FD]">
-              End-to-End Export Pipeline · AMD → 🇺🇸 TX, USA
+              End-to-End Export Pipeline · 🇮🇳 AMD → 🇺🇸 TX, USA
             </span>
           </div>
           <span className="text-[11px] uppercase tracking-[0.16em] text-[#64748B]">
@@ -445,10 +445,17 @@ const CadToExportBlueprint = () => {
                 {/* Route labels */}
                 <g className="ce-route-label" fontSize="9" fontFamily="monospace">
                   <circle cx="806" cy="172" r="3" fill="#93C5FD" />
-                  <text x="806" y="204" textAnchor="start" fill="#CBD5E1" fontWeight="700">AMD · Runway</text>
+                  {/* Mini SVG Indian Tricolor Flag */}
+                  <g transform="translate(806, 195)">
+                    <rect x="0" y="0" width="16" height="11" rx="1" fill="#FFFFFF" stroke="rgba(255,255,255,0.35)" strokeWidth="0.4" />
+                    <rect x="0" y="0" width="16" height="3.67" fill="#FF9933" />
+                    <rect x="0" y="7.33" width="16" height="3.67" fill="#138808" />
+                    <circle cx="8" cy="5.5" r="1.45" fill="none" stroke="#000080" strokeWidth="0.55" />
+                  </g>
+                  <text x="826" y="204" textAnchor="start" fill="#CBD5E1" fontWeight="700">AMD · Runway</text>
                   <text x="1074" y="204" textAnchor="end" fill="#FDBA74" fontWeight="700">IAH / DFW / AUS</text>
                   <text x="946" y="220" textAnchor="middle" fill="#FFFFFF" fontWeight="700" fontSize="10" fontFamily="sans-serif">
-                    Ahmedabad → Texas, USA
+                    🇮🇳 Ahmedabad → 🇺🇸 Texas, USA
                   </text>
                 </g>
               </g>

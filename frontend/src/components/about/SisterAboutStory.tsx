@@ -19,7 +19,7 @@ const PILLARS = [
   {
     icon: Globe2,
     heading: "Design → Fabricate → Export (🇺🇸 Texas, USA)",
-    text: "Single pipeline from Ahmedabad: products are designed in CAD by D & K Scientific (ASME/ANSI, AISC/AWS, FEA/CFD), fabricated with industrial-grade finishes by MJ Fabrication, and exported to Texas, USA (brackets, flanges, fixtures, racks & bolted flat-pack kits) alongside India, Europe, Australia & Brazil.",
+    text: "Single pipeline from 🇮🇳 Ahmedabad: products are designed in CAD by D & K Scientific (ASME/ANSI, AISC/AWS, FEA/CFD), fabricated with industrial-grade finishes by MJ Fabrication, and exported to 🇺🇸 Texas, USA (brackets, flanges, fixtures, racks & bolted flat-pack kits) alongside India, Europe, Australia & Brazil.",
   },
 ];
 

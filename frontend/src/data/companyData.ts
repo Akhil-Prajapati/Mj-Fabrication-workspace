@@ -91,7 +91,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 1,
     image: "/assets/hero/mj-industrial-shed.webp",
-    badge: "Est. 2003 · Gujarat & Export to 🇺🇸 Texas, USA",
+    badge: "Est. 2003 · 🇮🇳 Gujarat & Export to 🇺🇸 Texas, USA",
     title: "Strong Steel Sheds, Shades & Structures Built to Last",
     description:
       "We fabricate and install industrial, government, AMC & GMC sheds, factory roofing structures, and heavy canopies across Gujarat — plus CAD-to-export custom steelwork for 🇺🇸 Texas, USA & global buyers.",
@@ -734,7 +734,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     image: "/assets/manufacturing/mj-workshop-inspection.webp",
     description:
       "Careful measurement checks before dispatch, plus protective ISPM-15 wooden crating for Gujarat, India, 🇺🇸 Texas (USA), Europe & Gulf deliveries.",
-    location: "Ahmedabad → 🇺🇸 Texas, USA",
+    location: "🇮🇳 Ahmedabad → 🇺🇸 Texas, USA",
     clientType: "OEM / Export Buyer",
     materialNote: "Verified Dimensions & Industrial Finish",
     featured: true,
@@ -747,7 +747,7 @@ export const PORTFOLIO_PROJECTS: ProjectItem[] = [
     image: "/images/dk-engineering-cad.webp",
     description:
       "End-to-end overseas workflow: 3D CAD modeling & ASME/AISC detailing by D & K Scientific, followed by SS 304/MS fabrication, industrial finishing, and export dispatch by MJ Fabrication.",
-    location: "Ahmedabad → 🇺🇸 Texas, USA",
+    location: "🇮🇳 Ahmedabad → 🇺🇸 Texas, USA",
     clientType: "Texas & Global Engineering Buyer",
     materialNote: "CAD (D & K) · Fabricated (MJ) · Export",
     featured: true,

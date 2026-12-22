@@ -197,7 +197,7 @@ const SisterHomeSpotlight = () => {
                 <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
               <span className="text-xs text-[#94A3B8]">
-                Separate venture · India, 🇺🇸 Texas (USA) &amp; Export
+                Separate venture · 🇮🇳 India, 🇺🇸 Texas (USA) &amp; Export
               </span>
             </div>
           </div>

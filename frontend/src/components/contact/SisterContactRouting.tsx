@@ -125,7 +125,7 @@ const SisterContactRouting = () => {
                 D &amp; K Scientific
               </h2>
               <p className="text-sm text-[#CBD5E1] leading-relaxed">
-                2D/3D CAD drafting (ASME/ANSI), CFD &amp; FEA structural simulation, 5-axis CNC/VMC machining, tooling &amp; dairy/pharma SS equipment. Completed projects for clients in 🇺🇸 Texas, USA (remote engineering &amp; export from Ahmedabad).
+                2D/3D CAD drafting (ASME/ANSI), CFD &amp; FEA structural simulation, 5-axis CNC/VMC machining, tooling &amp; dairy/pharma SS equipment. Completed projects for clients in 🇺🇸 Texas, USA (remote engineering &amp; export from 🇮🇳 Ahmedabad).
               </p>
             </div>
 
