@@ -2246,29 +2246,31 @@ const BillingPage = () => {
               );
             })()}
             <div className="zybra-print-sheet bg-white border border-black text-black font-sans text-[11px] leading-[1.35]">
-            {/* Top Header (Logo + Company Details + Doc Type) */}
-            <div className="px-3 pt-2.5 pb-2.5 flex justify-between items-start border-b border-black">
-              <div className="flex items-start gap-5 max-w-[82%]">
-                <img
-                  src="/images/mj-logo-clean.webp"
-                  alt="MJ Fabrication"
-                  className="w-[82px] h-auto object-contain shrink-0 mt-2.5"
-                />
-                <div className="space-y-0.5">
+            {/* Top Header (Balanced Logo + Company Details + Doc Type) */}
+            <div className="px-3.5 pt-3 pb-3 flex justify-between items-start gap-3 border-b border-black">
+              <div className="flex items-center gap-4 min-w-0 flex-1">
+                <div className="shrink-0 flex items-center justify-center pr-1">
+                  <img
+                    src="/images/mj-logo-clean.webp"
+                    alt="MJ Fabrication"
+                    className="h-11 w-auto object-contain block"
+                  />
+                </div>
+                <div className="space-y-0.5 min-w-0">
                   <h1 className="text-[20px] font-bold tracking-tight leading-tight uppercase">
                     {company?.business_name || "MJ FABRICATION"}
                   </h1>
                   {company?.address && (
-                    <p className="text-[11px] whitespace-pre-line leading-[1.3]">
+                    <p className="text-[10.5px] whitespace-pre-line leading-[1.32] text-slate-900">
                       {company.address}
                     </p>
                   )}
-                  <p className="text-[11px]">
+                  <p className="text-[10.5px]">
                     {company?.phone ? `M: ${company.phone}` : ""}
                     {company?.phone && company?.email ? " , " : ""}
                     {company?.email ? `Email: ${company.email}` : ""}
                   </p>
-                  <p className="text-[11px]">
+                  <p className="text-[10.5px]">
                     {company?.gstin ? (
                       <span className="font-bold">GSTIN: {company.gstin}</span>
                     ) : null}
@@ -2277,7 +2279,7 @@ const BillingPage = () => {
                   </p>
                 </div>
               </div>
-              <div className="text-right text-[12px] font-semibold pt-0.5 pr-1">
+              <div className="text-right text-[12px] font-semibold pt-0.5 shrink-0">
                 {PRINT_TITLES[viewDoc.doc_type]}
               </div>
             </div>
@@ -2290,7 +2292,11 @@ const BillingPage = () => {
                 </div>
                 <div className="px-2 py-1.5 space-y-0.5 text-[11px] leading-[1.32]">
                   <p className="font-bold text-[11.5px]">{viewDoc.party_name}</p>
-                  {viewDoc.party_company && <p>{viewDoc.party_company}</p>}
+                  {viewDoc.party_company &&
+                    viewDoc.party_company.trim().toLowerCase() !==
+                      (viewDoc.party_name || "").trim().toLowerCase() && (
+                      <p>{viewDoc.party_company}</p>
+                    )}
                   {viewDoc.party_address && (
                     <p className="whitespace-pre-line text-[10.5px]">
                       {viewDoc.party_address}

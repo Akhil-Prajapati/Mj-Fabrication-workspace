@@ -126,25 +126,37 @@ function mj_zybra_sheet_html(array $doc, array $items, array $company): string
         . '</div></div></div><div class="foot">*This is a computer generated receipt</div>';
 }
 
-function mj_zybra_wrap_doc(string $title, string $body): string
+function mj_zybra_wrap_doc(string $title, string $body, int $docCount = 1): string
 {
-    $css = 'body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#000;margin:12px;}'
-        . '.sheet{border:1px solid #000;max-width:794px;margin:0 auto;}'
-        . '.hdr{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #000;}'
-        . '.hdr-left{display:flex;gap:16px;align-items:flex-start;}.logo{width:76px;height:auto;margin-top:6px;}'
-        . '.cname{font-size:19px;font-weight:700;}.dtype{font-size:12px;font-weight:600;}'
+    $css = '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'
+        . 'body{font-family:"Segoe UI",Arial,Helvetica,sans-serif;font-size:11px;color:#000;margin:0;background:#EEF2F7;padding:24px 14px 40px;}'
+        . '.topbar{max-width:840px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #D8E1EC;border-radius:10px;padding:10px 16px;box-shadow:0 2px 8px rgba(15,23,42,0.05);}'
+        . '.topbar-title{font-size:13px;font-weight:700;color:#0F172A;}.topbar-sub{font-size:11px;color:#64748B;}'
+        . '.btn-print{background:#1558B0;color:#fff;border:0;border-radius:7px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;}'
+        . '.btn-print:hover{background:#0F458C;}'
+        . '.paper{background:#fff;max-width:840px;margin:0 auto 24px;padding:28px 30px;box-shadow:0 10px 30px rgba(15,23,42,0.09);border-radius:2px;}'
+        . '.sheet{border:1px solid #000;background:#fff;}'
+        . '.hdr{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid #000;}'
+        . '.hdr-left{display:flex;gap:16px;align-items:center;min-width:0;flex:1;}.logo{height:42px;width:auto;object-fit:contain;display:block;flex-shrink:0;}'
+        . '.cname{font-size:19px;font-weight:700;letter-spacing:-0.01em;}.dtype{font-size:12px;font-weight:700;flex-shrink:0;}'
         . '.meta{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #000;}'
         . '.billto{background:#E3E7FF;font-weight:700;padding:3px 8px;border-bottom:1px solid #000;}'
-        . '.mbody{padding:6px 8px;line-height:1.4;}.br{border-right:1px solid #000;}.by{border-top:1px solid #000;border-bottom:1px solid #000;}'
+        . '.mbody{padding:7px 9px;line-height:1.42;}.br{border-right:1px solid #000;}.by{border-top:1px solid #000;border-bottom:1px solid #000;}'
         . 'table{width:100%;border-collapse:collapse;table-layout:fixed;}th,td{padding:4px 6px;vertical-align:top;}'
         . '.blue{background:#5AA9F8;border-bottom:1px solid #000;font-weight:700;}.bold{font-weight:700;}'
         . '.pad td{height:30px;}.tc{text-align:center;}.tr{text-align:right;}.px{padding:5px 7px;}.u{font-size:8.5px;}.sub{font-size:9.5px;color:#333;}'
-        . '.btm{display:grid;grid-template-columns:7fr 5fr;}.left{padding:8px;line-height:1.4;}.blk{margin-top:8px;}'
+        . '.btm{display:grid;grid-template-columns:7fr 5fr;}.left{padding:8px 9px;line-height:1.42;}.blk{margin-top:8px;}'
         . '.right{display:flex;flex-direction:column;justify-content:space-between;}.sum-row{display:flex;justify-content:space-between;padding:3px 10px;}'
-        . '.sig{text-align:center;padding:16px 10px;}.foot{max-width:794px;margin:4px auto 18px;font-size:9.5px;}'
-        . '.pb{page-break-after:always;}@media print{body{margin:0;}.sheet{max-width:none;}@page{size:A4 portrait;margin:8mm;}}';
+        . '.sig{text-align:center;padding:18px 10px;}.foot{margin:5px 0 0;font-size:9.5px;color:#111;}'
+        . '.pb{page-break-after:always;}'
+        . '@media print{body{background:#fff;padding:0;margin:0;}.topbar{display:none!important;}.paper{max-width:none;padding:0;margin:0;box-shadow:none;border-radius:0;}@page{size:A4 portrait;margin:8mm;}}';
+    $label = $docCount > 1 ? "MJ Fabrication · {$docCount} Documents Ready to Print" : "MJ Fabrication · {$title}";
+    $toolbar = '<div class="topbar"><div><div class="topbar-title">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8')
+        . '</div><div class="topbar-sub">Click Print / Save PDF (choose "Save as PDF", A4 portrait)</div></div>'
+        . '<button class="btn-print" onclick="window.print()">Print / Save PDF</button></div>';
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'
-        . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</title><style>' . $css . '</style></head><body>' . $body . '</body></html>';
+        . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</title><style>' . $css . '</style></head><body>'
+        . $toolbar . $body . '</body></html>';
 }
 
 /* ------------------------- Bulk ZIP Download Endpoint ------------------------- */
@@ -207,9 +219,9 @@ if ($method === 'GET' && $action === 'bulk_zip') {
     foreach ($docs as $idx => $d) {
         $itemStmt->execute([(int) $d['id']]);
         $its = $itemStmt->fetchAll();
-        $sheet = mj_zybra_sheet_html($d, $its, $company);
+        $sheet = '<div class="paper">' . mj_zybra_sheet_html($d, $its, $company) . '</div>';
         $safeNo = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $d['doc_number']) ?: ('doc-' . $d['id']);
-        $zip->addFromString("invoices/{$safeNo}.html", mj_zybra_wrap_doc((string) $d['doc_number'], $sheet));
+        $zip->addFromString("invoices/{$safeNo}.html", mj_zybra_wrap_doc((string) $d['doc_number'], $sheet, 1));
         $allHtml .= '<div class="' . ($idx < count($docs) - 1 ? 'pb' : '') . '">' . $sheet . '</div>';
         fputcsv($csvStream, [
             $d['doc_number'], $d['doc_type'], $d['doc_date'], $d['party_name'], $d['party_gstin'],
@@ -218,7 +230,7 @@ if ($method === 'GET' && $action === 'bulk_zip') {
         ]);
     }
 
-    $zip->addFromString('ALL-PRINT.html', mj_zybra_wrap_doc('MJ Fabrication — Bulk Invoices', $allHtml));
+    $zip->addFromString('ALL-PRINT.html', mj_zybra_wrap_doc('MJ Fabrication — Bulk Invoices', $allHtml, count($docs)));
     rewind($csvStream);
     $zip->addFromString('summary.csv', stream_get_contents($csvStream) ?: '');
     fclose($csvStream);

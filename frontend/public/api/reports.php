@@ -17,7 +17,7 @@ $action = trim((string) ($_GET['action'] ?? 'dashboard'));
 
 /* ------------------------- Period Resolution (Month / FY) ------------------------- */
 
-$period = ($_GET['period'] ?? 'month') === 'fy' ? 'fy' : 'month';
+$period = in_array($_GET['period'] ?? 'month', ['month', 'fy', 'all'], true) ? $_GET['period'] : 'month';
 $month = trim((string) ($_GET['month'] ?? date('Y-m')));
 if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
     $month = date('Y-m');
@@ -557,6 +557,17 @@ if ($action === 'gst') {
         ');
         $trendStmt->execute([$start, $end]);
         $trend = $trendStmt->fetchAll();
+    } elseif ($period === 'all') {
+        $trendStmt = $pdo->query('
+            SELECT financial_year AS ym,
+                   SUM(CASE WHEN doc_type = "invoice" THEN grand_total ELSE 0 END) AS sales,
+                   SUM(CASE WHEN doc_type = "vendor_bill" THEN grand_total ELSE 0 END) AS vendor_bills
+            FROM documents
+            WHERE status != "cancelled" AND financial_year IS NOT NULL AND financial_year != ""
+            GROUP BY financial_year
+            ORDER BY financial_year ASC
+        ');
+        $trend = $trendStmt->fetchAll();
     } else {
         $trendStmt = $pdo->query('
             SELECT DATE_FORMAT(doc_date, "%Y-%m") AS ym,
@@ -569,6 +580,13 @@ if ($action === 'gst') {
         ');
         $trend = $trendStmt->fetchAll();
     }
+
+    // Cast SQL DECIMAL strings to real JSON floats so Recharts scales Y-axis accurately
+    $trend = array_map(fn($r) => [
+        'ym' => (string) $r['ym'],
+        'sales' => round((float) $r['sales'], 2),
+        'vendor_bills' => round((float) $r['vendor_bills'], 2),
+    ], $trend);
 
     mj_json([
         'success' => true,

@@ -110,7 +110,9 @@ const Reports = () => {
   const chartData = useMemo(
     () =>
       (data?.trend || []).map((row) => ({
-        ...row,
+        ym: row.ym,
+        sales: Number(row.sales) || 0,
+        vendor_bills: Number(row.vendor_bills) || 0,
         label: formatMonthLabel(row.ym),
       })),
     [data]

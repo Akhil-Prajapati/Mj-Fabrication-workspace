@@ -57,23 +57,38 @@ function getGreeting(): string {
 
 function formatCompactINR(val: number): string {
   const num = Number(val) || 0;
+  if (num >= 10000000) return `₹${(num / 10000000).toFixed(1)}Cr`;
   if (num >= 100000) return `₹${(num / 100000).toFixed(1)}L`;
   if (num >= 1000) return `₹${(num / 1000).toFixed(0)}k`;
   return `₹${num}`;
 }
 
 function formatMonthLabel(ym: string): string {
-  const [y, m] = ym.split("-");
-  const date = new Date(Number(y), Number(m) - 1, 1);
-  if (Number.isNaN(date.getTime())) return ym;
-  return date.toLocaleDateString("en-IN", { month: "short" });
+  if (/^\d{4}-\d{2}$/.test(ym) && !ym.endsWith("-00")) {
+    const [y, m] = ym.split("-");
+    const mo = Number(m);
+    if (mo >= 1 && mo <= 12 && Number(y) >= 2000) {
+      const date = new Date(Number(y), mo - 1, 1);
+      return date.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
+    }
+  }
+  return `FY ${ym}`;
 }
+
+type ChartRange = "6m" | "fy-cur" | "fy-prev" | "all";
 
 const AdminDashboard = () => {
   const user = useUserStore((s) => s.user);
   const [data, setData] = useState<DashboardData | null>(null);
   const [gstData, setGstData] = useState<GstReportData | null>(null);
+  const [chartRange, setChartRange] = useState<ChartRange>("6m");
+  const [chartLoading, setChartLoading] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const now = new Date();
+  const curFyStart = now.getMonth() + 1 >= 4 ? now.getFullYear() : now.getFullYear() - 1;
+  const curFy = `${curFyStart}-${String(curFyStart + 1).slice(-2)}`;
+  const prevFy = `${curFyStart - 1}-${String(curFyStart).slice(-2)}`;
 
   useEffect(() => {
     let active = true;
@@ -101,6 +116,23 @@ const AdminDashboard = () => {
     };
   }, []);
 
+  const handleRangeChange = (next: ChartRange) => {
+    setChartRange(next);
+    setChartLoading(true);
+    const req =
+      next === "6m"
+        ? reportsApi.gst({ period: "month" })
+        : next === "fy-cur"
+        ? reportsApi.gst({ period: "fy", fy: curFy })
+        : next === "fy-prev"
+        ? reportsApi.gst({ period: "fy", fy: prevFy })
+        : reportsApi.gst({ period: "all" as "fy" });
+    req
+      .then((res) => setGstData(res))
+      .catch(() => {})
+      .finally(() => setChartLoading(false));
+  };
+
   const firstName = useMemo(() => {
     const raw = (user?.displayName as string) || (user?.name as string) || "";
     return raw.trim().split(/\s+/)[0] || "Admin";
@@ -109,7 +141,9 @@ const AdminDashboard = () => {
   const chartData = useMemo(
     () =>
       (gstData?.trend || []).map((row) => ({
-        ...row,
+        ym: row.ym,
+        sales: Number(row.sales) || 0,
+        vendor_bills: Number(row.vendor_bills) || 0,
         label: formatMonthLabel(row.ym),
       })),
     [gstData]
@@ -204,20 +238,51 @@ const AdminDashboard = () => {
         <div className="xl:col-span-8 space-y-5 min-w-0">
           {/* Revenue vs Vendor Bills Chart */}
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3">
               <div>
                 <CardTitle>Sales vs Vendor Bills</CardTitle>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Last 6 months billing activity from your ledger
+                  {chartRange === "6m"
+                    ? "Last 6 months billing activity"
+                    : chartRange === "fy-cur"
+                    ? `Financial Year ${curFy} (Apr–Mar)`
+                    : chartRange === "fy-prev"
+                    ? `Financial Year ${prevFy} (Apr–Mar)`
+                    : "All Financial Years summary"}
                 </p>
               </div>
-              <Link
-                to="/admin/reports"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline whitespace-nowrap"
-              >
-                GST Report
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center rounded-lg border border-[#DDE5F0] bg-[#F8FAFD] p-0.5 text-[11px] font-semibold">
+                  {(
+                    [
+                      { id: "6m", label: "6M" },
+                      { id: "fy-cur", label: `FY ${curFy}` },
+                      { id: "fy-prev", label: `FY ${prevFy}` },
+                      { id: "all", label: "All Years" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleRangeChange(opt.id)}
+                      className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap ${
+                        chartRange === opt.id
+                          ? "bg-[#1558B0] text-white shadow-sm"
+                          : "text-slate-600 hover:text-[#1558B0]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <Link
+                  to="/admin/reports"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline whitespace-nowrap"
+                >
+                  GST Report
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </CardHeader>
             <CardContent className="pt-2">
               {chartData.length === 0 ? (
@@ -225,13 +290,13 @@ const AdminDashboard = () => {
                   compact
                   icon={BarChart3}
                   title="No billing trend yet"
-                  description="Create invoices or record vendor bills to populate your 6-month trend."
+                  description="Create invoices or record vendor bills to populate your billing chart."
                 />
               ) : (
-                <>
+                <div className={chartLoading ? "opacity-50 transition-opacity" : ""}>
                   <div className="flex items-center gap-5 mb-3 text-xs text-slate-600">
                     <span className="inline-flex items-center gap-1.5 font-medium">
-                      <span className="h-2.5 w-2.5 rounded-sm bg-[#0F172A]" />
+                      <span className="h-2.5 w-2.5 rounded-sm bg-[#1558B0]" />
                       Sales Invoices
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-medium">
@@ -244,7 +309,7 @@ const AdminDashboard = () => {
                       <BarChart
                         data={chartData}
                         barGap={6}
-                        margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+                        margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
                       >
                         <CartesianGrid
                           vertical={false}
@@ -261,12 +326,13 @@ const AdminDashboard = () => {
                         <YAxis
                           axisLine={false}
                           tickLine={false}
-                          width={58}
+                          width={64}
+                          domain={[0, "auto"]}
                           tick={{ fill: "#64748B", fontSize: 11.5 }}
                           tickFormatter={formatCompactINR}
                         />
                         <Tooltip
-                          cursor={{ fill: "#F6F7F9" }}
+                          cursor={{ fill: "#F1F6FE" }}
                           formatter={(val: number, name: string) => [
                             formatINR(val),
                             name === "sales" ? "Sales Invoices" : "Vendor Bills",
@@ -287,20 +353,20 @@ const AdminDashboard = () => {
                         />
                         <Bar
                           dataKey="sales"
-                          fill="#0F172A"
-                          radius={[5, 5, 0, 0]}
-                          maxBarSize={32}
+                          fill="#1558B0"
+                          radius={[6, 6, 0, 0]}
+                          maxBarSize={38}
                         />
                         <Bar
                           dataKey="vendor_bills"
                           fill="#EA6A1A"
-                          radius={[5, 5, 0, 0]}
-                          maxBarSize={32}
+                          radius={[6, 6, 0, 0]}
+                          maxBarSize={38}
                         />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                </>
+                </div>
               )}
             </CardContent>
           </Card>
