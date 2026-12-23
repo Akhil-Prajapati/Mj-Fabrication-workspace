@@ -1,5 +1,5 @@
-# Protect sensitive config & SQL schema from direct web access
-<FilesMatch "^(config\.php|config\.example\.php|schema\.sql|db\.php)$">
+# Protect sensitive config, DB helper & ALL SQL files from direct web access
+<FilesMatch "^(config\.php|config\.example\.php|db\.php)$|\.sql$">
   Require all denied
 </FilesMatch>
 
@@ -11,9 +11,12 @@ Options -Indexes
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
-# Ensure JSON API files are never cached by proxies
+# Ensure JSON API responses are never cached by Hostinger CDN, LiteSpeed, or browsers
 <FilesMatch "\.php$">
   <IfModule mod_headers.c>
-    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header always set CDN-Cache-Control "no-store"
+    Header always set X-LiteSpeed-Cache-Control "no-cache"
+    Header always set Pragma "no-cache"
   </IfModule>
 </FilesMatch>
