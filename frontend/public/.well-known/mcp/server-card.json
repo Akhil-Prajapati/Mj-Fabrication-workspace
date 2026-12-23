@@ -7,7 +7,7 @@
     "name": "mj-fabrication-info",
     "version": "1.0.0"
   },
-  "description": "Public business information, verified steel fabrication services, Gujarat & Texas (USA) service coverage, and WhatsApp quote-link helper for MJ Fabrication (Nava Naroda, Ahmedabad, Est. 2003).",
+  "description": "Public business information, steel fabrication capabilities, D&K Scientific CAD -> MJ Fabrication India manufacturing workflow, and quote-link helper for Houston & Dallas–Fort Worth, Texas inquiries.",
   "vendor": "MJ Fabrication",
   "endpoint": "https://mjfabrication.in/llms.txt",
   "documentationUrl": "https://mjfabrication.in/llms.txt",
@@ -38,7 +38,7 @@
   "tools": [
     {
       "name": "list_fabrication_services",
-      "description": "Returns MJ Fabrication's verified fabrication services and service areas (Gujarat, India & export enquiries including Texas, USA)."
+      "description": "Returns MJ Fabrication's steel fabrication capabilities and inquiry regions (Houston & Dallas–Fort Worth, Texas buyers; manufactured in India)."
     },
     {
       "name": "get_business_contact",

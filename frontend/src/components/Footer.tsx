@@ -45,7 +45,7 @@ const Footer = () => {
             </div>
 
             <p className="text-sm text-[#CBD5E1] leading-relaxed max-w-sm">
-              Trusted steel fabrication workshop for industrial &amp; government sheds, parking shades, doors, window grills, heavy railings, storage racks, and custom steelwork — backed by local Ahmedabad vendor partners.
+              India-based steel fabrication manufacturer paired with <strong className="text-white">D&amp;K Scientific</strong> (engineering design &amp; CAD). Serving industrial sheds, metal buildings, canopies, racks, and custom steelwork inquiries for <strong className="text-white">Houston</strong> &amp; <strong className="text-white">Dallas–Fort Worth, Texas</strong>.
             </p>
 
             <motion.button
@@ -75,6 +75,8 @@ const Footer = () => {
               {[
                 { label: "Home", to: "/" },
                 { label: "Services", to: "/services" },
+                { label: "Houston, TX", to: "/houston-texas-steel-fabrication" },
+                { label: "Dallas–Fort Worth, TX", to: "/dallas-fort-worth-steel-fabrication" },
                 { label: "Our Work", to: "/gallery" },
                 { label: "About Us", to: "/about" },
                 { label: "Contact", to: "/contact" },
@@ -155,9 +157,9 @@ const Footer = () => {
 
         <div className="py-6 border-b border-white/10 text-xs text-[#94A3B8] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span>
-            Serving: Ahmedabad · Naroda · Odhav · Vatva · Changodar · Sanand · Gandhinagar · GIFT City · Vadodara · Rajkot · Surat · Gujarat
+            Manufacturing Base: Nava Naroda, Ahmedabad, Gujarat, India · No Texas office or warehouse claimed
           </span>
-          <span className="text-[#CBD5E1] shrink-0">🇮🇳 India · 🇺🇸 Texas, USA · Europe · Gulf Export</span>
+          <span className="text-[#CBD5E1] shrink-0">🇺🇸 Houston &amp; Dallas–Fort Worth, TX Inquiries · 🇮🇳 Made in India</span>
         </div>
 
         <div className="pt-8 pr-0 sm:pr-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">

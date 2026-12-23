@@ -93,6 +93,9 @@ ErrorDocument 404 /404.html
     # Admin SPA shell routes remain client-routed under /admin/*
     RewriteRule ^admin(?:/.*)?$ /index.html [L]
 
+    # US service-area landing pages remain client-routed until prerendered
+    RewriteRule ^(?:houston-texas-steel-fabrication|dallas-fort-worth-steel-fabrication)/?$ /index.html [L]
+
     # All other unmapped routes return real HTTP 404 with custom 404.html
     RewriteRule ^ - [R=404,L]
 </IfModule>

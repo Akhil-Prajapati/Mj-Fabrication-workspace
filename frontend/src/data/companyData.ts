@@ -91,10 +91,10 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 1,
     image: "/assets/hero/mj-industrial-shed.webp",
-    badge: "Est. 2003 · 🇮🇳 Gujarat & Export to 🇺🇸 Texas, USA",
-    title: "Strong Steel Sheds, Shades & Structures Built to Last",
+    badge: "🇺🇸 Houston & Dallas–Fort Worth, TX · 🇮🇳 Made in India",
+    title: "Custom Steel Fabrication & Metal Buildings, Manufactured in India",
     description:
-      "We fabricate and install industrial, government, AMC & GMC sheds, factory roofing structures, and heavy canopies across Gujarat — plus CAD-to-export custom steelwork for 🇺🇸 Texas, USA & global buyers.",
+      "B2B structural steel components, industrial sheds, metal buildings, canopies & commercial steelwork for Houston and Dallas–Fort Worth, Texas buyers. Design & CAD by D&K Scientific → Manufacturing by MJ Fabrication in India.",
     primaryCta: "Get a Free Quote",
     primaryLink: "/contact",
     secondaryCta: "See Our Work",
@@ -179,10 +179,10 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: 5,
     image: "/images/dk-engineering-cad.webp",
-    badge: "Design → Fabricate → Export · 🇺🇸 Texas, USA",
-    title: "D & K Scientific — CAD Design, CFD & Precision Machining",
+    badge: "Step 1: CAD & Design → Step 2: Manufacturing (India)",
+    title: "D&K Scientific Design & CAD → MJ Fabrication Manufacturing",
     description:
-      "Design in CAD (D & K Scientific), fabricate & finish at MJ Fabrication, and export to 🇺🇸 Texas, USA & global markets — shop drawings, CFD/FEA, CNC parts, and custom industrial-grade hardware.",
+      "D&K Scientific handles engineering design, 2D/3D CAD & technical development — MJ Fabrication manufactures the final steelwork in India for Houston & Dallas–Fort Worth, Texas inquiries.",
     primaryCta: "Visit D & K Scientific",
     primaryLink: "https://dandkscientific.com/",
     secondaryCta: "MJ Fabrication Services",
@@ -893,7 +893,7 @@ export const QUICK_TRUST_STRIP = [
   "Doors, Windows & Grills",
   "Heavy Railings & Stairs",
   "Warehouse Storage Racks",
-  "CAD-to-Export · 🇺🇸 Texas, USA",
+  "CAD-to-Export · Houston & DFW, TX",
   "Serving Ahmedabad & Gujarat Since 2003",
 ];
 

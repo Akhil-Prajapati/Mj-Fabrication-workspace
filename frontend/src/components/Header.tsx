@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, MessageCircle } from "lucide-react";
+import { Building2, ChevronDown, Factory, Mail, MessageCircle, Wrench } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -12,9 +12,33 @@ import {
   TACTILE_SPRING,
 } from "./motion/IndustrialMotion";
 
+const SERVICE_SUBLINKS = [
+  {
+    name: "All Fabrication Services",
+    desc: "Sheds, canopies, racks, doors & custom steelwork",
+    path: "/services",
+    icon: Wrench,
+    iconBg: "bg-[#EAF2FD] text-[#1558B0]",
+  },
+  {
+    name: "Houston, TX Steel Fabrication",
+    desc: "Industrial & structural steel inquiries (Made in India)",
+    path: "/houston-texas-steel-fabrication",
+    icon: Factory,
+    iconBg: "bg-[#FFF3EB] text-[#C2410C]",
+  },
+  {
+    name: "Dallas–Fort Worth, TX",
+    desc: "Commercial canopies, metal buildings & racks (Made in India)",
+    path: "/dallas-fort-worth-steel-fabrication",
+    icon: Building2,
+    iconBg: "bg-[#F1F5F9] text-[#0F172A]",
+  },
+];
+
 const NAV_ITEMS = [
   { name: "Home", path: "/" },
-  { name: "Services", path: "/services" },
+  { name: "Services", path: "/services", hasDropdown: true },
   { name: "Our Work", path: "/gallery" },
   { name: "About", path: "/about" },
   { name: "Contact", path: "/contact" },
@@ -22,6 +46,7 @@ const NAV_ITEMS = [
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
@@ -34,6 +59,7 @@ const Header = () => {
 
   useEffect(() => {
     setIsMenuOpen(false);
+    setServicesOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -45,7 +71,16 @@ const Header = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [isMenuOpen]);
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => {
+    if (path === "/services") {
+      return (
+        location.pathname === "/services" ||
+        location.pathname === "/houston-texas-steel-fabrication" ||
+        location.pathname === "/dallas-fort-worth-steel-fabrication"
+      );
+    }
+    return location.pathname === path;
+  };
 
   return (
     <header
@@ -82,6 +117,89 @@ const Header = () => {
           <nav aria-label="Primary" className="hidden lg:flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
               const active = isActive(item.path);
+              if (item.hasDropdown) {
+                return (
+                  <div
+                    key={item.path}
+                    className="relative"
+                    onMouseEnter={() => setServicesOpen(true)}
+                    onMouseLeave={() => setServicesOpen(false)}
+                  >
+                    <Link
+                      to={item.path}
+                      onFocus={() => setServicesOpen(true)}
+                      aria-expanded={servicesOpen}
+                      aria-haspopup="menu"
+                      className={`relative inline-flex items-center gap-1 px-3 xl:px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
+                        active
+                          ? "text-[#1558B0]"
+                          : "text-[#475569] hover:text-[#0F172A]"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="main-nav-pill"
+                          transition={SMOOTH_SPRING}
+                          className="absolute inset-0 rounded-full bg-[#EAF2FD]"
+                        />
+                      )}
+                      <span className="relative z-10">{item.name}</span>
+                      <ChevronDown
+                        className={`relative z-10 w-3.5 h-3.5 transition-transform duration-200 ${
+                          servicesOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </Link>
+
+                    <AnimatePresence>
+                      {servicesOpen && (
+                        <motion.div
+                          role="menu"
+                          initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                          transition={{ duration: 0.16, ease: "easeOut" }}
+                          className="absolute left-0 top-full pt-2 w-80 z-50"
+                        >
+                          <div className="rounded-2xl bg-white border border-[#DDE5F0] shadow-[0_14px_34px_rgba(15,23,42,0.12)] p-2 space-y-1">
+                            {SERVICE_SUBLINKS.map((sub) => {
+                              const subActive = location.pathname === sub.path;
+                              const SubIcon = sub.icon;
+                              return (
+                                <Link
+                                  key={sub.path}
+                                  role="menuitem"
+                                  to={sub.path}
+                                  onClick={() => setServicesOpen(false)}
+                                  className={`flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors ${
+                                    subActive
+                                      ? "bg-[#EAF2FD] text-[#1558B0]"
+                                      : "hover:bg-[#F4F7FC] text-[#0F172A]"
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${sub.iconBg}`}
+                                  >
+                                    <SubIcon className="w-4 h-4" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-bold leading-snug">
+                                      {sub.name}
+                                    </div>
+                                    <div className="text-xs text-[#64748B] mt-0.5 leading-snug">
+                                      {sub.desc}
+                                    </div>
+                                  </div>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              }
               return (
                 <Link
                   key={item.path}
@@ -170,17 +288,43 @@ const Header = () => {
                 {NAV_ITEMS.map((item) => {
                   const active = isActive(item.path);
                   return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className={`block px-4 py-3 rounded-xl text-base font-semibold transition-colors ${
-                        active
-                          ? "bg-[#EAF2FD] text-[#1558B0]"
-                          : "text-[#334155] hover:bg-[#F4F7FC]"
-                      }`}
-                    >
-                      {item.name}
-                    </Link>
+                    <div key={item.path}>
+                      <Link
+                        to={item.path}
+                        className={`block px-4 py-3 rounded-xl text-base font-semibold transition-colors ${
+                          active
+                            ? "bg-[#EAF2FD] text-[#1558B0]"
+                            : "text-[#334155] hover:bg-[#F4F7FC]"
+                        }`}
+                      >
+                        {item.name}
+                      </Link>
+                      {item.hasDropdown && (
+                        <div className="pl-5 mt-1 space-y-1 border-l-2 border-[#E5ECF5] ml-4">
+                          {SERVICE_SUBLINKS.slice(1).map((sub) => {
+                            const SubIcon = sub.icon;
+                            return (
+                              <Link
+                                key={sub.path}
+                                to={sub.path}
+                                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                                  location.pathname === sub.path
+                                    ? "bg-[#EAF2FD] text-[#1558B0]"
+                                    : "text-[#475569] hover:bg-[#F4F7FC]"
+                                }`}
+                              >
+                                <span
+                                  className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${sub.iconBg}`}
+                                >
+                                  <SubIcon className="w-3.5 h-3.5" />
+                                </span>
+                                <span>{sub.name}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>

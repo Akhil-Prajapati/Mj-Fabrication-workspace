@@ -101,8 +101,8 @@ const Gallery = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Completed Steelwork Projects | MJ Fabrication Ahmedabad"
-        description="View 20 completed sheds, petrol pump canopies, farmhouse gazebos, campus walkway shades, railings, gates & storage racks in Ahmedabad & Gujarat."
+        title="Steel Fabrication Portfolio & 3D Studio | MJ Fabrication"
+        description="Review industrial sheds, metal canopies, structural steelwork, storage racks, gates, railings & interactive 3D models manufactured in India by MJ Fabrication for commercial and export buyers."
         canonicalUrl="https://mjfabrication.in/gallery"
         jsonLd={galleryJsonLd}
       />
@@ -118,7 +118,7 @@ const Gallery = () => {
           imageOpacityClass="opacity-35"
           badge="1,500+ Completed Projects Since 2003"
           title="Our Completed Work"
-          description="Tap the bookmark icon on any photo you like, then send your saved ideas to us on WhatsApp for a quick estimate."
+          description="Representative steel fabrication examples manufactured at our India workshop, plus interactive 3D structure previews for commercial, industrial, and export inquiries."
           preset="aperture-center"
         />
 

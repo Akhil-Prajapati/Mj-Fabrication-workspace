@@ -62,8 +62,8 @@ const Services = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Fabrication Services in Ahmedabad & Gujarat | MJ Fabrication"
-        description="Explore sheds, petrol pump & parking shades, gazebos, AMC/GMC & school steelwork, window grills, doors, railings & warehouse racks in Ahmedabad & Gujarat."
+        title="Steel Fabrication Services for Houston, DFW & Global Buyers | MJ Fabrication"
+        description="Structural steel components, industrial sheds, metal buildings, commercial canopies, storage racks & custom weldments — CAD design by D&K Scientific, manufactured in India by MJ Fabrication for Houston and Dallas–Fort Worth inquiries."
         canonicalUrl="https://mjfabrication.in/services"
         jsonLd={servicesJsonLd}
       />
@@ -77,9 +77,9 @@ const Services = () => {
           imageWidth={1344}
           imageHeight={756}
           imageOpacityClass="opacity-40"
-          badge="Complete Steelwork Under One Roof"
-          title="Our Fabrication Services"
-          description="From everyday sheds, parking shades, grills, doors, railings, and warehouse racks to custom welded work — fabricated in Nava Naroda with full local Ahmedabad vendor support for coating, bending, and laser-cut designs."
+          badge="D&K Scientific CAD → MJ Fabrication Manufacturing (India)"
+          title="Steel Fabrication & Manufacturing Services"
+          description="From industrial sheds, metal building framing, commercial canopies, and storage racks to custom welded brackets and assemblies — engineered in CAD by D&K Scientific and manufactured in India by MJ Fabrication for Houston, Dallas–Fort Worth, and global inquiries."
           preset="bevel-diagonal"
         />
 

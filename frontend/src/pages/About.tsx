@@ -38,8 +38,8 @@ const About = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="About MJ Fabrication | Nava Naroda, Ahmedabad Since 2003"
-        description="Learn about MJ Fabrication in Nava Naroda, Ahmedabad (est. 2003): skilled steelwork, right-gauge checks & local GIDC partner support across Gujarat."
+        title="About MJ Fabrication | India Manufacturing Base for US & Global Buyers"
+        description="Established in 2003 in Ahmedabad, India. Learn how MJ Fabrication manufactures steel structures and custom metal assemblies alongside engineering design partner D&K Scientific for Houston, Dallas–Fort Worth & global inquiries."
         canonicalUrl="https://mjfabrication.in/about"
         jsonLd={aboutJsonLd}
       />
@@ -53,9 +53,9 @@ const About = () => {
           imageWidth={1344}
           imageHeight={756}
           imageOpacityClass="opacity-35"
-          badge={`Established ${COMPANY.established} · Nava Naroda, Ahmedabad`}
-          title="20+ Years of Honest, Strong Steelwork"
-          description="From government & factory sheds to complete building doors, window grills, heavy railings, and warehouse racks — we deliver reliable work you can trust for decades."
+          badge={`Manufacturing Base: India · Est. ${COMPANY.established}`}
+          title="Steel Fabrication Built on Clear Craftsmanship"
+          description="Manufactured at our workshop in Ahmedabad, Gujarat, India — paired with engineering design and CAD support from D&K Scientific for commercial and industrial buyers in Houston, Dallas–Fort Worth, and beyond."
           preset="shutter-vertical"
         />
 

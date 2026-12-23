@@ -268,11 +268,11 @@ export const GsapPageBanner: React.FC<GsapPageBannerProps> = ({
       {/* Consistent DESIGN.md dark charcoal readability scrim */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/92 via-[#0F172A]/72 to-[#0F172A]/40"
+        className="absolute inset-0 bg-gradient-to-r from-[#0B1220]/95 via-[#0B1220]/80 to-[#0B1220]/35"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0F172A]/60 to-transparent"
+        className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B1220]/75 to-transparent"
       />
 
       {/* Subtle architectural hairline datum bar along bottom edge */}
@@ -298,20 +298,20 @@ export const GsapPageBanner: React.FC<GsapPageBannerProps> = ({
         <div className="max-w-3xl space-y-5">
           <span
             ref={badgeRef}
-            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold backdrop-blur-sm"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F172A]/65 border border-white/25 text-xs font-bold text-white backdrop-blur-sm"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#EA6A1A]" />
             {badge}
           </span>
           <h1
             ref={headingRef}
-            className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight"
+            className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight text-white [text-shadow:0_2px_18px_rgba(11,18,32,0.5)]"
           >
             {title}
           </h1>
           <p
             ref={descRef}
-            className="text-base sm:text-lg text-[#E2E8F0] leading-relaxed max-w-2xl"
+            className="text-base sm:text-lg text-[#E2E8F0] leading-relaxed max-w-2xl [text-shadow:0_1px_12px_rgba(11,18,32,0.45)]"
           >
             {description}
           </p>

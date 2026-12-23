@@ -21,11 +21,11 @@ const Index = () => {
       "@context": "https://schema.org",
       "@type": "WebPage",
       "@id": "https://mjfabrication.in/#webpage",
-      name: "MJ Fabrication | Sheds, Shades & Steelwork in Ahmedabad",
+      name: "Custom Steel Fabrication for Houston & Dallas–Fort Worth | MJ Fabrication",
       description:
-        "MJ Fabrication (Est. 2003, Nava Naroda, Ahmedabad): sheds, parking & petrol pump shades, gazebos, grills, doors, railings & racks across Gujarat.",
+        "Custom steel fabrication, structural steel components, industrial sheds, and commercial steelwork for Houston and Dallas–Fort Worth, Texas buyers. Design & CAD by D&K Scientific; manufactured in India by MJ Fabrication.",
       url: "https://mjfabrication.in/",
-      inLanguage: "en-IN",
+      inLanguage: "en-US",
       isPartOf: { "@id": "https://mjfabrication.in/#website" },
       about: { "@id": "https://mjfabrication.in/#business" },
       mentions: [{ "@id": "https://dandkscientific.com/#organization" }],
@@ -45,8 +45,8 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="MJ Fabrication | Petrol Pump Shades, Industrial Sheds & Steelwork in Gujarat"
-        description="GST-registered steel fabrication vendor in Nava Naroda, Ahmedabad (Est. 2003). Petrol pump canopy shades, industrial & PEB sheds, EV parking shades, EPC site steelwork, AMC/GMC canopies, racks & gates across Gujarat."
+        title="Custom Steel Fabrication for Houston & Dallas–Fort Worth | MJ Fabrication"
+        description="Custom steel fabrication, structural steel components, industrial sheds, metal buildings & commercial steelwork for Houston and Dallas–Fort Worth, Texas buyers. Design & CAD by D&K Scientific; manufactured in India by MJ Fabrication."
         canonicalUrl="https://mjfabrication.in/"
         jsonLd={homeJsonLd}
       />

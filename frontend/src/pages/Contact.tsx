@@ -23,7 +23,7 @@ const Contact = () => {
     {
       "@context": "https://schema.org",
       "@type": "ContactPage",
-      name: "Contact MJ Fabrication | Free Quote in Ahmedabad & Gujarat",
+      name: "Contact MJ Fabrication | Steel Fabrication Quotes for Houston & DFW",
       url: "https://mjfabrication.in/contact",
       mainEntity: { "@id": "https://mjfabrication.in/#business" },
       mentions: [{ "@id": "https://dandkscientific.com/#organization" }],
@@ -34,8 +34,8 @@ const Contact = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Contact MJ Fabrication | Free Quote in Ahmedabad & Gujarat"
-        description="Call or WhatsApp MJ Fabrication (+91 97129 29748) in Nava Naroda, Ahmedabad for sheds, shades, grills, doors, railings & rack quotes across Gujarat."
+        title="Contact MJ Fabrication | Steel Fabrication Quotes for Houston & DFW"
+        description="Send drawings or RFQs for custom steel fabrication, structural steel components, metal buildings & commercial canopies. Serving Houston and Dallas–Fort Worth, Texas inquiries from our manufacturing base in India."
         canonicalUrl="https://mjfabrication.in/contact"
         jsonLd={contactJsonLd}
       />
