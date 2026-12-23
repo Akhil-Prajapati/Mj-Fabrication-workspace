@@ -1,6 +1,7 @@
 /**
- * Lightweight, privacy-safe GA4 / dataLayer conversion tracker.
- * Inactive (zero network calls) until VITE_GA_MEASUREMENT_ID is configured at build time.
+ * Lightweight, privacy-safe GA4 (gtag.js) / dataLayer conversion tracker.
+ * Uses the gtag.js snippet configured in index.html (G-94TDYBTYVP), or
+ * injects gtag.js dynamically if VITE_GA_MEASUREMENT_ID is set at build time.
  */
 
 declare global {
@@ -39,12 +40,15 @@ export function initAnalytics(): void {
 
 export function trackPageView(path: string, title?: string): void {
   if (typeof window === "undefined") return;
+  const pageData = {
+    page_path: path,
+    page_location: window.location.href,
+    page_title: title || document.title,
+  };
   if (typeof window.gtag === "function") {
-    window.gtag("event", "page_view", {
-      page_path: path,
-      page_location: window.location.href,
-      page_title: title || document.title,
-    });
+    window.gtag("event", "page_view", pageData);
+  } else if (Array.isArray(window.dataLayer)) {
+    window.dataLayer.push({ event: "page_view", ...pageData });
   }
 }
 

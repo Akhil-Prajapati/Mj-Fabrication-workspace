@@ -11,6 +11,8 @@
     "build:zip": "node build-and-zip.js",
     "optimize-images": "node optimize-images.js",
     "lint": "eslint .",
+    "indexnow": "node scripts/submit-indexnow.mjs",
+    "indexnow:dry": "node scripts/submit-indexnow.mjs --dry-run",
     "preview": "vite preview",
     "preview:prod": "vite preview --mode production"
   },
