@@ -28,6 +28,8 @@ export const CinematicLoader = ({
       "(prefers-reduced-motion: reduce)"
     ).matches;
     if (prefersReduced) return false;
+    // Skip splash loader on mobile for instant hero paint and faster Mobile LCP
+    if (window.matchMedia("(max-width: 767px)").matches) return false;
     try {
       return window.sessionStorage.getItem(SESSION_KEY) !== "1";
     } catch {

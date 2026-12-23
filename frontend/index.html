@@ -31,14 +31,29 @@
     <link rel="describedby" type="text/plain" href="https://mjfabrication.in/llms.txt" />
     <link rel="alternate" type="text/markdown" href="https://mjfabrication.in/index.md" title="MJ Fabrication Markdown Summary" />
     <link rel="service-meta" type="application/json" href="https://mjfabrication.in/.well-known/mcp/server-card.json" />
+    <!-- Preload LCP Hero Image -->
+    <link rel="preload" as="image" href="/assets/hero/mj-industrial-shed.webp" type="image/webp" fetchpriority="high" />
 
-    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <!-- Google Fonts: Plus Jakarta Sans & Inter (non-render-blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <!-- PWA Manifest & Icons -->
     <link rel="manifest" href="/manifest.json" />

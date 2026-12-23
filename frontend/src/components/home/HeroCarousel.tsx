@@ -355,6 +355,7 @@ const HeroCarousel = () => {
                   width={1344}
                   height={756}
                   decoding={index === 0 ? "sync" : "async"}
+                  fetchPriority={index === 0 ? "high" : "auto"}
                   className={`w-full h-full object-cover ${slide.contrast.objectPositionClass}`}
                   loading={index === 0 ? "eager" : "lazy"}
                 />
