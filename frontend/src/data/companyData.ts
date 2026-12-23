@@ -46,6 +46,12 @@ export const COMPANY = {
     "https://www.google.com/maps?q=23.074306202160145,72.66806189480481&z=15&output=embed",
   mapsDirectionsUrl:
     "https://www.google.com/maps/dir//23.074306202160145,72.66806189480481/@23.074306202160145,72.66806189480481,15z",
+  profiles: {
+    googleBusiness: "https://share.google/jWZ6VVUwNkQjLXGLQ",
+    googleReview: "https://g.page/r/CWgbXQnXfTT-EBE/review",
+    indiamart: "https://m.indiamart.com/m-j-febrication/aboutus.html",
+    justdial: "https://jsdl.in/DT-11113AF4JU",
+  },
   buildWhatsAppUrl: (message: string) =>
     `https://wa.me/919712929748?text=${encodeURIComponent(message)}`,
   buildMailtoUrl: (subject: string, body?: string) =>

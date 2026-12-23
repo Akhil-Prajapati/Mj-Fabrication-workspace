@@ -14,7 +14,12 @@ const MEASUREMENT_ID = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefi
 let initialized = false;
 
 export function initAnalytics(): void {
-  if (initialized || !MEASUREMENT_ID || typeof window === "undefined") return;
+  if (initialized || typeof window === "undefined") return;
+  if (typeof window.gtag === "function") {
+    initialized = true;
+    return;
+  }
+  if (!MEASUREMENT_ID) return;
   initialized = true;
 
   window.dataLayer = window.dataLayer || [];
@@ -34,7 +39,7 @@ export function initAnalytics(): void {
 
 export function trackPageView(path: string, title?: string): void {
   if (typeof window === "undefined") return;
-  if (typeof window.gtag === "function" && MEASUREMENT_ID) {
+  if (typeof window.gtag === "function") {
     window.gtag("event", "page_view", {
       page_path: path,
       page_location: window.location.href,
@@ -57,7 +62,7 @@ export function trackEvent(
   params: Record<string, string | number | boolean> = {}
 ): void {
   if (typeof window === "undefined") return;
-  if (typeof window.gtag === "function" && MEASUREMENT_ID) {
+  if (typeof window.gtag === "function") {
     window.gtag("event", eventName, params);
   } else if (Array.isArray(window.dataLayer)) {
     window.dataLayer.push({ event: eventName, ...params });

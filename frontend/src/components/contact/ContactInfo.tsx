@@ -9,6 +9,10 @@ import {
   MessageCircle,
   Copy,
   Check,
+  BadgeCheck,
+  Building2,
+  ExternalLink,
+  Star,
 } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
@@ -138,6 +142,53 @@ const ContactInfo = () => {
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-[#DDE5F0] rounded-2xl p-6 space-y-3 shadow-sm">
+          <div className="text-xs font-bold text-[#64748B]">Verified Business Listings</div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              {
+                label: "Google Business",
+                href: COMPANY.profiles.googleBusiness,
+                icon: MapPin,
+                iconClass: "text-[#1558B0]",
+              },
+              {
+                label: "Leave a Google Review",
+                href: COMPANY.profiles.googleReview,
+                icon: Star,
+                iconClass: "text-[#F59E0B]",
+              },
+              {
+                label: "IndiaMART",
+                href: COMPANY.profiles.indiamart,
+                icon: BadgeCheck,
+                iconClass: "text-[#15803D]",
+              },
+              {
+                label: "Justdial",
+                href: COMPANY.profiles.justdial,
+                icon: Building2,
+                iconClass: "text-[#EA6A1A]",
+              },
+            ].map((profile) => {
+              const Icon = profile.icon;
+              return (
+                <a
+                  key={profile.label}
+                  href={profile.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F8FAFC] hover:bg-[#EAF2FD] border border-[#DDE5F0] hover:border-[#1558B0]/40 text-xs font-semibold text-[#0F172A] hover:text-[#1558B0] transition-colors"
+                >
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${profile.iconClass}`} />
+                  <span>{profile.label}</span>
+                  <ExternalLink className="w-3 h-3 text-[#64748B]" />
+                </a>
+              );
+            })}
           </div>
         </div>
       </div>

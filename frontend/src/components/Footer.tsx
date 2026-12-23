@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Mail, MapPin, MessageCircle, Phone, Lock, Copy, Check } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone, Lock, Copy, Check, BadgeCheck, Building2, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { COMPANY } from "@/data/companyData";
@@ -66,6 +66,49 @@ const Footer = () => {
                 <Copy className="w-3.5 h-3.5 text-[#94A3B8]" />
               )}
             </motion.button>
+
+            <div className="pt-1 space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                Verified Profiles
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  {
+                    label: "Google Business",
+                    href: COMPANY.profiles.googleBusiness,
+                    icon: MapPin,
+                    iconClass: "text-[#60A5FA]",
+                  },
+                  {
+                    label: "IndiaMART",
+                    href: COMPANY.profiles.indiamart,
+                    icon: BadgeCheck,
+                    iconClass: "text-[#4ADE80]",
+                  },
+                  {
+                    label: "Justdial",
+                    href: COMPANY.profiles.justdial,
+                    icon: Building2,
+                    iconClass: "text-[#FDBA74]",
+                  },
+                ].map((profile) => {
+                  const Icon = profile.icon;
+                  return (
+                    <a
+                      key={profile.label}
+                      href={profile.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-[#E2E8F0] hover:text-white transition-colors"
+                    >
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${profile.iconClass}`} />
+                      <span>{profile.label}</span>
+                      <ExternalLink className="w-3 h-3 text-[#94A3B8]" />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Quick Links */}
