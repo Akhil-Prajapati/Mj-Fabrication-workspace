@@ -99,10 +99,10 @@ if (!function_exists('curl_init')) {
     mj_json(['success' => false, 'error' => 'PHP cURL extension is required on this server.'], 500);
 }
 
-$endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/'
-    . rawurlencode($model)
-    . ':generateContent?key='
-    . rawurlencode($apiKey);
+$candidates = array_values(array_unique([
+    $model,
+    'gemini-3.5-flash-lite',
+]));
 
 $payload = json_encode([
     'contents' => [
@@ -116,27 +116,61 @@ $payload = json_encode([
     ],
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-$ch = curl_init($endpoint);
-curl_setopt_array($ch, [
-    CURLOPT_POST => true,
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT => 30,
-    CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-    CURLOPT_POSTFIELDS => $payload,
-]);
-$rawResponse = curl_exec($ch);
-$curlErr = curl_error($ch);
-$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
+$rawResponse = false;
+$decoded = null;
+$httpCode = 0;
+$lastError = 'Gemini API temporarily unavailable. Please try again in a moment.';
+$usedModel = $model;
 
-if ($rawResponse === false || $curlErr !== '') {
-    mj_json(['success' => false, 'error' => 'Could not reach Gemini API: ' . $curlErr], 502);
+// Up to 2 attempts per model (brief pause on temporary 429/503 overload)
+$attempts = [];
+foreach ($candidates as $m) {
+    $attempts[] = $m;
+    $attempts[] = $m;
 }
 
-$decoded = json_decode((string) $rawResponse, true);
-if ($httpCode < 200 || $httpCode >= 300) {
-    $apiErr = (string) ($decoded['error']['message'] ?? "Gemini API returned HTTP {$httpCode}.");
-    mj_json(['success' => false, 'error' => $apiErr], 502);
+foreach ($attempts as $idx => $tryModel) {
+    if ($idx > 0 && ($httpCode === 429 || $httpCode === 503 || $httpCode === 500)) {
+        usleep(900000);
+    }
+    $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/'
+        . rawurlencode($tryModel)
+        . ':generateContent?key='
+        . rawurlencode($apiKey);
+
+    $ch = curl_init($endpoint);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => $payload,
+    ]);
+    $rawResponse = curl_exec($ch);
+    $curlErr = curl_error($ch);
+    $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($rawResponse === false || $curlErr !== '') {
+        $lastError = 'Could not reach Gemini API: ' . $curlErr;
+        continue;
+    }
+
+    $decoded = json_decode((string) $rawResponse, true);
+    if ($httpCode >= 200 && $httpCode < 300) {
+        $usedModel = $tryModel;
+        break;
+    }
+
+    $lastError = (string) ($decoded['error']['message'] ?? "Gemini API returned HTTP {$httpCode}.");
+    // Fail fast on bad key / permissions; fall back on overload / quota / retired model
+    if ($httpCode === 401 || $httpCode === 403) {
+        break;
+    }
+}
+
+if ($httpCode < 200 || $httpCode >= 300 || !is_array($decoded)) {
+    mj_json(['success' => false, 'error' => $lastError], 502);
 }
 
 $text = (string) ($decoded['candidates'][0]['content']['parts'][0]['text'] ?? '');
