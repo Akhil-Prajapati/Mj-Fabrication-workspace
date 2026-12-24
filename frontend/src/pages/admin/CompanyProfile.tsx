@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Save, Lock, Building2, Landmark, Hash } from "lucide-react";
+import { Save, Lock, Building2, Landmark, Hash, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,10 @@ import {
 import {
   companyApi,
   authApi,
+  partiesApi,
+  financeApi,
+  enquiriesApi,
+  workersApi,
   INDIAN_STATES,
   type CompanyProfileData,
 } from "@/api/phpClient";
@@ -54,6 +58,56 @@ const CompanyProfile = () => {
     confirm: "",
   });
   const [pwSaving, setPwSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportBackup = async () => {
+    setExporting(true);
+    try {
+      const [companyRes, partiesRes, financeRes, enquiriesRes, workersRes] =
+        await Promise.all([
+          companyApi.get().catch(() => null),
+          partiesApi.list("all").catch(() => null),
+          financeApi.list("all").catch(() => null),
+          enquiriesApi.list("all").catch(() => null),
+          workersApi.list().catch(() => null),
+        ]);
+
+      const snapshot = {
+        exported_at: new Date().toISOString(),
+        source: "MJ Fabrication Admin Panel",
+        company: companyRes?.data ?? form,
+        parties: partiesRes?.data ?? [],
+        documents: financeRes?.data ?? [],
+        enquiries: enquiriesRes?.data ?? [],
+        workers: workersRes?.data ?? [],
+      };
+
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mj-fabrication-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: "Backup Downloaded",
+        description: `Saved ${snapshot.parties.length} parties, ${snapshot.documents.length} documents, ${snapshot.enquiries.length} enquiries & ${snapshot.workers.length} workers.`,
+      });
+    } catch {
+      toast({
+        title: "Backup Failed",
+        description: "Could not download backup snapshot. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   useEffect(() => {
     companyApi
@@ -492,6 +546,35 @@ const CompanyProfile = () => {
                 </Button>
               </div>
             </form>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section>
+        <Card className="bg-white border border-[#DDE5F0] shadow-sm">
+          <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Download className="w-4 h-4 text-[#1558B0]" />
+                <h2 className="font-display text-base font-bold text-[#0F172A]">
+                  Data Backup &amp; Export
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500">
+                Download a JSON snapshot of your company profile, customers &amp; vendors, invoices/documents, enquiries, and workers (excludes stock data).
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={exporting}
+              onClick={handleExportBackup}
+              className="gap-2 shrink-0 border-[#1558B0]/30 text-[#1558B0] hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {exporting ? "Exporting..." : "Download JSON Backup"}
+            </Button>
           </CardContent>
         </Card>
       </section>

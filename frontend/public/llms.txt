@@ -1,10 +1,10 @@
 # MJ Fabrication
 
-> Custom steel fabrication, structural steel components, industrial sheds, metal buildings, and commercial fabrication — manufactured in India (Ahmedabad, Gujarat, Est. 2003) and positioned for B2B export inquiries from Houston, Texas and Dallas–Fort Worth, Texas.
+> Custom steel & metal fabrication, structural steel components, industrial sheds, metal buildings, and commercial fabrication — manufactured in India (Ahmedabad, Gujarat, Est. 2003) and positioned for B2B export inquiries from Houston, Texas and Dallas–Fort Worth, Texas.
 
-## Two-Company Workflow (Design → Manufacturing)
-1. **Engineering Design, CAD & Technical Development:** [D&K Scientific](https://dandkscientific.com/) (separate sister firm based in Ahmedabad, India) handles 2D/3D CAD modeling, drafting, CFD/FEA simulation, reverse engineering, and technical development.
-2. **Steel Fabrication & Manufacturing:** [MJ Fabrication](https://mjfabrication.in/) manufactures the final structural steel components, welded assemblies, canopies, industrial sheds, metal building framing, storage racks, railings, doors, gates, and protective finishes in India.
+## Two-Company Workflow (Industrial Design → Manufacturing)
+1. **Industrial Design, CAD & Technical Development:** [D&K Scientific](https://dandkscientific.com/) (separate sister firm based in Ahmedabad, India) handles industrial design, 2D/3D CAD modeling, drafting, CFD/FEA simulation, reverse engineering, and technical development.
+2. **Steel & Metal Fabrication / Manufacturing:** [MJ Fabrication](https://mjfabrication.in/) manufactures the final structural steel components, welded assemblies, canopies, industrial sheds, metal building framing, storage racks, railings, doors, gates, and protective finishes in India.
 
 ## Important Transparency Note
 - **Manufacturing Base:** Nava Naroda, Ahmedabad, Gujarat 382330, India (no Texas office, warehouse, or local erection crew is claimed).
@@ -43,7 +43,7 @@
 ## Engineering Design Partner
 - **Name:** D&K Scientific (Est. 2022, separate sister firm in Nava Naroda, Ahmedabad 382330, India)
 - **Website:** https://dandkscientific.com/
-- **Role:** 2D/3D CAD modeling, technical development, ASME/ANSI & structural drafting, CFD/FEA simulation, reverse engineering, CNC/VMC job work, tool & die design, and stainless steel equipment engineering.
+- **Role:** Industrial design, 2D/3D CAD modeling, technical development, ASME/ANSI & structural drafting, CFD/FEA simulation, reverse engineering, CNC/VMC job work, tool & die design, and stainless steel equipment engineering.
 
 ## Machine-Readable Resources
 - [Markdown Overview](https://mjfabrication.in/index.md): Compact Markdown summary of this site

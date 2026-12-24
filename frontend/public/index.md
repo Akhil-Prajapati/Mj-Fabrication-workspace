@@ -1,6 +1,6 @@
-# MJ Fabrication — Custom Steel Fabrication for Houston & Dallas–Fort Worth Buyers (Manufactured in India)
+# MJ Fabrication — Custom Steel & Metal Fabrication for Houston & Dallas–Fort Worth Buyers (Manufactured in India)
 
-**Workflow:** **D&K Scientific** (engineering design, CAD & technical development) → **MJ Fabrication** (steel fabrication & manufacturing in India).
+**Workflow:** **D&K Scientific** (industrial design, CAD & technical development) → **MJ Fabrication** (steel & metal fabrication in India).
 
 **Manufacturing Base:** 31, Maheshwari Park Society, Amarpark RCC Road, Vasant Vihar 2, Nava Naroda, Ahmedabad, Gujarat 382330, India *(Est. 2003 · GSTIN: `24AFZPP4386C1ZY` · No Texas office or warehouse claimed)*
 
@@ -17,7 +17,7 @@
 - **Storage Racks, Stairs, Railings & Gates:** Cantilever pipe racks, warehouse shelving frames, exterior steel stairs, handrails, steel doors, and sliding gates.
 
 ## Engineering Partner
-- **[D&K Scientific](https://dandkscientific.com/)** — Handles 2D/3D CAD modeling, drafting, CFD/FEA simulation, reverse engineering, CNC/VMC machining, and technical development before manufacturing begins at MJ Fabrication.
+- **[D&K Scientific](https://dandkscientific.com/)** — Handles industrial design, 2D/3D CAD modeling, drafting, CFD/FEA simulation, reverse engineering, CNC/VMC machining, and technical development before manufacturing begins at MJ Fabrication.
 
 ## US Inquiry Transparency
 Final US Professional Engineer (PE) stamps, local building permits, import clearance, and on-site installation in Texas remain with the buyer's local US engineer, broker, and contractor.

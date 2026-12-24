@@ -29,7 +29,7 @@ const ROUTES = [
     canonical: "https://mjfabrication.in/houston-texas-steel-fabrication",
     title: "Custom Steel Fabrication for Houston, Texas Buyers | MJ Fabrication",
     description:
-      "Industrial steel fabrication, structural steel components, metal buildings & custom weldments for Houston, Texas buyers — engineered in CAD by D&K Scientific and manufactured in India by MJ Fabrication.",
+      "Industrial steel & metal fabrication, structural steel components, metal buildings & custom weldments for Houston, Texas buyers — industrial design & CAD by D&K Scientific, manufactured in India by MJ Fabrication.",
     ogImage: "https://mjfabrication.in/assets/hero/mj-houston-industrial.webp",
     h1: "Custom Steel Fabrication for Houston, Texas Projects",
     body: "Serving industrial, warehouse, commercial, and equipment buyers across Greater Houston through our two-company workflow: engineering design and CAD by D&K Scientific, steel fabrication and finishing by MJ Fabrication in Ahmedabad, Gujarat, India (founded 2003). We do not operate a Houston office, warehouse, or local erection crew — quotes and scope coordination are handled directly with your team and local US engineer or contractor.",
@@ -70,7 +70,7 @@ const ROUTES = [
     canonical: "https://mjfabrication.in/dallas-fort-worth-steel-fabrication",
     title: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth | MJ Fabrication",
     description:
-      "Commercial steel fabrication, metal building components, storage racks & custom steelwork for Dallas–Fort Worth (DFW), Texas — CAD design by D&K Scientific, manufactured in India by MJ Fabrication.",
+      "Commercial steel & metal fabrication, metal building components, storage racks & custom steelwork for Dallas–Fort Worth (DFW), Texas — industrial design & CAD by D&K Scientific, manufactured in India by MJ Fabrication.",
     ogImage: "https://mjfabrication.in/assets/hero/mj-dfw-commercial.webp",
     h1: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth",
     body: "Supporting commercial contractors, warehouse operators, and OEM buyers across Dallas, Fort Worth, Arlington, and Irving — designed in CAD by D&K Scientific and manufactured in India by MJ Fabrication in Ahmedabad, Gujarat (est. 2003). We do not maintain a DFW office, warehouse, or local installation crew. Send your project drawings to evaluate offshore fabrication from India.",
@@ -112,7 +112,7 @@ const ROUTES = [
     canonical: "https://mjfabrication.in/services",
     title: "Steel Fabrication Services | Houston, DFW & India | MJ Fabrication",
     description:
-      "Structural steel components, industrial sheds, metal buildings, canopies, storage racks, railings, doors, gates & custom weldments. CAD design by D&K Scientific; manufactured in India by MJ Fabrication for Houston, Dallas–Fort Worth, Texas & India.",
+      "Structural steel & metal fabrication, industrial sheds, metal buildings, canopies, storage racks, railings, doors, gates & custom weldments. Industrial design & CAD by D&K Scientific; manufactured in India by MJ Fabrication for Houston, Dallas–Fort Worth, Texas & India.",
     h1: "Industrial & Commercial Steel Fabrication Services",
     body: "From wide-span industrial sheds and metal building frames to commercial canopies, warehouse storage racks, railings, staircases, doors, gates, and custom weldments — engineered in CAD by D&K Scientific and manufactured in Ahmedabad, Gujarat, India by MJ Fabrication for Houston, Dallas–Fort Worth, and domestic buyers.",
     schema: {
@@ -148,7 +148,7 @@ const ROUTES = [
     canonical: "https://mjfabrication.in/about",
     title: "About MJ Fabrication | India Manufacturing & D&K Scientific CAD",
     description:
-      "Established in 2003 in Ahmedabad, Gujarat, India, MJ Fabrication partners with sister firm D&K Scientific (engineering design & CAD) to manufacture steel structures and custom weldments for Houston, Dallas–Fort Worth & India.",
+      "Established in 2003 in Ahmedabad, Gujarat, India, MJ Fabrication partners with sister firm D&K Scientific (industrial design, engineering & CAD) to manufacture steel and metal structures and custom weldments for Houston, Dallas–Fort Worth & India.",
     h1: "20+ Years of Steel Fabrication — Manufactured in India",
     body: "Operating since 2003 in Nava Naroda, Ahmedabad, Gujarat, India, MJ Fabrication works in a clear two-company pipeline with sister firm D&K Scientific (engineering design, 2D/3D CAD, and technical development) to serve B2B fabrication inquiries across Houston, Dallas–Fort Worth, and India. We do not claim a US office or warehouse.",
     schema: {

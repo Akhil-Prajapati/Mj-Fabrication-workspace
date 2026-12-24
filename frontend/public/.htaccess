@@ -52,6 +52,11 @@
     Header always set Content-Signal "search=yes, ai-train=no"
     Header always set Link '<https://mjfabrication.in/llms.txt>; rel="describedby"; type="text/plain", <https://mjfabrication.in/index.md>; rel="alternate"; type="text/markdown", <https://mjfabrication.in/.well-known/mcp/server-card.json>; rel="service-meta"; type="application/json"'
     Header always append Vary "Accept"
+    # Keep our /admin panel and /api endpoints out of search & AI indexes (human login still works normally)
+    <IfModule mod_setenvif.c>
+        SetEnvIf Request_URI "^/(?:admin|api)(?:/|$)" NOINDEX_PRIVATE=1
+    </IfModule>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=NOINDEX_PRIVATE
 </IfModule>
 
 # Ensure MCP Server Card is publicly readable as JSON with CORS
@@ -76,6 +81,9 @@ ErrorDocument 404 /404.html
     # Redirect www to non-www
     RewriteCond %{HTTP_HOST} ^www\.mjfabrication\.in$ [NC]
     RewriteRule ^(.*)$ https://mjfabrication.in/$1 [L,R=301]
+
+    # Drop automated WordPress probe bots instantly with 410 Gone (zero PHP/JS cost; never affects /admin or AI crawlers on public pages)
+    RewriteRule ^(?:wp-admin|wp-includes|wp-content|wp-login\.php|xmlrpc\.php|wp-config\.php|wlwmanifest\.xml)(?:/|$) - [G,L,NC]
 
     # Serve Markdown representation on homepage when requested via Accept: text/markdown
     RewriteCond %{HTTP_ACCEPT} text/markdown [NC]

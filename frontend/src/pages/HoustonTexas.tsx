@@ -6,7 +6,7 @@ const HOUSTON_CONFIG: TexasMarketConfig = {
   regionFull: "Houston, Texas",
   seoTitle: "Custom Steel Fabrication for Houston, Texas Buyers | MJ Fabrication",
   seoDescription:
-    "Industrial steel fabrication, structural steel components, metal buildings & custom weldments for Houston, Texas buyers — engineered in CAD by D&K Scientific and manufactured in India by MJ Fabrication.",
+    "Industrial steel & metal fabrication, structural steel components, metal buildings & custom weldments for Houston, Texas buyers — industrial design & CAD by D&K Scientific, manufactured in India by MJ Fabrication.",
   heroBadge: "🇺🇸 Houston, Texas Inquiries · 🇮🇳 Manufactured in India",
   heroTitle: "Custom Steel Fabrication for Houston, Texas Projects",
   heroDescription:

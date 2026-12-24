@@ -12,6 +12,8 @@ import {
   FileText,
   IndianRupee,
   Link2,
+  Mail,
+  MessageCircle,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -2105,6 +2107,66 @@ const BillingPage = () => {
               className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors"
             >
               <Link2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              title="Share via WhatsApp"
+              aria-label="Share via WhatsApp"
+              onClick={() => {
+                const docTitle = PRINT_TITLES[viewDoc.doc_type];
+                const rawDigits = (viewDoc.party_phone || "").replace(/\D/g, "");
+                const waPhone =
+                  rawDigits.length === 10
+                    ? `91${rawDigits}`
+                    : rawDigits.length >= 11
+                    ? rawDigits
+                    : "";
+                const dueText =
+                  viewDue > 0
+                    ? `\nBalance Due: ₹${viewDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                    : "\nStatus: Paid";
+                const msg =
+                  `Hello ${viewDoc.party_name},\n\n` +
+                  `Please find the summary for ${docTitle} *${viewDoc.doc_number}* from MJ Fabrication:\n` +
+                  `Date: ${viewDoc.doc_date}\n` +
+                  `Total Amount: ₹${Number(viewDoc.grand_total).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` +
+                  dueText +
+                  (viewDoc.due_date ? `\nDue Date: ${viewDoc.due_date}` : "") +
+                  `\n\nThank you for your business!\nMJ Fabrication`;
+                const target = waPhone
+                  ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+                  : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                window.open(target, "_blank", "noopener,noreferrer");
+              }}
+              className="h-9 w-9 flex items-center justify-center text-[#15803D] hover:bg-[#DCFCE7] transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              title="Share via Email"
+              aria-label="Share via Email"
+              onClick={() => {
+                const docTitle = PRINT_TITLES[viewDoc.doc_type];
+                const dueText =
+                  viewDue > 0
+                    ? `\nBalance Due: ₹${viewDue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                    : "\nStatus: Paid";
+                const subject = `${docTitle} ${viewDoc.doc_number} - MJ Fabrication`;
+                const body =
+                  `Hello ${viewDoc.party_name},\n\n` +
+                  `Please find the summary for ${docTitle} ${viewDoc.doc_number} from MJ Fabrication:\n\n` +
+                  `Date: ${viewDoc.doc_date}\n` +
+                  `Total Amount: ₹${Number(viewDoc.grand_total).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` +
+                  dueText +
+                  (viewDoc.due_date ? `\nDue Date: ${viewDoc.due_date}` : "") +
+                  `\n\nPlease let us know if you need the PDF copy or have any questions.\n\nRegards,\nMJ Fabrication`;
+                const recipient = (viewDoc.party_email || "").trim();
+                window.location.href = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+              }}
+              className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"

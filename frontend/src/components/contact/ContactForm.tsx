@@ -21,8 +21,12 @@ import {
   TACTILE_SPRING,
 } from "@/components/motion/IndustrialMotion";
 
+const CAD_FORMATS = ["STEP / STP", "DWG", "DXF", "PDF", "Photos / Sketches", "No drawings yet"] as const;
+
 const ContactForm = () => {
   const [searchParams] = useSearchParams();
+  const [unitSystem, setUnitSystem] = useState<"imperial" | "metric">("imperial");
+  const [cadFormats, setCadFormats] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -38,11 +42,18 @@ const ContactForm = () => {
   const lastAppliedScopeRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const scope = searchParams.get("scope");
-    if (!scope || scope === lastAppliedScopeRef.current) return;
-    lastAppliedScopeRef.current = scope;
+    const unitParam = searchParams.get("unit");
+    if (unitParam === "imperial" || unitParam === "metric") {
+      setUnitSystem(unitParam);
+    }
 
-    const lower = scope.toLowerCase();
+    const regionParam = searchParams.get("region");
+    const scope = searchParams.get("scope");
+    const key = `${scope || ""}|${regionParam || ""}`;
+    if ((!scope && !regionParam) || key === lastAppliedScopeRef.current) return;
+    lastAppliedScopeRef.current = key;
+
+    const lower = (scope || "").toLowerCase();
     let mappedType = "";
     if (lower.includes("petrol") || lower.includes("parking") || lower.includes("gazebo") || lower.includes("canop")) {
       mappedType = "petrol-parking-gazebo";
@@ -62,12 +73,37 @@ const ContactForm = () => {
       mappedType = "custom-manufacturing";
     }
 
+    const regionLabel =
+      regionParam === "houston"
+        ? "Houston, Texas"
+        : regionParam === "dfw"
+        ? "Dallas–Fort Worth, Texas"
+        : "";
+
     setFormData((prev) => ({
       ...prev,
       projectType: mappedType || prev.projectType,
-      description: `Work needed: ${scope}\n\nApproximate size / location: `,
+      description: regionLabel
+        ? `Project location: ${regionLabel}\n${scope ? `Work needed: ${scope}\n` : ""}Approximate dimensions / quantities: `
+        : `Work needed: ${scope}\n\nApproximate size / location: `,
     }));
   }, [searchParams]);
+
+  const toggleCadFormat = (fmt: string) => {
+    setCadFormats((prev) =>
+      prev.includes(fmt) ? prev.filter((item) => item !== fmt) : [...prev, fmt]
+    );
+  };
+
+  const buildEnrichedDescription = () => {
+    const unitLabel = unitSystem === "imperial" ? "Imperial (in / ft)" : "Metric (mm / m)";
+    const cadLabel = cadFormats.length > 0 ? cadFormats.join(", ") : "";
+    const metaLines = [
+      `Units: ${unitLabel}`,
+      cadLabel ? `Drawing / CAD format(s): ${cadLabel}` : "",
+    ].filter(Boolean);
+    return `${formData.description.trim() || "Please share approximate rate"}\n\n[${metaLines.join(" | ")}]`;
+  };
 
   const getProjectLabel = () => {
     if (formData.projectType === "custom" && formData.customProjectType) {
@@ -96,7 +132,7 @@ const ContactForm = () => {
           formData.projectType === "custom"
             ? formData.customProjectType.trim()
             : formData.projectType,
-        description: formData.description.trim(),
+        description: buildEnrichedDescription(),
         budget_range: formData.budgetRange,
       });
       if (showSuccessToast) {
@@ -138,7 +174,7 @@ const ContactForm = () => {
       `• *Phone:* ${formData.phone}\n` +
       `• *Email:* ${formData.email || "Not given"}\n` +
       `• *Work Type:* ${getProjectLabel()}\n` +
-      `• *Details:* ${formData.description || "Please share approximate rate"}\n` +
+      `• *Details:* ${buildEnrichedDescription()}\n` +
       `• *Budget:* ${formData.budgetRange || "To discuss"}`;
     trackEvent("click_whatsapp", { source: "contact_form" });
     window.open(COMPANY.buildWhatsAppUrl(message), "_blank", "noopener,noreferrer");
@@ -161,7 +197,7 @@ const ContactForm = () => {
       `• Phone: ${formData.phone || "N/A"}\n` +
       `• Email: ${formData.email || "N/A"}\n` +
       `• Work Type: ${getProjectLabel()}\n` +
-      `• Details:\n${formData.description || "Please contact me."}\n\n` +
+      `• Details:\n${buildEnrichedDescription()}\n\n` +
       `Thank you,\n${formData.name}`;
     trackEvent("click_email", { source: "contact_form" });
     window.open(
@@ -197,6 +233,7 @@ const ContactForm = () => {
       } else if (formData.contactMethod === "email") {
         handleEmail(true);
       }
+      setCadFormats([]);
       setFormData({
         name: "",
         phone: "",
@@ -345,16 +382,80 @@ const ContactForm = () => {
           )}
         </div>
 
+        <div className="space-y-4 rounded-2xl bg-[#F8FAFC] border border-[#DDE5F0] p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#475569]">
+              Measurement Units
+            </span>
+            <div className="inline-flex rounded-full bg-white border border-[#DDE5F0] p-1 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setUnitSystem("imperial")}
+                aria-pressed={unitSystem === "imperial"}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                  unitSystem === "imperial"
+                    ? "bg-[#1558B0] text-white shadow-sm"
+                    : "text-[#475569] hover:text-[#0F172A]"
+                }`}
+              >
+                Imperial (in / ft)
+              </button>
+              <button
+                type="button"
+                onClick={() => setUnitSystem("metric")}
+                aria-pressed={unitSystem === "metric"}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                  unitSystem === "metric"
+                    ? "bg-[#1558B0] text-white shadow-sm"
+                    : "text-[#475569] hover:text-[#0F172A]"
+                }`}
+              >
+                Metric (mm / m)
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#475569] block">
+              Drawing / CAD Format Available (Optional)
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {CAD_FORMATS.map((fmt) => {
+                const active = cadFormats.includes(fmt);
+                return (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => toggleCadFormat(fmt)}
+                    aria-pressed={active}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                      active
+                        ? "bg-[#EAF2FD] border-[#1558B0] text-[#1558B0]"
+                        : "bg-white border-[#DDE5F0] text-[#475569] hover:border-[#94A3B8] hover:text-[#0F172A]"
+                    }`}
+                  >
+                    {fmt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         <div className="space-y-1.5">
           <Label htmlFor="description" className="text-sm font-semibold text-[#0F172A]">
-            Site Details / Approximate Size *
+            Site Details / Approximate Size ({unitSystem === "imperial" ? "in / ft" : "mm / m"}) *
           </Label>
           <Textarea
             id="description"
             required
             value={formData.description}
             onChange={(e) => update("description", e.target.value)}
-            placeholder="Example: 40x60 ft factory shed in Naroda GIDC, or window grills for a 4-floor building in Gandhinagar."
+            placeholder={
+              unitSystem === "imperial"
+                ? "Example: 40x60 ft warehouse framing for Houston, TX, or custom welded brackets (dimensions in inches/feet)."
+                : "Example: 12x18 m industrial shed in Ahmedabad, or bolted racks (dimensions in mm/m)."
+            }
             className="min-h-[120px] rounded-xl"
           />
         </div>

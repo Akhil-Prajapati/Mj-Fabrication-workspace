@@ -6,9 +6,15 @@ import {
   CheckCircle2,
   Compass,
   Factory,
+  FileCode2,
+  Layers,
   Mail,
   MessageCircle,
+  Package,
+  PaintBucket,
+  Ruler,
   ShieldCheck,
+  Wrench,
 } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -120,7 +126,7 @@ export const TexasServicePage = ({ config }: { config: TexasMarketConfig }) => {
               </p>
             </div>
             <Link
-              to="/contact"
+              to={`/contact?region=${config.slug.includes("houston") ? "houston" : "dfw"}&unit=imperial`}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#1558B0] hover:bg-[#10468E] text-white text-xs sm:text-sm font-bold shadow-sm whitespace-nowrap shrink-0 transition-colors self-start sm:self-center"
             >
               <span>Request an Export Quote</span>
@@ -149,7 +155,7 @@ export const TexasServicePage = ({ config }: { config: TexasMarketConfig }) => {
               ))}
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link
-                  to="/contact"
+                  to={`/contact?region=${config.slug.includes("houston") ? "houston" : "dfw"}&unit=imperial`}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold transition-colors"
                 >
                   Send Drawings for Quote
@@ -285,6 +291,92 @@ export const TexasServicePage = ({ config }: { config: TexasMarketConfig }) => {
           </div>
         </section>
 
+        {/* Technical Fabrication Specifications & Export Readiness */}
+        <section className="py-16 lg:py-20 bg-white border-b border-[#DDE5F0]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <div className="max-w-2xl space-y-2">
+                <span className="inline-block px-3.5 py-1 rounded-full bg-[#FFF3EB] text-[#C2410C] text-xs font-bold">
+                  Technical Specifications
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
+                  Materials, Finishes &amp; Drawing Standards for {config.regionShort}
+                </h2>
+                <p className="text-sm text-[#475569]">
+                  Practical workshop capabilities confirmed against your project drawings prior to quoting. No local US certifications or PE stamps are claimed — final compliance review stays with your Texas engineer of record.
+                </p>
+              </div>
+              <Link
+                to={`/contact?region=${config.slug.includes("houston") ? "houston" : "dfw"}&unit=imperial`}
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#1558B0] hover:text-[#C2410C] whitespace-nowrap shrink-0 transition-colors"
+              >
+                Start Imperial RFQ <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[
+                {
+                  icon: Layers,
+                  label: "Steel & Structural Sections",
+                  value:
+                    "Mild steel plates, angles, channels, I-beams, hollow square/rectangular tubes, checkered plates, and base plates matched to drawing specs.",
+                },
+                {
+                  icon: Wrench,
+                  label: "Fabrication Processes",
+                  value:
+                    "Cutting, drilling, fit-up, MIG/SMAW welding, sub-assembly alignment, and partner CNC laser or plasma cutting when required by your drawing.",
+                },
+                {
+                  icon: PaintBucket,
+                  label: "Surface Preparation & Coatings",
+                  value:
+                    "Wire brushing, red-oxide or zinc-rich primer, industrial spray paint, and partner powder coating or hot-dip galvanizing on request.",
+                },
+                {
+                  icon: FileCode2,
+                  label: "Supported CAD Formats",
+                  value:
+                    "STEP / STP, DWG, DXF, IGES, PDF engineering drawings, or sketches. 2D/3D CAD preparation available through D&K Scientific.",
+                },
+                {
+                  icon: Ruler,
+                  label: "Imperial & Metric Drawings",
+                  value:
+                    "We review both US Imperial (in / ft) and Metric (mm / m) drawings and confirm dimensions and material grades before fabrication starts.",
+                },
+                {
+                  icon: Package,
+                  label: "Export Packing & Coordination",
+                  value:
+                    "Bolted flat-pack or crated sub-assemblies prepared for shipping through your nominated freight forwarder. Commercial terms agreed per RFQ.",
+                },
+              ].map((spec) => {
+                const Icon = spec.icon;
+                return (
+                  <div
+                    key={spec.label}
+                    className="rounded-2xl border border-[#DDE5F0] bg-[#F8FAFC] p-5 space-y-2"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-lg bg-[#EAF2FD] text-[#1558B0] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <h3 className="font-display text-sm font-bold text-[#0F172A]">
+                        {spec.label}
+                      </h3>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                      {spec.value}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* Regional Scope + FAQs */}
         <section className="py-16 lg:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12">
@@ -361,10 +453,10 @@ export const TexasServicePage = ({ config }: { config: TexasMarketConfig }) => {
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <Link
-                to="/contact"
+                to={`/contact?region=${config.slug.includes("houston") ? "houston" : "dfw"}&unit=imperial`}
                 className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold transition-colors"
               >
-                Request a Quote
+                Request an Imperial Quote
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a

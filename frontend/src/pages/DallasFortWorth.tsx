@@ -6,7 +6,7 @@ const DFW_CONFIG: TexasMarketConfig = {
   regionFull: "Dallas–Fort Worth, Texas",
   seoTitle: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth | MJ Fabrication",
   seoDescription:
-    "Commercial steel fabrication, metal building components, storage racks & custom steelwork for Dallas–Fort Worth (DFW), Texas — CAD design by D&K Scientific, manufactured in India by MJ Fabrication.",
+    "Commercial steel & metal fabrication, metal building components, storage racks & custom steelwork for Dallas–Fort Worth (DFW), Texas — industrial design & CAD by D&K Scientific, manufactured in India by MJ Fabrication.",
   heroBadge: "🇺🇸 Dallas–Fort Worth Inquiries · 🇮🇳 Manufactured in India",
   heroTitle: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth",
   heroDescription:
