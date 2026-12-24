@@ -14,6 +14,8 @@ const NAV_HTML = `<header>
           <nav aria-label="Primary">
             <a href="/">Home</a>
             <a href="/services">Services</a>
+            <a href="/houston-texas-steel-fabrication">Houston, TX</a>
+            <a href="/dallas-fort-worth-steel-fabrication">Dallas–Fort Worth, TX</a>
             <a href="/gallery">Our Work</a>
             <a href="/about">About Us</a>
             <a href="/contact">Contact</a>
@@ -23,13 +25,96 @@ const NAV_HTML = `<header>
 
 const ROUTES = [
   {
+    out: "houston-texas-steel-fabrication/index.html",
+    canonical: "https://mjfabrication.in/houston-texas-steel-fabrication",
+    title: "Custom Steel Fabrication for Houston, Texas Buyers | MJ Fabrication",
+    description:
+      "Industrial steel fabrication, structural steel components, metal buildings & custom weldments for Houston, Texas buyers — engineered in CAD by D&K Scientific and manufactured in India by MJ Fabrication.",
+    ogImage: "https://mjfabrication.in/assets/hero/mj-houston-industrial.webp",
+    h1: "Custom Steel Fabrication for Houston, Texas Projects",
+    body: "Serving industrial, warehouse, commercial, and equipment buyers across Greater Houston through our two-company workflow: engineering design and CAD by D&K Scientific, steel fabrication and finishing by MJ Fabrication in Ahmedabad, Gujarat, India (founded 2003). We do not operate a Houston office, warehouse, or local erection crew — quotes and scope coordination are handled directly with your team and local US engineer or contractor.",
+    schema: [
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "https://mjfabrication.in/" },
+          { "@type": "ListItem", position: 2, name: "Services", item: "https://mjfabrication.in/services" },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Houston, Texas Steel Fabrication",
+            item: "https://mjfabrication.in/houston-texas-steel-fabrication",
+          },
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": "https://mjfabrication.in/houston-texas-steel-fabrication#service",
+        name: "Custom Steel Fabrication for Houston, Texas Buyers",
+        serviceType: "Steel Fabrication & Structural Steel Components",
+        provider: { "@id": "https://mjfabrication.in/#business" },
+        areaServed: [
+          { "@type": "City", name: "Houston", addressRegion: "TX", addressCountry: "US" },
+          { "@type": "State", name: "Texas", addressCountry: "US" },
+        ],
+        description:
+          "Custom structural steel components, industrial sheds, metal building framing, storage racks, canopies, and weldments engineered in CAD by D&K Scientific and manufactured in India by MJ Fabrication for Houston, Texas B2B buyers.",
+        url: "https://mjfabrication.in/houston-texas-steel-fabrication",
+      },
+    ],
+  },
+  {
+    out: "dallas-fort-worth-steel-fabrication/index.html",
+    canonical: "https://mjfabrication.in/dallas-fort-worth-steel-fabrication",
+    title: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth | MJ Fabrication",
+    description:
+      "Commercial steel fabrication, metal building components, storage racks & custom steelwork for Dallas–Fort Worth (DFW), Texas — CAD design by D&K Scientific, manufactured in India by MJ Fabrication.",
+    ogImage: "https://mjfabrication.in/assets/hero/mj-dfw-commercial.webp",
+    h1: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth",
+    body: "Supporting commercial contractors, warehouse operators, and OEM buyers across Dallas, Fort Worth, Arlington, and Irving — designed in CAD by D&K Scientific and manufactured in India by MJ Fabrication in Ahmedabad, Gujarat (est. 2003). We do not maintain a DFW office, warehouse, or local installation crew. Send your project drawings to evaluate offshore fabrication from India.",
+    schema: [
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "https://mjfabrication.in/" },
+          { "@type": "ListItem", position: 2, name: "Services", item: "https://mjfabrication.in/services" },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Dallas–Fort Worth Steel Fabrication",
+            item: "https://mjfabrication.in/dallas-fort-worth-steel-fabrication",
+          },
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        "@id": "https://mjfabrication.in/dallas-fort-worth-steel-fabrication#service",
+        name: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth",
+        serviceType: "Commercial Steel Fabrication & Metal Building Components",
+        provider: { "@id": "https://mjfabrication.in/#business" },
+        areaServed: [
+          { "@type": "City", name: "Dallas", addressRegion: "TX", addressCountry: "US" },
+          { "@type": "City", name: "Fort Worth", addressRegion: "TX", addressCountry: "US" },
+          { "@type": "State", name: "Texas", addressCountry: "US" },
+        ],
+        description:
+          "Commercial steel canopies, metal building frames, warehouse storage racks, gates, railings, and custom steelwork designed in CAD by D&K Scientific and manufactured in India by MJ Fabrication for Dallas–Fort Worth, Texas buyers.",
+        url: "https://mjfabrication.in/dallas-fort-worth-steel-fabrication",
+      },
+    ],
+  },
+  {
     out: "services/index.html",
     canonical: "https://mjfabrication.in/services",
-    title: "Steel Fabrication Services | Sheds, Petrol Pump Shades & Racks | MJ Fabrication",
+    title: "Steel Fabrication Services | Houston, DFW & India | MJ Fabrication",
     description:
-      "Explore MJ Fabrication services: industrial sheds, petrol pump & EV parking canopies, AMC/GMC & school steelwork, doors, grills, railings, staircases, and warehouse racks across Gujarat.",
+      "Structural steel components, industrial sheds, metal buildings, canopies, storage racks, railings, doors, gates & custom weldments. CAD design by D&K Scientific; manufactured in India by MJ Fabrication for Houston, Dallas–Fort Worth, Texas & India.",
     h1: "Industrial & Commercial Steel Fabrication Services",
-    body: "From wide-span industrial sheds and cantilevered petrol pump canopy shades to AMC/GMC campus steelwork, MS doors, grills, heavy railings, staircases, and cantilevered warehouse racks — fabricated in Nava Naroda, Ahmedabad with trusted local GIDC partner finishing.",
+    body: "From wide-span industrial sheds and metal building frames to commercial canopies, warehouse storage racks, railings, staircases, doors, gates, and custom weldments — engineered in CAD by D&K Scientific and manufactured in Ahmedabad, Gujarat, India by MJ Fabrication for Houston, Dallas–Fort Worth, and domestic buyers.",
     schema: {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
@@ -43,11 +128,11 @@ const ROUTES = [
   {
     out: "gallery/index.html",
     canonical: "https://mjfabrication.in/gallery",
-    title: "Our Completed Work & 3D Studio | MJ Fabrication",
+    title: "Completed Work & Interactive 3D Studio | MJ Fabrication",
     description:
-      "Browse MJ Fabrication project categories across sheds, petrol pump canopies, campus walkways, staircases, gates, safety doors, and our interactive 3D scale preview.",
+      "Browse MJ Fabrication steelwork across industrial sheds, canopies, staircases, gates, storage racks & our interactive 3D studio — manufactured in India with CAD & engineering by D&K Scientific.",
     h1: "Our Completed Work & 3D Structure Preview",
-    body: "Review steel fabrication categories spanning industrial sheds, commercial canopies, institutional walkway shades, exterior MS staircases, sliding compound gates, and pressed-steel safety doors.",
+    body: "Review steel fabrication categories spanning industrial sheds, commercial canopies, institutional walkway shades, exterior steel staircases, sliding compound gates, pressed-steel safety doors, and custom components manufactured in India by MJ Fabrication.",
     schema: {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
@@ -61,11 +146,11 @@ const ROUTES = [
   {
     out: "about/index.html",
     canonical: "https://mjfabrication.in/about",
-    title: "About MJ Fabrication | Est. 2003 in Nava Naroda, Ahmedabad",
+    title: "About MJ Fabrication | India Manufacturing & D&K Scientific CAD",
     description:
-      "Learn about MJ Fabrication, a GST-registered steel fabrication workshop serving Nava Naroda, Ahmedabad, Gandhinagar, and Gujarat since 2003.",
-    h1: "20+ Years of Honest, Strong Steelwork",
-    body: "Operating since 2003 in Nava Naroda, Ahmedabad, MJ Fabrication delivers right-gauge mild steel fabrication, site measurement, welding, priming, and installation backed by vetted local GIDC vendor partners.",
+      "Established in 2003 in Ahmedabad, Gujarat, India, MJ Fabrication partners with sister firm D&K Scientific (engineering design & CAD) to manufacture steel structures and custom weldments for Houston, Dallas–Fort Worth & India.",
+    h1: "20+ Years of Steel Fabrication — Manufactured in India",
+    body: "Operating since 2003 in Nava Naroda, Ahmedabad, Gujarat, India, MJ Fabrication works in a clear two-company pipeline with sister firm D&K Scientific (engineering design, 2D/3D CAD, and technical development) to serve B2B fabrication inquiries across Houston, Dallas–Fort Worth, and India. We do not claim a US office or warehouse.",
     schema: {
       "@context": "https://schema.org",
       "@type": "AboutPage",
@@ -79,11 +164,11 @@ const ROUTES = [
   {
     out: "contact/index.html",
     canonical: "https://mjfabrication.in/contact",
-    title: "Contact MJ Fabrication | Free Quote in Ahmedabad & Gujarat",
+    title: "Request a Steel Fabrication Quote | Houston, DFW & India | MJ Fabrication",
     description:
-      "Request a free steel fabrication quote from MJ Fabrication in Nava Naroda, Ahmedabad. Call or WhatsApp +91 97129 29748 or email mjfabworld62@gmail.com.",
-    h1: "Contact MJ Fabrication for a Free Quote",
-    body: "Share a site photo or rough measurements via WhatsApp (+91 97129 29748), phone, email (mjfabworld62@gmail.com), or our online inquiry form. Open Monday to Sunday, 9:00 AM – 7:00 PM IST.",
+      "Request a B2B steel fabrication quote from MJ Fabrication (Ahmedabad, India). Share CAD drawings or project specs for Houston, Dallas–Fort Worth, Texas, or India projects via email, WhatsApp, or online form.",
+    h1: "Request a Steel Fabrication Quote",
+    body: "Share drawings, CAD files, photos, or rough dimensions via email (mjfabworld62@gmail.com), WhatsApp (+91 97129 29748), or our online quote form. D&K Scientific handles design and CAD; MJ Fabrication manufactures in Nava Naroda, Ahmedabad, Gujarat, India. Open Monday to Sunday, 9:00 AM – 7:00 PM IST.",
     schema: {
       "@context": "https://schema.org",
       "@type": "ContactPage",
@@ -99,9 +184,9 @@ const ROUTES = [
     canonical: "https://mjfabrication.in/terms",
     title: "Terms of Service & Privacy Policy | MJ Fabrication",
     description:
-      "Terms of service, quotation guidelines, GST billing details, and privacy practices for MJ Fabrication, Nava Naroda, Ahmedabad, Gujarat.",
+      "Terms of service, quotation guidelines, GST billing details, and privacy practices for MJ Fabrication, Nava Naroda, Ahmedabad, Gujarat, India.",
     h1: "Terms of Service & Privacy Policy",
-    body: "Quotation guidelines, materials and partner finishing notes, GST billing (24AFZPP4386C1ZY), and privacy practices for MJ Fabrication inquiries.",
+    body: "Quotation guidelines, manufacturing and finishing notes, GST billing (24AFZPP4386C1ZY), and privacy practices for MJ Fabrication domestic and export fabrication inquiries.",
     schema: {
       "@context": "https://schema.org",
       "@type": "WebPage",
@@ -155,6 +240,28 @@ for (const route of ROUTES) {
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
     `<meta property="og:url" content="${route.canonical}" />`
   );
+  html = html.replace(
+    /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/>/,
+    `<meta name="twitter:url" content="${route.canonical}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/,
+    `<meta name="twitter:title" content="${escapeHtml(route.title)}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/,
+    `<meta name="twitter:description" content="${escapeHtml(route.description)}" />`
+  );
+  if (route.ogImage) {
+    html = html.replace(
+      /<meta\s+property="og:image"\s+content="[^"]*"\s*\/>/,
+      `<meta property="og:image" content="${route.ogImage}" />`
+    );
+    html = html.replace(
+      /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/>/,
+      `<meta name="twitter:image" content="${route.ogImage}" />`
+    );
+  }
 
   if (route.noindex) {
     html = html.replace(
@@ -175,10 +282,13 @@ for (const route of ROUTES) {
     </div>`;
   html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*<script type="module"/, `${rootReplacement}\n    <script type="module"`);
 
-  // Replace route schema script cleanly if specified
+  // Replace/append route schema script(s) cleanly if specified
   if (route.schema) {
-    const schemaTag = `<script type="application/ld+json">${JSON.stringify(route.schema)}</script>`;
-    html = html.replace("</head>", `  ${schemaTag}\n  </head>`);
+    const schemas = Array.isArray(route.schema) ? route.schema : [route.schema];
+    const schemaTags = schemas
+      .map((s) => `  <script type="application/ld+json">${JSON.stringify(s)}</script>`)
+      .join("\n");
+    html = html.replace("</head>", `${schemaTags}\n  </head>`);
   }
 
   const h1Matches = html.match(/<h1[\s>]/g) || [];
