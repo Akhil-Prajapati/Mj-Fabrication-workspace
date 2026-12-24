@@ -11,9 +11,18 @@ function mj_config(): array
     if ($cfg !== null) {
         return $cfg;
     }
+    // Preferred: outside public_html (immune to wiping public_html during deploys)
+    $outsidePath = dirname(__DIR__, 2) . '/private/config.php';
     $localPath = __DIR__ . '/config.php';
     $examplePath = __DIR__ . '/config.example.php';
-    $cfg = file_exists($localPath) ? require $localPath : require $examplePath;
+
+    if (@is_readable($outsidePath)) {
+        $cfg = require $outsidePath;
+    } elseif (@is_readable($localPath)) {
+        $cfg = require $localPath;
+    } else {
+        $cfg = require $examplePath;
+    }
     return $cfg;
 }
 

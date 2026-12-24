@@ -75,6 +75,7 @@ PY
 
 echo ""
 echo "==> Upload & extract dist.zip directly inside Hostinger public_html/"
+echo "    Keep safe: public_html/uploads/ (and keep config.php in ../private/config.php or public_html/api/config.php)"
 
 # Open the build folder automatically when a desktop environment is available
 if command -v xdg-open >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
