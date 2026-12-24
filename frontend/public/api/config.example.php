@@ -26,4 +26,9 @@ return [
     // Used ONLY once to initialize the first admin account if admin_users table is empty.
     // Remove or leave blank after first setup!
     'setup_token' => getenv('MJ_SETUP_TOKEN') ?: '',
+    // Optional FREE Google Gemini API key (get one at https://aistudio.google.com/apikey)
+    // Powers unique non-repeating blog drafts & realistic image prompts inside /admin/blog.
+    // Keep empty if unused. NEVER commit real keys to Git.
+    'gemini_api_key' => getenv('MJ_GEMINI_API_KEY') ?: '',
+    'gemini_model' => getenv('MJ_GEMINI_MODEL') ?: 'gemini-3.5-flash-lite',
 ];

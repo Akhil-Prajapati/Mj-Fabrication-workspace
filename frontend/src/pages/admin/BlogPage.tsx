@@ -59,7 +59,16 @@ const BlogPage = () => {
   const [showEditor, setShowEditor] = useState(false);
   const [showPhotoPicker, setShowPhotoPicker] = useState(false);
   const [filterStatus, setFilterStatus] = useState<"all" | BlogStatus>("all");
-  const [ideaIndex, setIdeaIndex] = useState(0);
+  const [aiTopic, setAiTopic] = useState("");
+  const [generatingAi, setGeneratingAi] = useState(false);
+  const [ideaIndex, setIdeaIndex] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("mjf_blog_idea_idx");
+      return saved ? Math.max(0, Number.parseInt(saved, 10) || 0) : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -101,8 +110,23 @@ const BlogPage = () => {
   };
 
   const handleGenerateIdea = () => {
-    const idea = DAILY_BLOG_IDEAS[ideaIndex % DAILY_BLOG_IDEAS.length];
-    setIdeaIndex((i) => i + 1);
+    const existingLower = new Set(posts.map((p) => p.title.trim().toLowerCase()));
+    let pickedIdx = ideaIndex % DAILY_BLOG_IDEAS.length;
+    for (let offset = 0; offset < DAILY_BLOG_IDEAS.length; offset++) {
+      const candidateIdx = (ideaIndex + offset) % DAILY_BLOG_IDEAS.length;
+      if (!existingLower.has(DAILY_BLOG_IDEAS[candidateIdx].title.trim().toLowerCase())) {
+        pickedIdx = candidateIdx;
+        break;
+      }
+    }
+    const idea = DAILY_BLOG_IDEAS[pickedIdx];
+    const nextIdx = (pickedIdx + 1) % DAILY_BLOG_IDEAS.length;
+    setIdeaIndex(nextIdx);
+    try {
+      window.localStorage.setItem("mjf_blog_idea_idx", String(nextIdx));
+    } catch {
+      // ignore storage errors
+    }
     setEditingId(null);
     setForm({
       title: idea.title,
@@ -118,9 +142,46 @@ const BlogPage = () => {
     setShowPhotoPicker(false);
     setShowEditor(true);
     toast({
-      title: "Draft Idea Generated",
-      description: `Loaded "${idea.category}" draft + realistic image prompt. Tweak details with your real workshop notes before publishing.`,
+      title: "Built-In Draft Loaded",
+      description: `Loaded "${idea.category}" draft (${pickedIdx + 1}/${DAILY_BLOG_IDEAS.length}). Add Gemini key in private/config.php for unlimited unique AI posts!`,
     });
+  };
+
+  const handleGenerateWithGemini = async () => {
+    setGeneratingAi(true);
+    try {
+      const res = await blogApi.generateAiDraft({
+        topic: aiTopic.trim() || undefined,
+      });
+      const draft = res.data;
+      setEditingId(null);
+      setForm({
+        title: draft.title,
+        slug: slugifyClient(draft.title),
+        category: draft.category || "Steel Fabrication",
+        excerpt: draft.excerpt || "",
+        content: draft.content || "",
+        image_url: "",
+        image_prompt: draft.image_prompt || "",
+        author: "MJ Fabrication Team",
+        status: "draft",
+      });
+      setShowPhotoPicker(false);
+      setShowEditor(true);
+      toast({
+        title: "Unique Gemini Draft Ready!",
+        description: `Created "${draft.category}" post + fresh image prompt. Add a real photo or copy the prompt, review, and Publish.`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not generate AI draft.";
+      toast({
+        title: "Gemini AI Not Ready",
+        description: msg,
+        variant: "destructive",
+      });
+    } finally {
+      setGeneratingAi(false);
+    }
   };
 
   const openEdit = (post: BlogPostRecord) => {
@@ -298,6 +359,45 @@ const BlogPage = () => {
           </div>
         }
       />
+
+      {/* Free Google Gemini AI Draft Bar */}
+      <Card className="bg-[#F8FAFC] border border-[#DDE5F0]">
+        <CardContent className="p-4 flex flex-col md:flex-row md:items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-bold text-[#0F172A] mb-1.5 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#EA6A1A]" />
+              Unique AI Draft Generator (Free Google Gemini API)
+            </div>
+            <Input
+              value={aiTopic}
+              onChange={(e) => setAiTopic(e.target.value)}
+              placeholder="Optional topic (e.g. Galvanized steel racks for Houston warehouses) — leave blank for auto topic"
+              className="bg-white h-9 text-xs"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 md:pt-5">
+            <Button
+              type="button"
+              size="sm"
+              disabled={generatingAi}
+              onClick={handleGenerateWithGemini}
+              className="gap-1.5 h-9 bg-[#C2410C] hover:bg-[#9A3412] text-white"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {generatingAi ? "Writing..." : "Generate with Gemini"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleGenerateIdea}
+              className="gap-1.5 h-9 text-xs"
+            >
+              Built-in Idea
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Quick Counters + Status Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -577,6 +577,19 @@ export const blogApi = {
     }
     return { success: true, url: data.url };
   },
+  generateAiDraft: (opts: { topic?: string; category?: string } = {}) =>
+    request<{
+      data: {
+        title: string;
+        category: string;
+        excerpt: string;
+        content: string;
+        image_prompt: string;
+      };
+    }>("/ai_draft.php", {
+      method: "POST",
+      body: JSON.stringify(opts),
+    }),
 };
 
 export const partiesApi = {
