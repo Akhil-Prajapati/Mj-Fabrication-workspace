@@ -18,6 +18,8 @@ const Contact = lazy(() => import("./pages/Contact"));
 const Terms = lazy(() => import("./pages/Terms"));
 const HoustonTexas = lazy(() => import("./pages/HoustonTexas"));
 const DallasFortWorth = lazy(() => import("./pages/DallasFortWorth"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogPost = lazy(() => import("./pages/BlogPost"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 import AuthGuard from "@/components/auth/AuthGuard";
@@ -33,6 +35,7 @@ const InventoryManagement = lazy(() => import("./pages/admin/InventoryManagement
 const InquiryManagement = lazy(() => import("./pages/admin/InquiryManagement"));
 const Reports = lazy(() => import("./pages/admin/Reports"));
 const CompanyProfile = lazy(() => import("./pages/admin/CompanyProfile"));
+const BlogPage = lazy(() => import("./pages/admin/BlogPage"));
 
 const RouteFallback = () => (
   <div className="min-h-[60vh] flex items-center justify-center bg-background">
@@ -95,6 +98,7 @@ const App = () => (
                 <Route path="workers" element={<WorkersPage />} />
                 <Route path="inventory" element={<InventoryManagement />} />
                 <Route path="inquiries" element={<InquiryManagement />} />
+                <Route path="blog" element={<BlogPage />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="profile" element={<CompanyProfile />} />
                 <Route path="company" element={<CompanyProfile />} />
@@ -107,6 +111,8 @@ const App = () => (
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/houston-texas-steel-fabrication" element={<HoustonTexas />} />
               <Route path="/dallas-fort-worth-steel-fabrication" element={<DallasFortWorth />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogPost />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/privacy" element={<Terms />} />
               <Route path="*" element={<NotFound />} />

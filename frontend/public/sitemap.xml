@@ -75,6 +75,13 @@
   </url>
 
   <url>
+    <loc>https://mjfabrication.in/blog</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
     <loc>https://mjfabrication.in/gallery</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>

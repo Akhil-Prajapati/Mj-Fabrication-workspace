@@ -121,6 +121,7 @@ const Footer = () => {
                 { label: "Houston, TX", to: "/houston-texas-steel-fabrication" },
                 { label: "Dallas–Fort Worth, TX", to: "/dallas-fort-worth-steel-fabrication" },
                 { label: "Our Work", to: "/gallery" },
+                { label: "Blog & Updates", to: "/blog" },
                 { label: "About Us", to: "/about" },
                 { label: "Contact", to: "/contact" },
                 { label: "Terms & Privacy", to: "/terms" },

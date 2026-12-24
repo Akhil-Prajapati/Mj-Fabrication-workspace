@@ -40,6 +40,7 @@ const NAV_ITEMS = [
   { name: "Home", path: "/" },
   { name: "Services", path: "/services", hasDropdown: true },
   { name: "Our Work", path: "/gallery" },
+  { name: "Blog", path: "/blog" },
   { name: "About", path: "/about" },
   { name: "Contact", path: "/contact" },
 ];

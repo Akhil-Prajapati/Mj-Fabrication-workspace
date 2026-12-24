@@ -41,6 +41,11 @@
     ExpiresDefault "access plus 7 days"
 </IfModule>
 
+# Mark /admin and /api paths for noindex headers (human login still works normally)
+<IfModule mod_setenvif.c>
+    SetEnvIf Request_URI "^/(?:admin|api)(?:/|$)" NOINDEX_PRIVATE=1
+</IfModule>
+
 # Security headers
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
@@ -52,10 +57,6 @@
     Header always set Content-Signal "search=yes, ai-train=no"
     Header always set Link '<https://mjfabrication.in/llms.txt>; rel="describedby"; type="text/plain", <https://mjfabrication.in/index.md>; rel="alternate"; type="text/markdown", <https://mjfabrication.in/.well-known/mcp/server-card.json>; rel="service-meta"; type="application/json"'
     Header always append Vary "Accept"
-    # Keep our /admin panel and /api endpoints out of search & AI indexes (human login still works normally)
-    <IfModule mod_setenvif.c>
-        SetEnvIf Request_URI "^/(?:admin|api)(?:/|$)" NOINDEX_PRIVATE=1
-    </IfModule>
     Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=NOINDEX_PRIVATE
 </IfModule>
 
@@ -103,6 +104,9 @@ ErrorDocument 404 /404.html
 
     # Fallback for US service-area landing pages (normally served directly from prerendered folders)
     RewriteRule ^(?:houston-texas-steel-fabrication|dallas-fort-worth-steel-fabrication)/?$ /index.html [L]
+
+    # Dynamic blog post routes served via SPA shell (live immediately when published in /admin/blog)
+    RewriteRule ^blog(?:/.*)?$ /index.html [L]
 
     # All other unmapped routes return real HTTP 404 with custom 404.html
     RewriteRule ^ - [R=404,L]

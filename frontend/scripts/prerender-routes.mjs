@@ -17,6 +17,7 @@ const NAV_HTML = `<header>
             <a href="/houston-texas-steel-fabrication">Houston, TX</a>
             <a href="/dallas-fort-worth-steel-fabrication">Dallas–Fort Worth, TX</a>
             <a href="/gallery">Our Work</a>
+            <a href="/blog">Blog</a>
             <a href="/about">About Us</a>
             <a href="/contact">Contact</a>
             <a href="/terms">Terms &amp; Privacy</a>
@@ -178,6 +179,33 @@ const ROUTES = [
       isPartOf: { "@id": "https://mjfabrication.in/#website" },
       about: { "@id": "https://mjfabrication.in/#business" },
     },
+  },
+  {
+    out: "blog/index.html",
+    canonical: "https://mjfabrication.in/blog",
+    title: "Blog & Workshop Updates | Steel Fabrication & Industrial Design | MJ Fabrication",
+    description:
+      "Read workshop updates, steel & metal fabrication notes, coating guides, and industrial design & CAD insights from MJ Fabrication (India) and D&K Scientific for Houston, DFW & India buyers.",
+    h1: "Blog & Fabrication Insights",
+    body: "Practical workshop updates from our Ahmedabad, India steel fabrication facility alongside industrial design, CAD, and B2B export fabrication guides for Houston, Dallas–Fort Worth, and India buyers.",
+    schema: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Blog",
+        "@id": "https://mjfabrication.in/blog#blog",
+        url: "https://mjfabrication.in/blog",
+        name: "MJ Fabrication Blog & Workshop Updates",
+        publisher: { "@id": "https://mjfabrication.in/#business" },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "https://mjfabrication.in/" },
+          { "@type": "ListItem", position: 2, name: "Blog", item: "https://mjfabrication.in/blog" },
+        ],
+      },
+    ],
   },
   {
     out: "terms/index.html",

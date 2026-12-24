@@ -86,6 +86,24 @@ export interface CompanyProfileData {
 
 export type EnquiryStatus = "new" | "contacted" | "quoted" | "won" | "lost";
 
+export type BlogStatus = "draft" | "published";
+
+export interface BlogPostRecord {
+  id: number;
+  slug: string;
+  title: string;
+  category: string;
+  excerpt: string;
+  content: string;
+  image_url: string;
+  image_prompt?: string | null;
+  author: string;
+  status: BlogStatus;
+  published_at?: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
 export interface EnquiryRecord {
   id: number;
   name: string;
@@ -508,6 +526,57 @@ export const enquiriesApi = {
     request<{ success: boolean }>(`/enquiries.php?id=${id}`, {
       method: "DELETE",
     }),
+};
+
+export const blogApi = {
+  listPublished: (category?: string) =>
+    request<{ data: BlogPostRecord[] }>(
+      `/blog.php${
+        category && category !== "all"
+          ? `?category=${encodeURIComponent(category)}`
+          : ""
+      }`
+    ),
+  getBySlug: (slug: string) =>
+    request<{ data: BlogPostRecord }>(
+      `/blog.php?slug=${encodeURIComponent(slug)}`
+    ),
+  listAll: () => request<{ data: BlogPostRecord[] }>("/blog.php?all=1"),
+  create: (payload: Partial<BlogPostRecord>) =>
+    request<{ id: number; slug: string; status: BlogStatus }>("/blog.php", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  update: (id: number, payload: Partial<BlogPostRecord>) =>
+    request<{ success: boolean; slug: string; status: BlogStatus }>(
+      `/blog.php?id=${id}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    ),
+  remove: (id: number) =>
+    request<{ success: boolean }>(`/blog.php?id=${id}`, {
+      method: "DELETE",
+    }),
+  uploadImage: async (file: File): Promise<{ success: boolean; url: string }> => {
+    const fd = new FormData();
+    fd.append("image", file);
+    const res = await fetch(`${API_BASE}/blog.php?action=upload`, {
+      method: "POST",
+      credentials: "include",
+      body: fd,
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      success?: boolean;
+      url?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || "Image upload failed");
+    }
+    return { success: true, url: data.url };
+  },
 };
 
 export const partiesApi = {

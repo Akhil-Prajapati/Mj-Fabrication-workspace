@@ -26,6 +26,7 @@ import {
   Package,
   MessageSquare,
   BarChart3,
+  BookOpen,
   Building2,
   LogOut,
   ExternalLink,
@@ -63,6 +64,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItemDef[] }> = [
     items: [
       { name: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
       { name: "Enquiries", path: "/admin/inquiries", icon: MessageSquare },
+      { name: "Blog & Updates", path: "/admin/blog", icon: BookOpen },
     ],
   },
   {

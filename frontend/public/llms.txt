@@ -36,6 +36,7 @@
 - [Dallas–Fort Worth Steel Fabrication](https://mjfabrication.in/dallas-fort-worth-steel-fabrication): B2B commercial and structural steel inquiries for DFW
 - [Services](https://mjfabrication.in/services): Full fabrication capabilities and specifications
 - [Our Work & 3D Studio](https://mjfabrication.in/gallery): Representative workshop portfolio and interactive 3D structure previews
+- [Blog & Workshop Updates](https://mjfabrication.in/blog): Workshop updates, steel & metal fabrication guides, and industrial design & CAD notes
 - [About Us](https://mjfabrication.in/about): India manufacturing base since 2003 and partner workflow
 - [Contact](https://mjfabrication.in/contact): Request a quote, send CAD/PDF drawings, and contact details
 - [Terms & Privacy](https://mjfabrication.in/terms): Terms of service and privacy policy
@@ -48,4 +49,5 @@
 ## Machine-Readable Resources
 - [Markdown Overview](https://mjfabrication.in/index.md): Compact Markdown summary of this site
 - [Sitemap](https://mjfabrication.in/sitemap.xml): Canonical URL and image index
+- [Blog RSS Feed](https://mjfabrication.in/api/blog.php?format=rss): Live RSS feed of published workshop posts
 - [MCP Server Card](https://mjfabrication.in/.well-known/mcp/server-card.json): Agent service metadata (SEP-1649)
