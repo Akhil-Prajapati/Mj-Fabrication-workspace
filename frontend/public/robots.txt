@@ -5,6 +5,7 @@ Allow: /images/
 Allow: /llms.txt
 Allow: /index.md
 Allow: /.well-known/
+Allow: /api/blog.php
 Disallow: /admin
 Disallow: /admin/
 Disallow: /api/
@@ -13,3 +14,4 @@ Disallow: /private/
 Content-Signal: search=yes, ai-train=no
 
 Sitemap: https://mjfabrication.in/sitemap.xml
+Sitemap: https://mjfabrication.in/blog-sitemap.xml

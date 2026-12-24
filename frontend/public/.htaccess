@@ -41,9 +41,9 @@
     ExpiresDefault "access plus 7 days"
 </IfModule>
 
-# Mark /admin and /api paths for noindex headers (human login still works normally)
+# Mark /admin and private /api paths for noindex headers (human login still works normally; excludes public /api/blog.php feed/sitemap)
 <IfModule mod_setenvif.c>
-    SetEnvIf Request_URI "^/(?:admin|api)(?:/|$)" NOINDEX_PRIVATE=1
+    SetEnvIf Request_URI "^/(?:admin|api(?!/blog\.php))(?:/|$)" NOINDEX_PRIVATE=1
 </IfModule>
 
 # Security headers
@@ -104,6 +104,9 @@ ErrorDocument 404 /404.html
 
     # Fallback for US service-area landing pages (normally served directly from prerendered folders)
     RewriteRule ^(?:houston-texas-steel-fabrication|dallas-fort-worth-steel-fabrication)/?$ /index.html [L]
+
+    # Dynamic blog XML sitemap at clean root URL (always fresh from MySQL, no rebuild needed)
+    RewriteRule ^blog-sitemap\.xml$ /api/blog.php?format=sitemap [L,QSA]
 
     # Dynamic blog post routes served via SPA shell (live immediately when published in /admin/blog)
     RewriteRule ^blog(?:/.*)?$ /index.html [L]

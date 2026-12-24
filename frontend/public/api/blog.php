@@ -17,7 +17,7 @@ require_once __DIR__ . '/db.php';
 $method = mj_method();
 $format = strtolower(trim((string) ($_GET['format'] ?? '')));
 
-if ($format !== 'rss') {
+if ($format !== 'rss' && $format !== 'sitemap') {
     mj_init_headers();
 }
 
@@ -90,7 +90,84 @@ function mj_is_valid_image_url(string $url): bool
     return (bool) preg_match('/^https?:\/\//i', $url);
 }
 
+function mj_ping_indexnow(string $slug): void
+{
+    if (!function_exists('curl_init')) {
+        return;
+    }
+    $key = '80942ccf5b882d8c2da86ce095e3e526';
+    $payload = json_encode([
+        'host' => 'mjfabrication.in',
+        'key' => $key,
+        'keyLocation' => "https://mjfabrication.in/{$key}.txt",
+        'urlList' => [
+            'https://mjfabrication.in/blog',
+            'https://mjfabrication.in/blog/' . rawurlencode($slug),
+        ],
+    ], JSON_UNESCAPED_SLASHES);
+
+    $ch = @curl_init('https://api.indexnow.org/indexnow');
+    if (!$ch) {
+        return;
+    }
+    @curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT => 5,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8'],
+        CURLOPT_POSTFIELDS => $payload,
+    ]);
+    @curl_exec($ch);
+    @curl_close($ch);
+}
+
 mj_ensure_blog_table($pdo);
+
+// Dynamic XML Sitemap for Google Search Console & Bing (public)
+if ($method === 'GET' && $format === 'sitemap') {
+    header('Content-Type: application/xml; charset=utf-8');
+    $stmt = $pdo->query("
+        SELECT slug, title, image_url, published_at, updated_at, created_at
+        FROM blog_posts
+        WHERE status = 'published'
+        ORDER BY COALESCE(published_at, created_at) DESC
+    ");
+    $rows = $stmt->fetchAll();
+
+    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+    echo "  <url>\n";
+    echo "    <loc>https://mjfabrication.in/blog</loc>\n";
+    echo '    <lastmod>' . date('Y-m-d') . "</lastmod>\n";
+    echo "    <changefreq>daily</changefreq>\n";
+    echo "    <priority>0.85</priority>\n";
+    echo "  </url>\n";
+
+    foreach ($rows as $row) {
+        $loc = 'https://mjfabrication.in/blog/' . rawurlencode((string) $row['slug']);
+        $dateRaw = (string) ($row['updated_at'] ?: $row['published_at'] ?: $row['created_at']);
+        $lastmod = date('Y-m-d', strtotime($dateRaw) ?: time());
+        $imgUrl = trim((string) ($row['image_url'] ?? ''));
+        if ($imgUrl !== '' && str_starts_with($imgUrl, '/')) {
+            $imgUrl = 'https://mjfabrication.in' . $imgUrl;
+        }
+        echo "  <url>\n";
+        echo '    <loc>' . htmlspecialchars($loc, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</loc>\n";
+        echo '    <lastmod>' . $lastmod . "</lastmod>\n";
+        echo "    <changefreq>monthly</changefreq>\n";
+        echo "    <priority>0.8</priority>\n";
+        if ($imgUrl !== '') {
+            echo "    <image:image>\n";
+            echo '      <image:loc>' . htmlspecialchars($imgUrl, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</image:loc>\n";
+            echo '      <image:title>' . htmlspecialchars((string) $row['title'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</image:title>\n";
+            echo "    </image:image>\n";
+        }
+        echo "  </url>\n";
+    }
+    echo "</urlset>\n";
+    exit;
+}
 
 // RSS Feed (public)
 if ($method === 'GET' && $format === 'rss') {
@@ -264,6 +341,10 @@ if ($method === 'POST') {
         $publishedAt,
     ]);
 
+    if ($status === 'published') {
+        mj_ping_indexnow($slug);
+    }
+
     mj_json([
         'success' => true,
         'id' => (int) $pdo->lastInsertId(),
@@ -334,6 +415,10 @@ if ($method === 'PUT' || $method === 'PATCH') {
         $publishedAt,
         $id,
     ]);
+
+    if ($status === 'published') {
+        mj_ping_indexnow($slug);
+    }
 
     mj_json(['success' => true, 'slug' => $slug, 'status' => $status]);
 }
