@@ -10,7 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 
 mj_init_headers();
-mj_require_auth();
+mj_require_role(['owner']);
 
 if (mj_method() !== 'POST') {
     mj_json(['success' => false, 'error' => 'Method not allowed.'], 405);

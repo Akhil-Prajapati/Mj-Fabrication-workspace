@@ -11,9 +11,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 
 mj_init_headers();
-mj_require_auth();
 $pdo = mj_db();
 $action = trim((string) ($_GET['action'] ?? 'dashboard'));
+if (in_array($action, ['gst', 'gstr_export', 'export_csv'], true)) {
+    mj_require_role(['owner', 'accountant']);
+} else {
+    mj_require_role(['owner']);
+}
 
 /* ------------------------- Period Resolution (Month / FY) ------------------------- */
 

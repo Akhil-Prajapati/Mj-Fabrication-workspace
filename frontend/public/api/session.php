@@ -15,11 +15,47 @@ $method = mj_method();
 $pdo = mj_db();
 
 if ($method === 'GET') {
+    $reqAction = strtolower(trim((string) ($_GET['action'] ?? '')));
+    if ($reqAction === 'users') {
+        mj_require_role(['owner']);
+        $rows = $pdo->query('
+            SELECT id, username, display_name, email, role, last_login, created_at
+            FROM admin_users
+            ORDER BY FIELD(role, "owner", "accountant", "staff"), id ASC
+        ')->fetchAll();
+        $users = array_map(fn(array $r): array => [
+            'id' => (int) $r['id'],
+            'username' => $r['username'],
+            'displayName' => $r['display_name'],
+            'email' => $r['email'] ?? '',
+            'role' => $r['role'],
+            'lastLogin' => $r['last_login'],
+            'createdAt' => $r['created_at'],
+        ], $rows);
+        mj_json(['success' => true, 'data' => $users]);
+    }
+
     $user = $_SESSION['mjf_user'] ?? null;
     if (!is_array($user) || empty($user['id'])) {
         mj_json(['success' => true, 'authenticated' => false, 'user' => null]);
     }
-    mj_json(['success' => true, 'authenticated' => true, 'user' => $user]);
+    // Refresh role & display name from DB so owner edits apply immediately
+    $chk = $pdo->prepare('SELECT id, username, display_name, email, role FROM admin_users WHERE id = ? LIMIT 1');
+    $chk->execute([(int) $user['id']]);
+    $row = $chk->fetch();
+    if (!$row) {
+        $_SESSION = [];
+        mj_json(['success' => true, 'authenticated' => false, 'user' => null]);
+    }
+    $safeUser = [
+        'id' => (int) $row['id'],
+        'username' => $row['username'],
+        'displayName' => $row['display_name'],
+        'email' => $row['email'],
+        'role' => $row['role'],
+    ];
+    $_SESSION['mjf_user'] = $safeUser;
+    mj_json(['success' => true, 'authenticated' => true, 'user' => $safeUser]);
 }
 
 if ($method !== 'POST') {
@@ -106,6 +142,98 @@ if ($action === 'change_password') {
     $newHash = password_hash($newPass, PASSWORD_BCRYPT);
     $pdo->prepare('UPDATE admin_users SET password_hash = ? WHERE id = ?')->execute([$newHash, $user['id']]);
     mj_json(['success' => true, 'message' => 'Password updated successfully.']);
+}
+
+if ($action === 'create_user') {
+    mj_require_role(['owner']);
+    $username = trim((string) ($body['username'] ?? ''));
+    $displayName = trim((string) ($body['display_name'] ?? ''));
+    $email = trim((string) ($body['email'] ?? ''));
+    $role = strtolower(trim((string) ($body['role'] ?? 'accountant')));
+    $password = (string) ($body['password'] ?? '');
+
+    if (!preg_match('/^[a-zA-Z0-9._-]{3,60}$/', $username)) {
+        mj_json(['success' => false, 'error' => 'Username must be 3–60 characters (letters, numbers, dot, underscore, hyphen).'], 422);
+    }
+    if ($displayName === '') {
+        mj_json(['success' => false, 'error' => 'Display name is required.'], 422);
+    }
+    if (!in_array($role, ['owner', 'accountant', 'staff'], true)) {
+        mj_json(['success' => false, 'error' => 'Invalid role selected.'], 422);
+    }
+    if (strlen($password) < 8) {
+        mj_json(['success' => false, 'error' => 'Password must be at least 8 characters.'], 422);
+    }
+
+    $exists = $pdo->prepare('SELECT id FROM admin_users WHERE username = ? LIMIT 1');
+    $exists->execute([$username]);
+    if ($exists->fetch()) {
+        mj_json(['success' => false, 'error' => 'Username already exists.'], 409);
+    }
+
+    $hash = password_hash($password, PASSWORD_BCRYPT);
+    $stmt = $pdo->prepare('INSERT INTO admin_users (username, password_hash, display_name, email, role) VALUES (?, ?, ?, ?, ?)');
+    $stmt->execute([$username, $hash, $displayName, $email, $role]);
+    $newId = (int) $pdo->lastInsertId();
+
+    mj_json([
+        'success' => true,
+        'message' => 'User account created.',
+        'data' => [
+            'id' => $newId,
+            'username' => $username,
+            'displayName' => $displayName,
+            'email' => $email,
+            'role' => $role,
+        ],
+    ], 201);
+}
+
+if ($action === 'update_user') {
+    $actor = mj_require_role(['owner']);
+    $targetId = (int) ($body['id'] ?? 0);
+    $displayName = trim((string) ($body['display_name'] ?? ''));
+    $email = trim((string) ($body['email'] ?? ''));
+    $role = strtolower(trim((string) ($body['role'] ?? 'accountant')));
+
+    if ($targetId <= 0 || $displayName === '') {
+        mj_json(['success' => false, 'error' => 'User ID and display name are required.'], 422);
+    }
+    if (!in_array($role, ['owner', 'accountant', 'staff'], true)) {
+        mj_json(['success' => false, 'error' => 'Invalid role selected.'], 422);
+    }
+    if ($targetId === (int) $actor['id'] && $role !== 'owner') {
+        mj_json(['success' => false, 'error' => 'You cannot remove your own owner role.'], 422);
+    }
+
+    $stmt = $pdo->prepare('UPDATE admin_users SET display_name = ?, email = ?, role = ? WHERE id = ?');
+    $stmt->execute([$displayName, $email, $role, $targetId]);
+    mj_json(['success' => true, 'message' => 'User updated.']);
+}
+
+if ($action === 'reset_password') {
+    mj_require_role(['owner']);
+    $targetId = (int) ($body['id'] ?? 0);
+    $newPass = (string) ($body['new_password'] ?? '');
+    if ($targetId <= 0 || strlen($newPass) < 8) {
+        mj_json(['success' => false, 'error' => 'Valid user ID and password (min 8 chars) required.'], 422);
+    }
+    $hash = password_hash($newPass, PASSWORD_BCRYPT);
+    $pdo->prepare('UPDATE admin_users SET password_hash = ? WHERE id = ?')->execute([$hash, $targetId]);
+    mj_json(['success' => true, 'message' => 'Password reset successfully.']);
+}
+
+if ($action === 'delete_user') {
+    $actor = mj_require_role(['owner']);
+    $targetId = (int) ($body['id'] ?? 0);
+    if ($targetId <= 0) {
+        mj_json(['success' => false, 'error' => 'User ID is required.'], 422);
+    }
+    if ($targetId === (int) $actor['id']) {
+        mj_json(['success' => false, 'error' => 'You cannot delete your own active account.'], 422);
+    }
+    $pdo->prepare('DELETE FROM admin_users WHERE id = ?')->execute([$targetId]);
+    mj_json(['success' => true, 'message' => 'User removed.']);
 }
 
 mj_json(['success' => false, 'error' => 'Unknown action.'], 400);

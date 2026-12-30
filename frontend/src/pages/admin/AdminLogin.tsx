@@ -7,6 +7,7 @@ import { toast } from "@/hooks/use-toast";
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock } from "lucide-react";
 import { authApi, ApiError } from "@/api/phpClient";
 import { useUserStore } from "@/stores/user-store";
+import { getDefaultAdminRoute } from "@/components/auth/AuthGuard";
 import SEO from "@/components/SEO";
 
 const isLocalDevHost = () =>
@@ -63,7 +64,7 @@ const AdminLogin = () => {
         if (res.authenticated && res.user) {
           setUser({ ...res.user, name: res.user.displayName });
           setIsAuthenticated(true);
-          navigate("/admin/dashboard", { replace: true });
+          navigate(getDefaultAdminRoute(res.user.role), { replace: true });
         } else if (autoBypass()) {
           enterLocalDev();
         }
@@ -94,7 +95,7 @@ const AdminLogin = () => {
           title: "Welcome back",
           description: `Signed in as ${res.user.displayName}`,
         });
-        navigate("/admin/dashboard");
+        navigate(getDefaultAdminRoute(res.user.role));
       }
     } catch (err) {
       const message =

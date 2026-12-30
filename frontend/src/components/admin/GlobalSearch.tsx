@@ -27,6 +27,8 @@ import {
   enquiriesApi,
   formatINR,
 } from "@/api/phpClient";
+import { useUserStore } from "@/stores/user-store";
+import { isOwnerRole } from "@/components/auth/AuthGuard";
 
 interface SearchItem {
   id: string;
@@ -56,6 +58,8 @@ const STATIC_ITEMS: SearchItem[] = [
 
 export const GlobalSearch = () => {
   const navigate = useNavigate();
+  const user = useUserStore((s) => s.user);
+  const isOwner = isOwnerRole(user?.role as string);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [liveItems, setLiveItems] = useState<SearchItem[]>([]);
@@ -89,13 +93,13 @@ export const GlobalSearch = () => {
     Promise.allSettled([
       financeApi.list("all"),
       partiesApi.list("all"),
-      materialsApi.list(),
-      enquiriesApi.list("all"),
+      ...(isOwner ? [materialsApi.list(), enquiriesApi.list("all")] : []),
     ])
-      .then(([docsRes, partiesRes, matsRes, enqRes]) => {
+      .then((results) => {
+        const [docsRes, partiesRes, matsRes, enqRes] = results;
         if (!active) return;
         const items: SearchItem[] = [];
-        if (docsRes.status === "fulfilled") {
+        if (docsRes?.status === "fulfilled") {
           (docsRes.value.data || []).slice(0, 80).forEach((d) => {
             items.push({
               id: `doc-${d.id}`,
@@ -108,7 +112,7 @@ export const GlobalSearch = () => {
             });
           });
         }
-        if (partiesRes.status === "fulfilled") {
+        if (partiesRes?.status === "fulfilled") {
           (partiesRes.value.data || []).slice(0, 80).forEach((p) => {
             const isVendor = p.party_type === "vendor";
             items.push({
@@ -122,8 +126,8 @@ export const GlobalSearch = () => {
             });
           });
         }
-        if (matsRes.status === "fulfilled") {
-          (matsRes.value.data || []).slice(0, 120).forEach((m) => {
+        if (isOwner && matsRes?.status === "fulfilled") {
+          (matsRes.value.data as Array<{ id: number; name: string; stock_qty: number; unit: string; category?: string; hsn_code?: string; grade_spec?: string }> || []).slice(0, 120).forEach((m) => {
             items.push({
               id: `mat-${m.id}`,
               group: "Materials",
@@ -135,8 +139,8 @@ export const GlobalSearch = () => {
             });
           });
         }
-        if (enqRes.status === "fulfilled") {
-          (enqRes.value.data || []).slice(0, 50).forEach((enq) => {
+        if (isOwner && enqRes?.status === "fulfilled") {
+          (enqRes.value.data as Array<{ id: number; name: string; phone: string; email?: string; project_type?: string }> || []).slice(0, 50).forEach((enq) => {
             items.push({
               id: `enq-${enq.id}`,
               group: "Enquiries",
@@ -157,12 +161,24 @@ export const GlobalSearch = () => {
     return () => {
       active = false;
     };
-  }, [open, query, liveLoaded]);
+  }, [open, query, liveLoaded, isOwner]);
+
+  const roleStaticItems = useMemo(() => {
+    if (isOwner) return STATIC_ITEMS;
+    const allowedPaths = new Set([
+      "/admin/invoices",
+      "/admin/clients",
+      "/admin/vendors",
+      "/admin/reports",
+    ]);
+    return STATIC_ITEMS.filter((item) => allowedPaths.has(item.path));
+  }, [isOwner]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const pool = q.length >= 2 ? [...STATIC_ITEMS, ...liveItems] : STATIC_ITEMS;
-    if (!q) return STATIC_ITEMS;
+    const pool =
+      q.length >= 2 ? [...roleStaticItems, ...liveItems] : roleStaticItems;
+    if (!q) return roleStaticItems;
     return pool
       .filter((item) =>
         `${item.label} ${item.subtitle || ""} ${item.keywords || ""}`
@@ -170,7 +186,7 @@ export const GlobalSearch = () => {
           .includes(q)
       )
       .slice(0, 20);
-  }, [query, liveItems]);
+  }, [query, liveItems, roleStaticItems]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, SearchItem[]>();

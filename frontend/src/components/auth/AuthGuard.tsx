@@ -91,4 +91,30 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+export function getDefaultAdminRoute(role?: string | null): string {
+  const r = (role || "").toLowerCase();
+  if (r === "accountant") return "/admin/invoices";
+  return "/admin/dashboard";
+}
+
+export function isOwnerRole(role?: string | null): boolean {
+  return (role || "").toLowerCase() === "owner";
+}
+
+export const RoleGuard = ({
+  allowedRoles,
+  children,
+}: {
+  allowedRoles: string[];
+  children: React.ReactNode;
+}) => {
+  const user = useUserStore((s) => s.user);
+  const role = ((user?.role as string) || "").toLowerCase();
+  const allowed = allowedRoles.map((r) => r.toLowerCase());
+  if (!allowed.includes(role)) {
+    return <Navigate to={getDefaultAdminRoute(role)} replace />;
+  }
+  return <>{children}</>;
+};
+
 export default AuthGuard;

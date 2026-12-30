@@ -25,6 +25,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { FormSkeleton } from "@/components/admin/LoadingState";
+import { UserManagementSection } from "@/components/admin/UserManagementSection";
 
 const EMPTY: CompanyProfileData = {
   business_name: "MJ FABRICATION",
@@ -475,6 +476,9 @@ const CompanyProfile = () => {
           </Card>
         </section>
       </form>
+
+      {/* Team & Accountant User Management */}
+      <UserManagementSection />
 
       {/* Security / Change Password */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2 border-t border-[#E6E8EC]">

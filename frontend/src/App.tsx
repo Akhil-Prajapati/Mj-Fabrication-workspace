@@ -22,7 +22,7 @@ const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-import AuthGuard from "@/components/auth/AuthGuard";
+import AuthGuard, { RoleGuard } from "@/components/auth/AuthGuard";
 import AdminLayout from "./components/admin/AdminLayout";
 
 // Lazy-load admin pages (AdminLayout & AuthGuard stay mounted so sidebar never reloads)
@@ -97,18 +97,67 @@ const App = () => (
                   </AuthGuard>
                 }
               >
-                <Route path="dashboard" element={<AdminDashboard />} />
+                <Route
+                  path="dashboard"
+                  element={
+                    <RoleGuard allowedRoles={["owner"]}>
+                      <AdminDashboard />
+                    </RoleGuard>
+                  }
+                />
                 <Route path="invoices" element={<BillingPage />} />
                 <Route path="clients" element={<PartiesPage mode="client" />} />
                 <Route path="customers" element={<PartiesPage mode="client" />} />
                 <Route path="vendors" element={<PartiesPage mode="vendor" />} />
-                <Route path="workers" element={<WorkersPage />} />
-                <Route path="inventory" element={<InventoryManagement />} />
-                <Route path="inquiries" element={<InquiryManagement />} />
-                <Route path="blog" element={<BlogPage />} />
+                <Route
+                  path="workers"
+                  element={
+                    <RoleGuard allowedRoles={["owner"]}>
+                      <WorkersPage />
+                    </RoleGuard>
+                  }
+                />
+                <Route
+                  path="inventory"
+                  element={
+                    <RoleGuard allowedRoles={["owner"]}>
+                      <InventoryManagement />
+                    </RoleGuard>
+                  }
+                />
+                <Route
+                  path="inquiries"
+                  element={
+                    <RoleGuard allowedRoles={["owner"]}>
+                      <InquiryManagement />
+                    </RoleGuard>
+                  }
+                />
+                <Route
+                  path="blog"
+                  element={
+                    <RoleGuard allowedRoles={["owner"]}>
+                      <BlogPage />
+                    </RoleGuard>
+                  }
+                />
                 <Route path="reports" element={<Reports />} />
-                <Route path="profile" element={<CompanyProfile />} />
-                <Route path="company" element={<CompanyProfile />} />
+                <Route
+                  path="profile"
+                  element={
+                    <RoleGuard allowedRoles={["owner"]}>
+                      <CompanyProfile />
+                    </RoleGuard>
+                  }
+                />
+                <Route
+                  path="company"
+                  element={
+                    <RoleGuard allowedRoles={["owner"]}>
+                      <CompanyProfile />
+                    </RoleGuard>
+                  }
+                />
               </Route>
               {/* Other public routes */}
               <Route path="/about" element={<About />} />

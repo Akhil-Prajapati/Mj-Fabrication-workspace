@@ -124,6 +124,20 @@ function mj_require_auth(): array
     return $user;
 }
 
+function mj_require_role(array $allowedRoles): array
+{
+    $user = mj_require_auth();
+    $role = strtolower(trim((string) ($user['role'] ?? '')));
+    $allowed = array_map('strtolower', $allowedRoles);
+    if (!in_array($role, $allowed, true)) {
+        mj_json([
+            'success' => false,
+            'error' => 'Access denied. Your account role does not have permission for this action.',
+        ], 403);
+    }
+    return $user;
+}
+
 function mj_financial_year(string $dateStr): string
 {
     $ts = strtotime($dateStr) ?: time();

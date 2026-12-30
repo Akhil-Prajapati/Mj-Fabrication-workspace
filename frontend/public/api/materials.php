@@ -13,7 +13,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 
 mj_init_headers();
-mj_require_auth();
+mj_require_role(['owner']);
 $pdo = mj_db();
 $method = mj_method();
 $action = trim((string) ($_GET['action'] ?? ''));

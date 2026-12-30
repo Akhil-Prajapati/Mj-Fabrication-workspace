@@ -208,7 +208,7 @@ if ($method === 'GET' && $format === 'rss') {
 if ($method === 'GET') {
     $all = ($_GET['all'] ?? '') === '1';
     if ($all) {
-        mj_require_auth();
+        mj_require_role(['owner']);
         $stmt = $pdo->query('SELECT * FROM blog_posts ORDER BY COALESCE(published_at, created_at) DESC, id DESC');
         mj_json(['success' => true, 'data' => $stmt->fetchAll()]);
     }
@@ -244,8 +244,8 @@ if ($method === 'GET') {
     mj_json(['success' => true, 'data' => $stmt->fetchAll()]);
 }
 
-// All mutating routes require admin authentication
-mj_require_auth();
+// All mutating routes require owner authentication
+mj_require_role(['owner']);
 
 if ($method === 'POST' && ($_GET['action'] ?? '') === 'upload') {
     if (!isset($_FILES['image']) || !is_array($_FILES['image'])) {

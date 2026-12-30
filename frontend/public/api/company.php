@@ -11,7 +11,11 @@ mj_init_headers();
 $pdo = mj_db();
 $method = mj_method();
 
-mj_require_auth();
+if ($method === 'GET') {
+    mj_require_role(['owner', 'accountant']);
+} else {
+    mj_require_role(['owner']);
+}
 
 // Safely check whether the optional `pan` column exists in company_profile
 $hasPanCol = false;

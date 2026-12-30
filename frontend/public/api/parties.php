@@ -12,9 +12,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 
 mj_init_headers();
-mj_require_auth();
-$pdo = mj_db();
 $method = mj_method();
+if ($method === 'GET') {
+    mj_require_role(['owner', 'accountant']);
+} else {
+    mj_require_role(['owner']);
+}
+$pdo = mj_db();
 
 if ($method === 'GET' && ($_GET['action'] ?? '') === 'ledger') {
     $id = (int) ($_GET['id'] ?? 0);

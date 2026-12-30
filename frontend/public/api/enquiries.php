@@ -39,7 +39,7 @@ if ($method === 'POST') {
     ], 201);
 }
 
-mj_require_auth();
+mj_require_role(['owner']);
 
 if ($method === 'GET') {
     $status = trim((string) ($_GET['status'] ?? ''));

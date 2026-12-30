@@ -62,6 +62,11 @@ export interface AdminUser {
   role: string;
 }
 
+export interface AdminUserRecord extends AdminUser {
+  lastLogin?: string | null;
+  createdAt?: string | null;
+}
+
 export interface CompanyProfileData {
   id?: number;
   business_name: string;
@@ -488,6 +493,39 @@ export const authApi = {
         current_password,
         new_password,
       }),
+    }),
+  listUsers: () =>
+    request<{ data: AdminUserRecord[] }>("/session.php?action=users"),
+  createUser: (payload: {
+    username: string;
+    display_name: string;
+    email?: string;
+    role: "owner" | "accountant" | "staff";
+    password: string;
+  }) =>
+    request<{ message: string; data: AdminUserRecord }>("/session.php", {
+      method: "POST",
+      body: JSON.stringify({ action: "create_user", ...payload }),
+    }),
+  updateUser: (payload: {
+    id: number;
+    display_name: string;
+    email?: string;
+    role: "owner" | "accountant" | "staff";
+  }) =>
+    request<{ message: string }>("/session.php", {
+      method: "POST",
+      body: JSON.stringify({ action: "update_user", ...payload }),
+    }),
+  resetUserPassword: (id: number, new_password: string) =>
+    request<{ message: string }>("/session.php", {
+      method: "POST",
+      body: JSON.stringify({ action: "reset_password", id, new_password }),
+    }),
+  deleteUser: (id: number) =>
+    request<{ message: string }>("/session.php", {
+      method: "POST",
+      body: JSON.stringify({ action: "delete_user", id }),
     }),
 };
 

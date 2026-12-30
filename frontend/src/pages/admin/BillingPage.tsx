@@ -81,6 +81,8 @@ import { EmptyState } from "@/components/admin/EmptyState";
 import { TableRowsSkeleton } from "@/components/admin/LoadingState";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DatePickerField } from "@/components/admin/DatePickerField";
+import { useUserStore } from "@/stores/user-store";
+import { isOwnerRole } from "@/components/auth/AuthGuard";
 import { InvoiceTemplateEditor } from "@/components/admin/InvoiceTemplateEditor";
 import {
   borderWidthToPx,
@@ -293,6 +295,8 @@ function extractPanFromGstin(gstin?: string): string {
 
 const BillingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const user = useUserStore((s) => s.user);
+  const canEdit = isOwnerRole(user?.role as string);
   const [viewMode, setViewMode] = useState<"list" | "create" | "view">("list");
   const [tab, setTab] = useState<"all" | DocType>(
     (searchParams.get("tab") as "all" | DocType) || "all"
@@ -403,7 +407,7 @@ const BillingPage = () => {
       const [dRes, pRes, mRes, cRes] = await Promise.all([
         financeApi.list(filterTab),
         partiesApi.list("all"),
-        materialsApi.list(),
+        canEdit ? materialsApi.list() : Promise.resolve({ data: [] as MaterialRecord[] }),
         companyApi.get(),
       ]);
       setDocs(dRes.data || []);
@@ -550,6 +554,7 @@ const BillingPage = () => {
   useEffect(() => {
     const newParam = searchParams.get("new") as DocType | null;
     if (
+      canEdit &&
       newParam &&
       ["quotation", "invoice", "challan", "vendor_bill"].includes(newParam)
     ) {
@@ -2147,15 +2152,17 @@ const BillingPage = () => {
 
             {/* Joined segmented action strip */}
             <div className="inline-flex items-center bg-white border border-[#D8E1EC] rounded-md divide-x divide-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-            <button
-              type="button"
-              title="Edit"
-              aria-label="Edit document"
-              onClick={() => openEditPage(viewDoc.id)}
-              className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                title="Edit"
+                aria-label="Edit document"
+                onClick={() => openEditPage(viewDoc.id)}
+                className="h-9 w-9 flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               type="button"
               title="Print"
@@ -2250,7 +2257,8 @@ const BillingPage = () => {
             >
               <FileDown className="w-3.5 h-3.5" />
             </button>
-            {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
+            {canEdit &&
+              ["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
               viewDue > 0 && (
                 <button
                   type="button"
@@ -2290,13 +2298,15 @@ const BillingPage = () => {
                   <Palette className="w-3.5 h-3.5" />
                   Customize Template
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => openEditPage(viewDoc.id)}
-                  className="gap-2 text-xs cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit {PRINT_TITLES[viewDoc.doc_type]}
-                </DropdownMenuItem>
+                {canEdit && (
+                  <DropdownMenuItem
+                    onClick={() => openEditPage(viewDoc.id)}
+                    className="gap-2 text-xs cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit {PRINT_TITLES[viewDoc.doc_type]}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   onClick={() => window.print()}
                   className="gap-2 text-xs cursor-pointer"
@@ -2304,7 +2314,8 @@ const BillingPage = () => {
                   <Download className="w-3.5 h-3.5" />
                   Download A4 PDF
                 </DropdownMenuItem>
-                {viewDoc.doc_type === "quotation" &&
+                {canEdit &&
+                  viewDoc.doc_type === "quotation" &&
                   viewDoc.status !== "converted" && (
                     <>
                       <DropdownMenuSeparator />
@@ -2324,14 +2335,18 @@ const BillingPage = () => {
                       </DropdownMenuItem>
                     </>
                   )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => setDeleteTarget(viewDoc)}
-                  className="gap-2 text-xs text-[#B42318] focus:text-[#B42318] focus:bg-[#FEF3F2] cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete {PRINT_TITLES[viewDoc.doc_type]}
-                </DropdownMenuItem>
+                {canEdit && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => setDeleteTarget(viewDoc)}
+                      className="gap-2 text-xs text-[#B42318] focus:text-[#B42318] focus:bg-[#FEF3F2] cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete {PRINT_TITLES[viewDoc.doc_type]}
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -3165,20 +3180,28 @@ const BillingPage = () => {
                 Template Design
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => openCreatePage("quotation")}
-            >
-              New Quote
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => openCreatePage(tab === "all" ? "invoice" : tab)}
-            >
-              <Plus className="w-4 h-4" />{" "}
-              {tab === "all" ? "New Invoice" : `New ${DOC_LABELS[tab]}`}
-            </Button>
+            {canEdit ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openCreatePage("quotation")}
+                >
+                  New Quote
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => openCreatePage(tab === "all" ? "invoice" : tab)}
+                >
+                  <Plus className="w-4 h-4" />{" "}
+                  {tab === "all" ? "New Invoice" : `New ${DOC_LABELS[tab]}`}
+                </Button>
+              </>
+            ) : (
+              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#EAF2FD] border border-[#CFE0F7] text-[11.5px] font-semibold text-[#1558B0]">
+                Read-only access
+              </span>
+            )}
           </div>
         }
       />
@@ -3402,7 +3425,7 @@ const BillingPage = () => {
                           : "Create your first quotation, GST invoice, or vendor bill."
                       }
                       action={
-                        !search && (
+                        canEdit && !search && (
                           <Button
                             size="sm"
                             onClick={() =>
@@ -3502,7 +3525,8 @@ const BillingPage = () => {
                           >
                             <Printer className="w-4 h-4" />
                           </Button>
-                          {doc.doc_type === "quotation" &&
+                          {canEdit &&
+                            doc.doc_type === "quotation" &&
                             doc.status !== "converted" && (
                               <Button
                                 size="sm"
@@ -3514,7 +3538,8 @@ const BillingPage = () => {
                                 To Bill
                               </Button>
                             )}
-                          {["invoice", "vendor_bill"].includes(doc.doc_type) &&
+                          {canEdit &&
+                            ["invoice", "vendor_bill"].includes(doc.doc_type) &&
                             due > 0 && (
                               <Button
                                 size="sm"
@@ -3537,26 +3562,30 @@ const BillingPage = () => {
                                   : "Receive"}
                               </Button>
                             )}
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={`Edit ${doc.doc_number}`}
-                            title={`Edit ${doc.doc_number}`}
-                            className="h-8 w-8 text-slate-500 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
-                            onClick={() => openEditPage(doc.id)}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={`Delete ${doc.doc_number}`}
-                            title={`Delete ${doc.doc_number}`}
-                            className="h-8 w-8 text-slate-400 hover:bg-[#FEF3F2] hover:text-[#B42318]"
-                            onClick={() => setDeleteTarget(doc)}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
+                          {canEdit && (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label={`Edit ${doc.doc_number}`}
+                                title={`Edit ${doc.doc_number}`}
+                                className="h-8 w-8 text-slate-500 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+                                onClick={() => openEditPage(doc.id)}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label={`Delete ${doc.doc_number}`}
+                                title={`Delete ${doc.doc_number}`}
+                                className="h-8 w-8 text-slate-400 hover:bg-[#FEF3F2] hover:text-[#B42318]"
+                                onClick={() => setDeleteTarget(doc)}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>

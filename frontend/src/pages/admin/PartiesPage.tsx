@@ -73,8 +73,13 @@ function partyInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+import { useUserStore } from "@/stores/user-store";
+import { isOwnerRole } from "@/components/auth/AuthGuard";
+
 const PartiesPage = ({ mode }: PartiesPageProps) => {
   const isClient = mode === "client";
+  const user = useUserStore((s) => s.user);
+  const canEdit = isOwnerRole(user?.role as string);
   const [rows, setRows] = useState<PartyRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -271,20 +276,30 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
         title={isClient ? "Clients & Payments" : "Vendors & Payables"}
         description={
           isClient
-            ? "Manage customer accounts, GSTIN details, payment receipts, and printable ledger statements."
-            : "Manage steel suppliers and job-work vendors, bills, payouts, and running account balances."
+            ? canEdit
+              ? "Manage customer accounts, GSTIN details, payment receipts, and printable ledger statements."
+              : "Read-only view of customer accounts, GSTIN details, and printable ledger statements."
+            : canEdit
+            ? "Manage steel suppliers and job-work vendors, bills, payouts, and running account balances."
+            : "Read-only view of suppliers, GSTIN details, and running account balances."
         }
         actions={
-          <Button
-            size="sm"
-            onClick={() => {
-              setForm(emptyParty(mode));
-              setEditOpen(true);
-            }}
-          >
-            <Plus className="w-4 h-4" />
-            Add {isClient ? "Client" : "Vendor"}
-          </Button>
+          canEdit ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setForm(emptyParty(mode));
+                setEditOpen(true);
+              }}
+            >
+              <Plus className="w-4 h-4" />
+              Add {isClient ? "Client" : "Vendor"}
+            </Button>
+          ) : (
+            <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#EAF2FD] border border-[#CFE0F7] text-[11.5px] font-semibold text-[#1558B0]">
+              Read-only access
+            </span>
+          )
         }
       />
 
@@ -467,38 +482,42 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
                             <BookOpen className="w-3.5 h-3.5 text-slate-500" />
                             Ledger
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-8 px-2.5 text-xs gap-1 hover:border-[#ABEFC6] hover:bg-[#ECFDF3] hover:text-[#067647]"
-                            onClick={() => setPayParty(p)}
-                          >
-                            <IndianRupee className="w-3.5 h-3.5 text-[#067647]" />
-                            {isClient ? "Receive" : "Pay"}
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={`Edit ${p.name}`}
-                            title={`Edit ${p.name}`}
-                            className="h-8 w-8 text-slate-400 hover:bg-muted hover:text-[#0F172A]"
-                            onClick={() => {
-                              setForm({ ...p });
-                              setEditOpen(true);
-                            }}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={`Delete ${p.name}`}
-                            title={`Delete ${p.name}`}
-                            className="h-8 w-8 text-slate-400 hover:bg-[#FEF3F2] hover:text-[#B42318]"
-                            onClick={() => setDeleteTarget(p)}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
+                          {canEdit && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8 px-2.5 text-xs gap-1 hover:border-[#ABEFC6] hover:bg-[#ECFDF3] hover:text-[#067647]"
+                                onClick={() => setPayParty(p)}
+                              >
+                                <IndianRupee className="w-3.5 h-3.5 text-[#067647]" />
+                                {isClient ? "Receive" : "Pay"}
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label={`Edit ${p.name}`}
+                                title={`Edit ${p.name}`}
+                                className="h-8 w-8 text-slate-400 hover:bg-muted hover:text-[#0F172A]"
+                                onClick={() => {
+                                  setForm({ ...p });
+                                  setEditOpen(true);
+                                }}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                aria-label={`Delete ${p.name}`}
+                                title={`Delete ${p.name}`}
+                                className="h-8 w-8 text-slate-400 hover:bg-[#FEF3F2] hover:text-[#B42318]"
+                                onClick={() => setDeleteTarget(p)}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>

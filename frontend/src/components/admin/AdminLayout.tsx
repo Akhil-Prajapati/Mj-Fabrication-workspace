@@ -41,9 +41,20 @@ import {
   Wallet,
   UsersRound,
   Wrench,
+  KeyRound,
 } from "lucide-react";
 import { authApi } from "@/api/phpClient";
 import { useUserStore } from "@/stores/user-store";
+import { getDefaultAdminRoute, isOwnerRole } from "@/components/auth/AuthGuard";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "@/hooks/use-toast";
 import { GlobalSearch } from "@/components/admin/GlobalSearch";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +62,7 @@ interface NavItemDef {
   name: string;
   path: string;
   icon: typeof LayoutDashboard;
+  ownerOnly?: boolean;
   children?: Array<{
     name: string;
     path: string;
@@ -62,9 +74,9 @@ const NAV_GROUPS: Array<{ label: string; items: NavItemDef[] }> = [
   {
     label: "Overview",
     items: [
-      { name: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
-      { name: "Enquiries", path: "/admin/inquiries", icon: MessageSquare },
-      { name: "Blog & Updates", path: "/admin/blog", icon: BookOpen },
+      { name: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard, ownerOnly: true },
+      { name: "Enquiries", path: "/admin/inquiries", icon: MessageSquare, ownerOnly: true },
+      { name: "Blog & Updates", path: "/admin/blog", icon: BookOpen, ownerOnly: true },
     ],
   },
   {
@@ -73,7 +85,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItemDef[] }> = [
       { name: "Invoices & Quotes", path: "/admin/invoices", icon: FileText },
       { name: "Clients & Payments", path: "/admin/clients", icon: Users },
       { name: "Vendors", path: "/admin/vendors", icon: Truck },
-      { name: "Materials & Stock", path: "/admin/inventory", icon: Package },
+      { name: "Materials & Stock", path: "/admin/inventory", icon: Package, ownerOnly: true },
     ],
   },
   {
@@ -83,6 +95,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItemDef[] }> = [
         name: "Workshop Mgmt",
         path: "/admin/workers",
         icon: Wrench,
+        ownerOnly: true,
         children: [
           { name: "Workers & Payroll", path: "/admin/workers", icon: HardHat },
           {
@@ -108,7 +121,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItemDef[] }> = [
     label: "Settings",
     items: [
       { name: "Reports & GST", path: "/admin/reports", icon: BarChart3 },
-      { name: "Company Profile", path: "/admin/profile", icon: Building2 },
+      { name: "Company Profile", path: "/admin/profile", icon: Building2, ownerOnly: true },
     ],
   },
 ];
@@ -129,6 +142,9 @@ const AdminTabLoader = () => (
 
 const AdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwForm, setPwForm] = useState({ current: "", next: "", confirm: "" });
+  const [pwSaving, setPwSaving] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem("mj_admin_sidebar_collapsed") === "1";
@@ -227,7 +243,44 @@ const AdminLayout = () => {
   const displayName =
     (user?.displayName as string) || (user?.name as string) || "Admin";
   const userRole = (user?.role as string) || "owner";
+  const isOwner = isOwnerRole(userRole);
+  const defaultRoute = getDefaultAdminRoute(userRole);
   const initials = getInitials(displayName);
+
+  const visibleNavGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => !i.ownerOnly || isOwner),
+  })).filter((g) => g.items.length > 0);
+
+  const handleChangeOwnPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pwForm.next.length < 8) {
+      toast({
+        title: "Password must be at least 8 characters",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (pwForm.next !== pwForm.confirm) {
+      toast({ title: "Passwords do not match", variant: "destructive" });
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await authApi.changePassword(pwForm.current, pwForm.next);
+      toast({ title: "Password updated successfully" });
+      setPwForm({ current: "", next: "", confirm: "" });
+      setPwOpen(false);
+    } catch (err) {
+      toast({
+        title: "Password change failed",
+        description: (err as Error).message,
+        variant: "destructive",
+      });
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F4F7FC] flex print:bg-white">
@@ -249,7 +302,7 @@ const AdminLayout = () => {
           )}
         >
           <Link
-            to="/admin/dashboard"
+            to={defaultRoute}
             title="MJ Fabrication Admin"
             className="flex items-center gap-3 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1558B0] rounded-lg"
           >
@@ -296,7 +349,7 @@ const AdminLayout = () => {
             collapsed ? "lg:px-2.5 space-y-6 lg:space-y-4" : "space-y-6"
           )}
         >
-          {NAV_GROUPS.map((group, gIdx) => (
+          {visibleNavGroups.map((group, gIdx) => (
             <div key={group.label}>
               {gIdx > 0 && collapsed && (
                 <div className="hidden lg:block h-px bg-[#E5ECF5] mx-2 mb-3.5" />
@@ -564,7 +617,8 @@ const AdminLayout = () => {
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <GlobalSearch />
 
-            {/* Quick Create Menu — Invoice PRIMARY */}
+            {/* Quick Create Menu — Owner only */}
+            {isOwner && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -615,6 +669,7 @@ const AdminLayout = () => {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
 
             <Link
               to="/"
@@ -650,13 +705,19 @@ const AdminLayout = () => {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate("/admin/profile")}>
-                  <Building2 className="mr-2 h-4 w-4 text-slate-500" />
-                  Company Profile
-                </DropdownMenuItem>
+                {isOwner && (
+                  <DropdownMenuItem onClick={() => navigate("/admin/profile")}>
+                    <Building2 className="mr-2 h-4 w-4 text-slate-500" />
+                    Company Profile
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => navigate("/admin/reports")}>
                   <BarChart3 className="mr-2 h-4 w-4 text-slate-500" />
                   Reports &amp; GST
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPwOpen(true)}>
+                  <KeyRound className="mr-2 h-4 w-4 text-slate-500" />
+                  Change Password
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="md:hidden">
                   <a href="/" target="_blank" rel="noopener noreferrer">
@@ -694,6 +755,71 @@ const AdminLayout = () => {
           aria-hidden="true"
         />
       )}
+
+      {/* Self-service Change Password dialog (available for Owner & Accountant) */}
+      <Dialog open={pwOpen} onOpenChange={setPwOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Change Your Password</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleChangeOwnPassword} className="space-y-3.5">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">
+                Current Password
+              </Label>
+              <Input
+                type="password"
+                required
+                value={pwForm.current}
+                onChange={(e) =>
+                  setPwForm((p) => ({ ...p, current: e.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">
+                New Password (min 8 chars)
+              </Label>
+              <Input
+                type="password"
+                required
+                minLength={8}
+                value={pwForm.next}
+                onChange={(e) =>
+                  setPwForm((p) => ({ ...p, next: e.target.value }))
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-slate-700">
+                Confirm New Password
+              </Label>
+              <Input
+                type="password"
+                required
+                minLength={8}
+                value={pwForm.confirm}
+                onChange={(e) =>
+                  setPwForm((p) => ({ ...p, confirm: e.target.value }))
+                }
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setPwOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={pwSaving}>
+                {pwSaving ? "Updating..." : "Update Password"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
