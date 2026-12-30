@@ -235,6 +235,13 @@ const AdminLayout = () => {
     if (isWorkshopRoute) setWorkshopOpen(true);
   }, [isWorkshopRoute]);
 
+  const displayName =
+    (user?.displayName as string) || (user?.name as string) || "Admin";
+  const userRole = (user?.role as string) || "owner";
+  const isOwner = isOwnerRole(userRole);
+  const defaultRoute = getDefaultAdminRoute(userRole);
+  const initials = getInitials(displayName);
+
   const activeItem = NAV_GROUPS.flatMap((g) =>
     g.items.flatMap((i) => (i.children ? i.children : [i]))
   ).find((i) => isActive(i.path));
@@ -242,13 +249,6 @@ const AdminLayout = () => {
     !isOwner && activeItem?.path === "/admin/invoices"
       ? "Tax Invoices"
       : activeItem?.name || "Admin Portal";
-
-  const displayName =
-    (user?.displayName as string) || (user?.name as string) || "Admin";
-  const userRole = (user?.role as string) || "owner";
-  const isOwner = isOwnerRole(userRole);
-  const defaultRoute = getDefaultAdminRoute(userRole);
-  const initials = getInitials(displayName);
 
   const visibleNavGroups = NAV_GROUPS.map((g) => ({
     ...g,

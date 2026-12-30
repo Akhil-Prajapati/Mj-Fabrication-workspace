@@ -58,6 +58,7 @@
     Header always set Link '<https://mjfabrication.in/llms.txt>; rel="describedby"; type="text/plain", <https://mjfabrication.in/index.md>; rel="alternate"; type="text/markdown", <https://mjfabrication.in/.well-known/mcp/server-card.json>; rel="service-meta"; type="application/json"'
     Header always append Vary "Accept"
     Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=NOINDEX_PRIVATE
+    Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0" env=NOINDEX_PRIVATE
 </IfModule>
 
 # Ensure MCP Server Card is publicly readable as JSON with CORS
