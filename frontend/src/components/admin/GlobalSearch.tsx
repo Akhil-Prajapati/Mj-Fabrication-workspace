@@ -91,7 +91,7 @@ export const GlobalSearch = () => {
     let active = true;
     setLoadingLive(true);
     Promise.allSettled([
-      financeApi.list("all"),
+      financeApi.list(isOwner ? "all" : "invoice"),
       partiesApi.list("all"),
       ...(isOwner ? [materialsApi.list(), enquiriesApi.list("all")] : []),
     ])

@@ -17,10 +17,11 @@ require_once __DIR__ . '/db.php';
 mj_init_headers();
 $method = mj_method();
 if ($method === 'GET') {
-    mj_require_role(['owner', 'accountant']);
+    $authUser = mj_require_role(['owner', 'accountant']);
 } else {
-    mj_require_role(['owner']);
+    $authUser = mj_require_role(['owner']);
 }
+$isAccountant = strtolower(trim((string) ($authUser['role'] ?? ''))) === 'accountant';
 $pdo = mj_db();
 $action = trim((string) ($_GET['action'] ?? ''));
 
@@ -177,6 +178,9 @@ if ($method === 'GET' && $action === 'bulk_zip') {
     $sql = 'SELECT d.*, p.name AS party_name, p.gstin AS party_gstin, p.address AS party_address
             FROM documents d JOIN parties p ON p.id = d.party_id WHERE 1=1';
     $params = [];
+    if ($isAccountant) {
+        $sql .= " AND d.doc_type = 'invoice'";
+    }
     if ($idsParam !== '') {
         $ids = array_values(array_filter(array_map('intval', explode(',', $idsParam)), fn($x) => $x > 0));
         if (!$ids) {
@@ -186,7 +190,7 @@ if ($method === 'GET' && $action === 'bulk_zip') {
         $sql .= " AND d.id IN ({$ph})";
         $params = $ids;
     } else {
-        if (in_array($type, ['quotation', 'invoice', 'challan', 'vendor_bill'], true)) {
+        if (!$isAccountant && in_array($type, ['quotation', 'invoice', 'challan', 'vendor_bill'], true)) {
             $sql .= ' AND d.doc_type = ?';
             $params[] = $type;
         }
@@ -264,6 +268,9 @@ if ($method === 'GET' && !empty($_GET['id'])) {
     if (!$doc) {
         mj_json(['success' => false, 'error' => 'Document not found.'], 404);
     }
+    if ($isAccountant && ($doc['doc_type'] ?? '') !== 'invoice') {
+        mj_json(['success' => false, 'error' => 'Access denied. Accountant role can only view tax invoices.'], 403);
+    }
 
     $iStmt = $pdo->prepare('SELECT * FROM document_items WHERE document_id = ? ORDER BY sort_order ASC, id ASC');
     $iStmt->execute([$id]);
@@ -284,7 +291,9 @@ if ($method === 'GET') {
         JOIN parties p ON p.id = d.party_id
     ';
     $params = [];
-    if (in_array($type, ['quotation', 'invoice', 'challan', 'vendor_bill'], true)) {
+    if ($isAccountant) {
+        $sql .= " WHERE d.doc_type = 'invoice'";
+    } elseif (in_array($type, ['quotation', 'invoice', 'challan', 'vendor_bill'], true)) {
         $sql .= ' WHERE d.doc_type = ?';
         $params[] = $type;
     }

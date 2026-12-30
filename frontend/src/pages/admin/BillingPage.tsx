@@ -293,13 +293,47 @@ function extractPanFromGstin(gstin?: string): string {
   return "";
 }
 
+function currentMonthISO(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function monthRangeISO(ym: string): { from: string; to: string; label: string } {
+  const [yStr, mStr] = ym.split("-");
+  const y = Number(yStr) || new Date().getFullYear();
+  const m = Number(mStr) || 1;
+  const lastDay = new Date(y, m, 0).getDate();
+  const label = new Date(y, m - 1, 1).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+  });
+  const mm = String(m).padStart(2, "0");
+  return {
+    from: `${y}-${mm}-01`,
+    to: `${y}-${mm}-${String(lastDay).padStart(2, "0")}`,
+    label,
+  };
+}
+
+function shiftMonthISO(ym: string, delta: number): string {
+  const [yStr, mStr] = ym.split("-");
+  const d = new Date(Number(yStr) || 2026, (Number(mStr) || 1) - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
 const BillingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useUserStore((s) => s.user);
   const canEdit = isOwnerRole(user?.role as string);
+  const isAccountant = !canEdit;
+  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
+    currentMonthISO()
+  );
   const [viewMode, setViewMode] = useState<"list" | "create" | "view">("list");
   const [tab, setTab] = useState<"all" | DocType>(
-    (searchParams.get("tab") as "all" | DocType) || "all"
+    isAccountant
+      ? "invoice"
+      : (searchParams.get("tab") as "all" | DocType) || "all"
   );
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
   const [parties, setParties] = useState<PartyRecord[]>([]);
@@ -390,6 +424,10 @@ const BillingPage = () => {
 
   // Sync URL ?tab= changes (e.g. from global search or sidebar)
   useEffect(() => {
+    if (isAccountant) {
+      if (tab !== "invoice") setTab("invoice");
+      return;
+    }
     const paramTab = searchParams.get("tab") as "all" | DocType | null;
     if (
       paramTab &&
@@ -399,13 +437,15 @@ const BillingPage = () => {
       setTab(paramTab);
       setPage(1);
     }
-  }, [searchParams, tab]);
+  }, [searchParams, tab, isAccountant]);
 
-  const loadAll = async (filterTab = tab) => {
+  const activeMonthRange = monthRangeISO(selectedMonth);
+
+  const loadAll = async (filterTab = isAccountant ? "invoice" : tab) => {
     setLoading(true);
     try {
       const [dRes, pRes, mRes, cRes] = await Promise.all([
-        financeApi.list(filterTab),
+        financeApi.list(isAccountant ? "invoice" : filterTab),
         partiesApi.list("all"),
         canEdit ? materialsApi.list() : Promise.resolve({ data: [] as MaterialRecord[] }),
         companyApi.get(),
@@ -583,9 +623,14 @@ const BillingPage = () => {
   const isInterstate = placeOfSupply !== companyState;
 
   const filtered = docs.filter((d) => {
+    if (isAccountant && d.doc_type !== "invoice") return false;
     const iso = (d.doc_date || "").slice(0, 10);
-    if (dateFrom && iso < dateFrom) return false;
-    if (dateTo && iso > dateTo) return false;
+    if (isAccountant) {
+      if (iso < activeMonthRange.from || iso > activeMonthRange.to) return false;
+    } else {
+      if (dateFrom && iso < dateFrom) return false;
+      if (dateTo && iso > dateTo) return false;
+    }
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -3161,8 +3206,12 @@ const BillingPage = () => {
   return (
     <div ref={viewWrapRef} className="space-y-5">
       <PageHeader
-        title="Invoices & Quotes"
-        description="Create GST tax invoices, quotations, delivery challans, and vendor bills with exact A4 printable layouts."
+        title={isAccountant ? "Tax Invoices" : "Invoices & Quotes"}
+        description={
+          isAccountant
+            ? `Month-wise GST tax invoices for ${activeMonthRange.label} — view, print A4 PDF, or download ZIP.`
+            : "Create GST tax invoices, quotations, delivery challans, and vendor bills with exact A4 printable layouts."
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {docs.length > 0 && (
@@ -3206,58 +3255,113 @@ const BillingPage = () => {
         }
       />
 
-      {/* Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label={tab === "all" ? "Total Documents" : `${DOC_LABELS[tab]}s`}
-          value={String(filtered.length)}
-          subtitle={dateFrom || dateTo ? "In selected date range" : "In current view"}
-          icon={FileText}
-          accent="navy"
-        />
-        <StatCard
-          label="Total Value"
-          value={formatINR(summaryTotal)}
-          subtitle="Gross billed amount"
-          icon={Receipt}
-          accent="slate"
-        />
-        <StatCard
-          label="Balance Due"
-          value={formatINR(summaryDue)}
-          subtitle="Unpaid invoices & bills"
-          icon={Clock}
-          accent={summaryDue > 0 ? "orange" : "emerald"}
-          valueClassName={summaryDue > 0 ? "text-[#C2410C]" : "text-[#067647]"}
-        />
-        <StatCard
-          label="Paid Documents"
-          value={String(summaryPaid)}
-          subtitle="Fully settled"
-          icon={CheckCircle2}
-          accent="emerald"
-        />
-      </div>
+      {/* Summary Strip — Accountant sees ONLY month-wise invoice count (no lifetime totals) */}
+      {isAccountant ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <StatCard
+            label={`Invoices (${activeMonthRange.label})`}
+            value={String(filtered.length)}
+            subtitle="Tax invoices in selected month"
+            icon={FileText}
+            accent="navy"
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            label={tab === "all" ? "Total Documents" : `${DOC_LABELS[tab]}s`}
+            value={String(filtered.length)}
+            subtitle={dateFrom || dateTo ? "In selected date range" : "In current view"}
+            icon={FileText}
+            accent="navy"
+          />
+          <StatCard
+            label="Total Value"
+            value={formatINR(summaryTotal)}
+            subtitle="Gross billed amount"
+            icon={Receipt}
+            accent="slate"
+          />
+          <StatCard
+            label="Balance Due"
+            value={formatINR(summaryDue)}
+            subtitle="Unpaid invoices & bills"
+            icon={Clock}
+            accent={summaryDue > 0 ? "orange" : "emerald"}
+            valueClassName={summaryDue > 0 ? "text-[#C2410C]" : "text-[#067647]"}
+          />
+          <StatCard
+            label="Paid Documents"
+            value={String(summaryPaid)}
+            subtitle="Fully settled"
+            icon={CheckCircle2}
+            accent="emerald"
+          />
+        </div>
+      )}
 
-      {/* Toolbar: Tabs + From/To Date Filter + Search + Bulk ZIP */}
+      {/* Toolbar: Tabs (Owner) / Month Picker (Accountant) + Search + Bulk ZIP */}
       <div className="space-y-3">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <SegmentedTabs
-            items={TAB_ITEMS}
-            value={tab}
-            onChange={(key) => {
-              const nextTab = key as "all" | DocType;
-              setTab(nextTab);
-              setSelectedIds([]);
-              setPage(1);
-              const next = new URLSearchParams(searchParams);
-              if (nextTab === "all") next.delete("tab");
-              else next.set("tab", nextTab);
-              setSearchParams(next, { replace: true });
-            }}
-          />
+          {isAccountant ? (
+            <div className="inline-flex items-center gap-1.5 bg-white border border-[#DDE5F0] rounded-lg px-2 h-9 w-fit">
+              <button
+                type="button"
+                aria-label="Previous month"
+                onClick={() => {
+                  setSelectedMonth((m) => shiftMonthISO(m, -1));
+                  setSelectedIds([]);
+                  setPage(1);
+                }}
+                className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-[#EAF2FD] hover:text-[#1558B0] font-bold"
+              >
+                ‹
+              </button>
+              <input
+                type="month"
+                aria-label="Select invoice month"
+                value={selectedMonth}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setSelectedMonth(e.target.value);
+                    setSelectedIds([]);
+                    setPage(1);
+                  }
+                }}
+                className="text-xs font-semibold text-[#0F172A] bg-transparent focus:outline-none px-1"
+              />
+              <button
+                type="button"
+                aria-label="Next month"
+                onClick={() => {
+                  setSelectedMonth((m) => shiftMonthISO(m, 1));
+                  setSelectedIds([]);
+                  setPage(1);
+                }}
+                className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-[#EAF2FD] hover:text-[#1558B0] font-bold"
+              >
+                ›
+              </button>
+            </div>
+          ) : (
+            <SegmentedTabs
+              items={TAB_ITEMS}
+              value={tab}
+              onChange={(key) => {
+                const nextTab = key as "all" | DocType;
+                setTab(nextTab);
+                setSelectedIds([]);
+                setPage(1);
+                const next = new URLSearchParams(searchParams);
+                if (nextTab === "all") next.delete("tab");
+                else next.set("tab", nextTab);
+                setSearchParams(next, { replace: true });
+              }}
+            />
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
+            {!isAccountant && (
             <div className="flex items-center gap-1.5 bg-white border border-[#DDE5F0] rounded-lg px-2 h-9">
               <span className="text-[11px] font-semibold text-slate-500">From</span>
               <input
@@ -3297,6 +3401,7 @@ const BillingPage = () => {
                 </button>
               )}
             </div>
+            )}
 
             <div className="relative w-full sm:w-56">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -3321,12 +3426,20 @@ const BillingPage = () => {
                 href={financeApi.bulkZipUrl(
                   selectedIds.length > 0
                     ? { ids: selectedIds }
+                    : isAccountant
+                    ? {
+                        type: "invoice",
+                        from: activeMonthRange.from,
+                        to: activeMonthRange.to,
+                      }
                     : { type: tab, from: dateFrom, to: dateTo }
                 )}
               >
                 <FileArchive className="w-4 h-4" />
                 {selectedIds.length > 0
                   ? `ZIP (${selectedIds.length})`
+                  : isAccountant
+                  ? "ZIP Month"
                   : dateFrom || dateTo
                   ? "ZIP Range"
                   : "Download ZIP"}

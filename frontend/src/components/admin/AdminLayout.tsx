@@ -238,7 +238,10 @@ const AdminLayout = () => {
   const activeItem = NAV_GROUPS.flatMap((g) =>
     g.items.flatMap((i) => (i.children ? i.children : [i]))
   ).find((i) => isActive(i.path));
-  const activeTitle = activeItem?.name || "Admin Portal";
+  const activeTitle =
+    !isOwner && activeItem?.path === "/admin/invoices"
+      ? "Tax Invoices"
+      : activeItem?.name || "Admin Portal";
 
   const displayName =
     (user?.displayName as string) || (user?.name as string) || "Admin";
@@ -511,7 +514,9 @@ const AdminLayout = () => {
                         )}
                       />
                       <span className={cn("truncate", collapsed && "lg:hidden")}>
-                        {item.name}
+                        {!isOwner && item.path === "/admin/invoices"
+                          ? "Tax Invoices"
+                          : item.name}
                       </span>
                     </Link>
                   );
