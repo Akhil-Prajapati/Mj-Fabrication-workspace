@@ -238,15 +238,15 @@
     print-color-adjust: exact !important;
   }
   .zybra-print-sheet {
-    border-color: #000000 !important;
     box-shadow: none !important;
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
     page-break-inside: avoid;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   .zybra-print-bar {
-    background-color: #5aa9f8 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

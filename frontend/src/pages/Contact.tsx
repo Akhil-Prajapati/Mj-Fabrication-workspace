@@ -34,8 +34,9 @@ const Contact = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Contact MJ Fabrication | Steel Fabrication Quotes for Houston & DFW"
-        description="Send drawings or RFQs for custom steel fabrication, structural steel components, metal buildings & commercial canopies. Serving Houston and Dallas–Fort Worth, Texas inquiries from our manufacturing base in India."
+        title="Get 2027 Steel Fabrication Quote & Year-End Offers | MJ Fabrication"
+        description="Claim New Year 2027 early-booking offers! Send drawings or RFQs for custom steel fabrication, structural steel components, metal buildings & canopies. Houston, DFW & India quotes within 24 hours."
+        keywords="steel fabrication quote 2027, new year 2027 fabrication offer, year end discount steelwork Ahmedabad, request RFQ structural steel Texas, WhatsApp steel fabrication quote"
         canonicalUrl="https://mjfabrication.in/contact"
         jsonLd={contactJsonLd}
       />

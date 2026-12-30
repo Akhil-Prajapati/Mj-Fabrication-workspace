@@ -12,6 +12,7 @@ const Footer = () => {
   const copyGst = async () => {
     try {
       await navigator.clipboard.writeText(COMPANY.gstin);
+      trackEvent("click_copy_gst", { source: "footer" });
       setCopyStatus("copied");
       window.setTimeout(() => setCopyStatus("idle"), 1800);
     } catch {
@@ -99,6 +100,12 @@ const Footer = () => {
                       href={profile.href}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackEvent("click_social_profile", {
+                          source: "footer",
+                          label: profile.label,
+                        })
+                      }
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-[#E2E8F0] hover:text-white transition-colors"
                     >
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${profile.iconClass}`} />

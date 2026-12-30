@@ -38,8 +38,9 @@ const About = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="About MJ Fabrication | India Manufacturing Base for US & Global Buyers"
-        description="Established in 2003 in Ahmedabad, India. Learn how MJ Fabrication manufactures steel structures and custom metal assemblies alongside engineering design partner D&K Scientific for Houston, Dallas–Fort Worth & global inquiries."
+        title="About MJ Fabrication | 2027 India Steel Manufacturing & D&K Scientific CAD"
+        description="Established in 2003 in Ahmedabad, India — now entering 2027 with 23+ years of steel fabrication excellence. Partnered with D&K Scientific (CAD & engineering) for Houston, Dallas–Fort Worth & India buyers."
+        keywords="about MJ Fabrication, Ahmedabad steel fabrication workshop 2027, India steel exporter Texas, D&K Scientific CAD partner, GST registered fabrication Gujarat"
         canonicalUrl="https://mjfabrication.in/about"
         jsonLd={aboutJsonLd}
       />

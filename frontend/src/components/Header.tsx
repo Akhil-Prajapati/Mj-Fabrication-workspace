@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Building2, ChevronDown, Factory, Mail, MessageCircle, Wrench } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
+import { NewYear2027TopBar } from "./home/NewYear2027";
 import {
   ExpandingActionButton,
   MorphMenuIcon,
@@ -91,6 +92,7 @@ const Header = () => {
           : "bg-white border-b border-[#E5ECF5]"
       }`}
     >
+      <NewYear2027TopBar />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-[74px] gap-4">
           {/* Original MJ Logo — transparent background, taller & crisp */}

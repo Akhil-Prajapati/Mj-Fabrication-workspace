@@ -101,8 +101,9 @@ const Gallery = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Steel Fabrication Portfolio & 3D Studio | MJ Fabrication"
-        description="Review industrial sheds, metal canopies, structural steelwork, storage racks, gates, railings & interactive 3D models manufactured in India by MJ Fabrication for commercial and export buyers."
+        title="Steel Fabrication Portfolio & 3D Studio 2027 | MJ Fabrication"
+        description="Browse 2027 showcase of industrial sheds, metal canopies, structural steelwork, storage racks, gates, railings & interactive 3D models manufactured in India by MJ Fabrication for commercial and export buyers."
+        keywords="steel fabrication portfolio 2027, industrial shed photos Gujarat, metal canopy designs 2027, custom steel gates railings 2027, 3D steel structure viewer, MJ Fabrication gallery"
         canonicalUrl="https://mjfabrication.in/gallery"
         jsonLd={galleryJsonLd}
       />

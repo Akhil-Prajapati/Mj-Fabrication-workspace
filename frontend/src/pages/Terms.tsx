@@ -2,6 +2,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { COMPANY } from "@/data/companyData";
+import { trackEvent } from "@/lib/analytics";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
@@ -74,13 +75,21 @@ const Terms = () => (
             </li>
             <li>
               <strong className="text-[#0F172A]">Phone / WhatsApp:</strong>{" "}
-              <a href={`tel:+${COMPANY.phoneRaw}`} className="text-[#1558B0] hover:underline">
+              <a
+                href={`tel:+${COMPANY.phoneRaw}`}
+                onClick={() => trackEvent("click_phone", { source: "terms_page" })}
+                className="text-[#1558B0] hover:underline"
+              >
                 {COMPANY.phoneDisplay}
               </a>
             </li>
             <li>
               <strong className="text-[#0F172A]">Email:</strong>{" "}
-              <a href={`mailto:${COMPANY.email}`} className="text-[#1558B0] hover:underline">
+              <a
+                href={`mailto:${COMPANY.email}`}
+                onClick={() => trackEvent("click_email", { source: "terms_page" })}
+                className="text-[#1558B0] hover:underline"
+              >
                 {COMPANY.email}
               </a>
             </li>

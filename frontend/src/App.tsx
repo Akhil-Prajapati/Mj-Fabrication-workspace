@@ -60,10 +60,17 @@ const RouteTracker = () => {
     const isAdmin = location.pathname.startsWith("/admin");
     if (isAdmin) {
       document.documentElement.dataset.adminUi = "true";
-    } else {
-      delete document.documentElement.dataset.adminUi;
-      trackPageView(`${location.pathname}${location.search}`);
+      return;
     }
+    delete document.documentElement.dataset.adminUi;
+    const fullPath = `${location.pathname}${location.search}`;
+    // Wait a frame so route <SEO> updates document.title before logging page_view
+    const rafId = window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        trackPageView(fullPath, document.title);
+      }, 0);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [location.pathname, location.search]);
   return null;
 };

@@ -62,8 +62,9 @@ const Services = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Steel Fabrication Services for Houston, DFW & Global Buyers | MJ Fabrication"
-        description="Structural steel components, industrial sheds, metal buildings, commercial canopies, storage racks & custom weldments — CAD design by D&K Scientific, manufactured in India by MJ Fabrication for Houston and Dallas–Fort Worth inquiries."
+        title="Steel Fabrication Services 2027 | Houston, DFW & India | MJ Fabrication"
+        description="2027 structural steel components, industrial sheds, metal buildings, commercial canopies, storage racks & custom weldments. Q1 2027 booking offers open — CAD design by D&K Scientific, manufactured in India by MJ Fabrication."
+        keywords="steel fabrication services 2027, industrial shed fabrication 2027, petrol pump canopy rates 2027, warehouse storage racks 2027, metal building framing Texas, fabrication sale 2027 Gujarat, MJ Fabrication"
         canonicalUrl="https://mjfabrication.in/services"
         jsonLd={servicesJsonLd}
       />

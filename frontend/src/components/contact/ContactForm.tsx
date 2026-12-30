@@ -40,6 +40,10 @@ const ContactForm = () => {
   const [showCustomProjectType, setShowCustomProjectType] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const lastAppliedScopeRef = useRef<string | null>(null);
+  const campaignParam = searchParams.get("campaign") || "";
+  const offerParam = searchParams.get("offer") || "";
+  const isNewYearCampaign =
+    campaignParam === "new-year-2027" || campaignParam === "year-end-2026";
 
   useEffect(() => {
     const unitParam = searchParams.get("unit");
@@ -99,6 +103,9 @@ const ContactForm = () => {
     const unitLabel = unitSystem === "imperial" ? "Imperial (in / ft)" : "Metric (mm / m)";
     const cadLabel = cadFormats.length > 0 ? cadFormats.join(", ") : "";
     const metaLines = [
+      isNewYearCampaign
+        ? `Campaign: New Year 2027 Offer${offerParam ? ` (${offerParam})` : ""}`
+        : "",
       `Units: ${unitLabel}`,
       cadLabel ? `Drawing / CAD format(s): ${cadLabel}` : "",
     ].filter(Boolean);
@@ -176,7 +183,10 @@ const ContactForm = () => {
       `• *Work Type:* ${getProjectLabel()}\n` +
       `• *Details:* ${buildEnrichedDescription()}\n` +
       `• *Budget:* ${formData.budgetRange || "To discuss"}`;
-    trackEvent("click_whatsapp", { source: "contact_form" });
+    trackEvent("click_whatsapp", {
+      source: "contact_form",
+      campaign: isNewYearCampaign ? "new-year-2027" : undefined,
+    });
     window.open(COMPANY.buildWhatsAppUrl(message), "_blank", "noopener,noreferrer");
     if (!skipBackend) submitToBackend(false);
   };
@@ -199,11 +209,15 @@ const ContactForm = () => {
       `• Work Type: ${getProjectLabel()}\n` +
       `• Details:\n${buildEnrichedDescription()}\n\n` +
       `Thank you,\n${formData.name}`;
-    trackEvent("click_email", { source: "contact_form" });
-    window.open(
-      COMPANY.buildMailtoUrl(`Quote Request: ${getProjectLabel()}`, body),
-      "_self"
-    );
+    trackEvent("click_email", {
+      source: "contact_form",
+      campaign: isNewYearCampaign ? "new-year-2027" : undefined,
+    });
+    const mailtoHref = COMPANY.buildMailtoUrl(`Quote Request: ${getProjectLabel()}`, body);
+    // Defer mailto navigation briefly so beacon hit flushes cleanly in all browsers
+    window.setTimeout(() => {
+      window.location.href = mailtoHref;
+    }, 60);
     if (!skipBackend) submitToBackend(false);
   };
 
@@ -269,6 +283,12 @@ const ContactForm = () => {
   return (
     <div className="bg-white border border-[#DDE5F0] rounded-3xl overflow-hidden shadow-sm">
       <div className="bg-[#1558B0] text-white p-7 sm:p-9">
+        {isNewYearCampaign && (
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F59E0B]/20 border border-[#FBBF24]/50 text-[#FEF3C7] text-[11px] font-bold uppercase tracking-wider mb-3">
+            <span>New Year 2027 Offer Applied</span>
+            {offerParam ? <span>· {offerParam}</span> : null}
+          </div>
+        )}
         <h2 className="font-display text-2xl sm:text-3xl font-extrabold">
           Request a Free Quote
         </h2>

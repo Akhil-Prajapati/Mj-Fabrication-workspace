@@ -6,6 +6,12 @@
 
 **Contact:** [mjfabworld62@gmail.com](mailto:mjfabworld62@gmail.com) | [+91 97129 29748](tel:+919712929748) | Mon–Sun, 9:00 AM – 7:00 PM IST
 
+## New Year 2027 Early-Booking Offers (Through Jan 31, 2027)
+- **Industrial Sheds & Metal Buildings:** Lock 2026 fabrication labour rates for Q1 2027 workshop slots.
+- **Commercial Canopies, Parking Shades & Gazebos:** Free site measurement across Ahmedabad & Gujarat.
+- **Texas / Export CAD-to-Fab Orders:** Complimentary 2D/3D CAD review via D&K Scientific before cutting begins.
+- **Claim Offer:** https://mjfabrication.in/contact?campaign=new-year-2027
+
 ## Target US B2B Markets
 - **[Houston, Texas Steel Fabrication](https://mjfabrication.in/houston-texas-steel-fabrication)** — Industrial sheds, custom weldments, brackets, flanges, racks, canopies & metal building components for Greater Houston buyers.
 - **[Dallas–Fort Worth Steel Fabrication](https://mjfabrication.in/dallas-fort-worth-steel-fabrication)** — Commercial canopies, metal building framing, warehouse storage racks, railings, stairs, doors & gates for DFW buyers.

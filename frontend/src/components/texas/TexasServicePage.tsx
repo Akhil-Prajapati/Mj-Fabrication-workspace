@@ -93,8 +93,9 @@ export const TexasServicePage = ({ config }: { config: TexasMarketConfig }) => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title={config.seoTitle}
-        description={config.seoDescription}
+        title={`${config.seoTitle.replace(" | MJ Fabrication", "")} (2027) | MJ Fabrication`}
+        description={`${config.seoDescription} Q1 2027 CAD-to-fabrication slots and complimentary drawing review open.`}
+        keywords={`${config.regionFull} steel fabrication 2027, Q1 2027 offshore steel fabrication India, structural steel ${config.regionShort} 2027, custom weldments export Texas, metal building framing 2027, D&K Scientific CAD`}
         canonicalUrl={canonicalUrl}
         jsonLd={jsonLd}
       />

@@ -15,6 +15,7 @@ import {
   Mail,
   MessageCircle,
   MoreHorizontal,
+  Palette,
   Pencil,
   Plus,
   PlusCircle,
@@ -80,6 +81,14 @@ import { EmptyState } from "@/components/admin/EmptyState";
 import { TableRowsSkeleton } from "@/components/admin/LoadingState";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DatePickerField } from "@/components/admin/DatePickerField";
+import { InvoiceTemplateEditor } from "@/components/admin/InvoiceTemplateEditor";
+import {
+  borderWidthToPx,
+  fontFamilyToCss,
+  loadInvoiceTemplate,
+  saveInvoiceTemplate,
+  type InvoiceTemplateConfig,
+} from "@/components/admin/invoiceTemplate";
 
 const DOC_LABELS: Record<DocType, string> = {
   quotation: "Quotation",
@@ -348,6 +357,28 @@ const BillingPage = () => {
 
   // Full-page Print / View state
   const [viewDoc, setViewDoc] = useState<DocumentDetail | null>(null);
+  const [invoiceTemplate, setInvoiceTemplate] = useState<InvoiceTemplateConfig>(
+    () => loadInvoiceTemplate()
+  );
+  const [showTemplateEditor, setShowTemplateEditor] = useState(false);
+  const [simulatePrint, setSimulatePrint] = useState(false);
+
+  const handleUpdateTemplate = (next: InvoiceTemplateConfig) => {
+    setInvoiceTemplate(next);
+    saveInvoiceTemplate(next);
+  };
+
+  // Sync dynamic @page print margin with user's template setting
+  useEffect(() => {
+    const styleId = "mj-print-page-style";
+    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = styleId;
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `@page { size: A4 portrait; margin: ${invoiceTemplate.paperMarginMm}mm; }`;
+  }, [invoiceTemplate.paperMarginMm]);
 
   // Delete confirm dialog
   const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
@@ -2040,20 +2071,47 @@ const BillingPage = () => {
     );
     const primaryRate = uniqueRates.length === 1 ? uniqueRates[0] : 18;
     const halfPrimaryRate = primaryRate / 2;
-    const totalRowsFiller = Math.max(0, 10 - viewDoc.items.length);
+    const tpl = invoiceTemplate;
+    const borderPx = borderWidthToPx(tpl.borderWidth);
+    const borderSpec = `${borderPx} ${tpl.borderStyle} ${tpl.borderColor}`;
+    const thinDividerSpec = `1px ${tpl.borderStyle} ${tpl.borderColor}`;
+    const cellPadY =
+      tpl.density === "compact"
+        ? "py-1"
+        : tpl.density === "spacious"
+        ? "py-2.5"
+        : "py-1.5";
+    const totalRowsFiller = Math.max(0, tpl.minFillerRows - viewDoc.items.length);
     const viewDue = Math.max(
       0,
       Number(viewDoc.grand_total) - Number(viewDoc.paid_amount)
     );
+    const hideChrome = simulatePrint;
+
+    // Count active columns for dynamic spanning
+    const itemColsCount =
+      4 +
+      (tpl.showHsn ? 1 : 0) +
+      (tpl.showDiscountCol ? 1 : 0) +
+      (tpl.showGstRateCol ? 1 : 0);
 
     return (
-      <div ref={viewWrapRef} className="-m-4 sm:-m-6 print:m-0 min-h-[calc(100vh-4rem)] bg-[#F2F4F8] print:bg-white">
-        {/* Exact Zybra Minimal Top Action Bar (hidden when printing) */}
+      <div
+        ref={viewWrapRef}
+        className={`-m-4 sm:-m-6 print:m-0 min-h-[calc(100vh-4rem)] ${
+          hideChrome ? "bg-white" : "bg-[#F2F4F8]"
+        } print:bg-white`}
+      >
+        {/* Minimal Top Action Bar (hidden when printing) */}
         <div className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 bg-white border-b border-[#E2E8F0] print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setViewMode("list")}
+              onClick={() => {
+                setShowTemplateEditor(false);
+                setSimulatePrint(false);
+                setViewMode("list");
+              }}
               aria-label="Back to list"
               title="Back"
               className="w-9 h-9 rounded-lg flex items-center justify-center text-[#1558B0] hover:bg-[#EAF2FD] transition-colors shrink-0"
@@ -2072,8 +2130,23 @@ const BillingPage = () => {
             </div>
           </div>
 
-          {/* Joined Zybra segmented action strip */}
-          <div className="inline-flex items-center bg-white border border-[#D8E1EC] rounded-md divide-x divide-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="flex items-center gap-2">
+            {/* Template Designer Trigger */}
+            <button
+              type="button"
+              onClick={() => setShowTemplateEditor((v) => !v)}
+              className={`h-9 px-3 rounded-md border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${
+                showTemplateEditor
+                  ? "bg-[#1558B0] text-white border-[#1558B0]"
+                  : "bg-white text-[#1558B0] border-[#D8E1EC] hover:bg-[#EAF2FD]"
+              }`}
+            >
+              <Palette className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Customize</span>
+            </button>
+
+            {/* Joined segmented action strip */}
+            <div className="inline-flex items-center bg-white border border-[#D8E1EC] rounded-md divide-x divide-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
             <button
               type="button"
               title="Edit"
@@ -2211,6 +2284,13 @@ const BillingPage = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48 bg-white">
                 <DropdownMenuItem
+                  onClick={() => setShowTemplateEditor(true)}
+                  className="gap-2 text-xs cursor-pointer"
+                >
+                  <Palette className="w-3.5 h-3.5" />
+                  Customize Template
+                </DropdownMenuItem>
+                <DropdownMenuItem
                   onClick={() => openEditPage(viewDoc.id)}
                   className="gap-2 text-xs cursor-pointer"
                 >
@@ -2255,337 +2335,696 @@ const BillingPage = () => {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+          </div>
         </div>
 
-        {/* Exact Zybra Paper Showcase Frame (padding + soft shadow on screen; strips clean on print) */}
-        <div className="py-7 px-3 sm:px-6 print:p-0">
-          <div className="max-w-[860px] mx-auto bg-white p-5 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.09)] relative print:max-w-none print:mx-0 print:p-0 print:shadow-none">
+        {/* Workspace Split: Live Paper Showcase + Docked Editable Template Designer */}
+        <div className="flex flex-col lg:flex-row items-stretch print:block">
+        <div className="flex-1 min-w-0 py-7 px-3 sm:px-6 print:p-0">
+          <div
+            className={`max-w-[860px] mx-auto bg-white relative print:max-w-none print:mx-0 print:p-0 print:shadow-none ${
+              hideChrome
+                ? "p-2 sm:p-4 shadow-none"
+                : "p-5 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.09)]"
+            }`}
+          >
             {/* Screen-only diagonal status ribbon pinned to outer white paper corner */}
-            {(() => {
-              const isOverdue =
-                ["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
-                viewDoc.status !== "paid" &&
-                Number(viewDoc.grand_total) > Number(viewDoc.paid_amount) &&
-                viewDoc.due_date &&
-                viewDoc.due_date.slice(0, 10) < todayISO();
-              const label = isOverdue
-                ? "Overdue"
-                : viewDoc.status === "paid"
-                ? "Paid"
-                : viewDoc.status === "partially_paid"
-                ? "Partial"
-                : viewDoc.status === "unpaid"
-                ? "Unpaid"
-                : viewDoc.status === "converted"
-                ? "Converted"
-                : viewDoc.status === "sent"
-                ? "Sent"
-                : viewDoc.status === "draft"
-                ? "Draft"
-                : viewDoc.status;
-              const bg = isOverdue
-                ? "bg-[#DC2626]"
-                : viewDoc.status === "paid"
-                ? "bg-[#15803D]"
-                : viewDoc.status === "partially_paid"
-                ? "bg-[#D97706]"
-                : viewDoc.status === "unpaid"
-                ? "bg-[#C2410C]"
-                : viewDoc.status === "sent"
-                ? "bg-[#1558B0]"
-                : "bg-slate-600";
-              return (
+            {!hideChrome &&
+              (() => {
+                const isOverdue =
+                  ["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
+                  viewDoc.status !== "paid" &&
+                  Number(viewDoc.grand_total) > Number(viewDoc.paid_amount) &&
+                  viewDoc.due_date &&
+                  viewDoc.due_date.slice(0, 10) < todayISO();
+                const label = isOverdue
+                  ? "Overdue"
+                  : viewDoc.status === "paid"
+                  ? "Paid"
+                  : viewDoc.status === "partially_paid"
+                  ? "Partial"
+                  : viewDoc.status === "unpaid"
+                  ? "Unpaid"
+                  : viewDoc.status === "converted"
+                  ? "Converted"
+                  : viewDoc.status === "sent"
+                  ? "Sent"
+                  : viewDoc.status === "draft"
+                  ? "Draft"
+                  : viewDoc.status;
+                const bg = isOverdue
+                  ? "bg-[#DC2626]"
+                  : viewDoc.status === "paid"
+                  ? "bg-[#15803D]"
+                  : viewDoc.status === "partially_paid"
+                  ? "bg-[#D97706]"
+                  : viewDoc.status === "unpaid"
+                  ? "bg-[#C2410C]"
+                  : viewDoc.status === "sent"
+                  ? "bg-[#1558B0]"
+                  : "bg-slate-600";
+                return (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none select-none overflow-hidden w-28 h-28 absolute top-0 left-0 z-10 print:hidden"
+                  >
+                    <div
+                      className={`${bg} text-white text-[10.5px] font-bold tracking-wide text-center py-1 w-36 -rotate-45 -translate-x-9 translate-y-5 shadow-sm`}
+                    >
+                      {label}
+                    </div>
+                  </div>
+                );
+              })()}
+            <div
+              className="zybra-print-sheet bg-white relative overflow-hidden leading-[1.35]"
+              style={{
+                border: tpl.showOuterBorder ? borderSpec : "none",
+                borderRadius: `${tpl.cornerRadius}px`,
+                color: tpl.bodyTextColor,
+                fontFamily: fontFamilyToCss(tpl.fontFamily),
+                fontSize: `${tpl.fontSize}px`,
+              }}
+            >
+              {/* Optional printable diagonal watermark */}
+              {tpl.showWatermark && tpl.watermarkText.trim() && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none select-none overflow-hidden w-28 h-28 absolute top-0 left-0 z-10 print:hidden"
+                  className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0 overflow-hidden"
                 >
-                  <div
-                    className={`${bg} text-white text-[10.5px] font-bold tracking-wide text-center py-1 w-36 -rotate-45 -translate-x-9 translate-y-5 shadow-sm`}
+                  <span
+                    className="font-extrabold uppercase tracking-[0.22em] -rotate-[32deg] whitespace-nowrap"
+                    style={{
+                      fontSize: "clamp(42px, 8vw, 76px)",
+                      color: tpl.accentColor,
+                      opacity: 0.08,
+                    }}
                   >
-                    {label}
-                  </div>
+                    {tpl.watermarkText}
+                  </span>
                 </div>
-              );
-            })()}
-            <div className="zybra-print-sheet bg-white border border-black text-black font-sans text-[11px] leading-[1.35]">
-            {/* Top Header (Balanced Logo + Company Details + Doc Type) */}
-            <div className="px-3.5 pt-3 pb-3 flex justify-between items-start gap-3 border-b border-black">
-              <div className="flex items-center gap-4 min-w-0 flex-1">
-                <div className="shrink-0 flex items-center justify-center pr-1">
-                  <img
-                    src="/images/mj-logo-clean.webp"
-                    alt="MJ Fabrication"
-                    className="h-11 w-auto object-contain block"
-                  />
-                </div>
-                <div className="space-y-0.5 min-w-0">
-                  <h1 className="text-[20px] font-bold tracking-tight leading-tight uppercase">
-                    {company?.business_name || "MJ FABRICATION"}
-                  </h1>
-                  {company?.address && (
-                    <p className="text-[10.5px] whitespace-pre-line leading-[1.32] text-slate-900">
-                      {company.address}
-                    </p>
-                  )}
-                  <p className="text-[10.5px]">
-                    {company?.phone ? `M: ${company.phone}` : ""}
-                    {company?.phone && company?.email ? " , " : ""}
-                    {company?.email ? `Email: ${company.email}` : ""}
-                  </p>
-                  <p className="text-[10.5px]">
-                    {company?.gstin ? (
-                      <span className="font-bold">GSTIN: {company.gstin}</span>
-                    ) : null}
-                    {company?.gstin && companyPan ? " , " : ""}
-                    {companyPan ? <span>PAN: {companyPan}</span> : null}
-                  </p>
-                </div>
-              </div>
-              <div className="text-right text-[12px] font-semibold pt-0.5 shrink-0">
-                {PRINT_TITLES[viewDoc.doc_type]}
-              </div>
-            </div>
+              )}
 
-            {/* Bill To & Doc Meta */}
-            <div className="grid grid-cols-2 border-b border-black">
-              <div className="border-r border-black">
-                <div className="zybra-print-bar bg-[#E3E7FF] text-black font-semibold text-[11px] px-2 py-0.5 border-b border-black">
-                  {viewDoc.doc_type === "vendor_bill" ? "Vendor" : "Bill To"}
-                </div>
-                <div className="px-2 py-1.5 space-y-0.5 text-[11px] leading-[1.32]">
-                  <p className="font-bold text-[11.5px]">{viewDoc.party_name}</p>
-                  {viewDoc.party_company &&
-                    viewDoc.party_company.trim().toLowerCase() !==
-                      (viewDoc.party_name || "").trim().toLowerCase() && (
-                      <p>{viewDoc.party_company}</p>
-                    )}
-                  {viewDoc.party_address && (
-                    <p className="whitespace-pre-line text-[10.5px]">
-                      {viewDoc.party_address}
-                    </p>
-                  )}
-                  {partyPan && <p className="text-[10.5px]">PAN: {partyPan}</p>}
-                  <p className="font-bold">
-                    Place of Supply: {posStateName} ({viewDoc.place_of_supply})
-                  </p>
-                  {viewDoc.party_gstin && (
-                    <p className="font-bold">GSTIN: {viewDoc.party_gstin}</p>
-                  )}
-                  {viewDoc.site_name && (
-                    <p>
-                      <span className="font-semibold">Site:</span>{" "}
-                      {viewDoc.site_name}
-                    </p>
-                  )}
-                </div>
-              </div>
+              {/* Split-accent top stripe when headerLayout is split-accent */}
+              {tpl.headerLayout === "split-accent" && (
+                <div
+                  className="zybra-print-bar h-2 w-full"
+                  style={{ backgroundColor: tpl.accentColor }}
+                />
+              )}
 
-              <div className="px-2.5 py-2 space-y-0.5 text-[11px] leading-[1.35]">
-                <p>
-                  <span className="font-bold">
-                    {PRINT_TITLES[viewDoc.doc_type]} No:
-                  </span>{" "}
-                  {viewDoc.doc_number}
-                </p>
-                <p>
-                  <span className="font-bold">
-                    {PRINT_TITLES[viewDoc.doc_type]} Date:
-                  </span>{" "}
-                  {formatDMY(viewDoc.doc_date)}
-                </p>
-                <p>
-                  <span className="font-bold">Payment Terms:</span> Due on Receipt
-                </p>
-                <p>
-                  <span className="font-bold">
-                    {PRINT_TITLES[viewDoc.doc_type]} Due Date:
-                  </span>{" "}
-                  {formatDMY(viewDoc.due_date)}
-                </p>
-              </div>
-            </div>
-
-            {/* Line Items Table — exact 6 Zybra columns */}
-            <table className="w-full border-collapse table-fixed">
-              <thead>
-                <tr className="zybra-print-bar bg-[#5AA9F8] text-black border-b border-black text-[11px] font-bold">
-                  <th className="border-r border-black px-1.5 py-1 text-left w-[4.5%]">
-                    Sr.
-                  </th>
-                  <th className="border-r border-black px-2 py-1 text-center w-[35.5%]">
-                    Item &amp; Description
-                  </th>
-                  <th className="border-r border-black px-1.5 py-1 text-center w-[13%]">
-                    HSN / SAC
-                  </th>
-                  <th className="border-r border-black px-1.5 py-1 text-center w-[14%]">
-                    Qty
-                  </th>
-                  <th className="border-r border-black px-1.5 py-1 text-center w-[16%]">
-                    Rate
-                  </th>
-                  <th className="px-2 py-1 text-center w-[17%]">
-                    Amount
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {viewDoc.items.map((it, idx) => {
-                  const base = Number(it.quantity) * Number(it.rate);
-                  const taxable = Number(
-                    it.taxable_amount ??
-                      base * (1 - Number(it.discount_percent || 0) / 100)
-                  );
-                  return (
-                    <tr key={it.id} className="text-[11px] align-top">
-                      <td className="border-r border-black px-1.5 py-1.5 text-left">
-                        {idx + 1}
-                      </td>
-                      <td className="border-r border-black px-2 py-1.5">
-                        <div className="font-normal">{it.item_name}</div>
-                        {it.description && (
-                          <div className="text-[10px] text-slate-700 mt-0.5">
-                            {it.description}
-                          </div>
-                        )}
-                      </td>
-                      <td className="border-r border-black px-1.5 py-1.5 text-center">
-                        {it.hsn_code || ""}
-                      </td>
-                      <td className="border-r border-black px-1.5 py-1.5 text-right tabular-nums whitespace-nowrap">
-                        {Number(it.quantity).toFixed(2)}{" "}
-                        <span className="text-[8.5px] uppercase font-medium">
-                          {it.unit}
-                        </span>
-                      </td>
-                      <td className="border-r border-black px-2 py-1.5 text-right tabular-nums">
-                        {formatPlainAmount(Number(it.rate))}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums">
-                        {formatPlainAmount(taxable)}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {/* Tall empty spacer matching Zybra A4 body height */}
-                {Array.from({ length: totalRowsFiller }).map((_, i) => (
-                  <tr key={`pad-${i}`} className="h-[34px]">
-                    <td className="border-r border-black" />
-                    <td className="border-r border-black" />
-                    <td className="border-r border-black" />
-                    <td className="border-r border-black" />
-                    <td className="border-r border-black" />
-                    <td />
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="zybra-print-bar bg-[#5AA9F8] text-black font-bold border-y border-black text-[11px]">
-                  <td className="border-r border-black px-1.5 py-0.5" />
-                  <td className="border-r border-black px-2 py-0.5">
-                    Total
-                  </td>
-                  <td className="border-r border-black px-1.5 py-0.5" />
-                  <td className="border-r border-black px-1.5 py-0.5 text-right tabular-nums">
-                    {totalQty.toFixed(2)}
-                  </td>
-                  <td className="border-r border-black px-1.5 py-0.5" />
-                  <td className="px-2 py-0.5 text-right tabular-nums whitespace-nowrap">
-                    ₹ {formatPlainAmount(viewDoc.taxable_total)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-
-            {/* Bottom Split Section */}
-            <div className="grid grid-cols-12">
-              <div className="col-span-7 px-2 py-1.5 space-y-2 border-r border-black text-[10.5px] leading-[1.35]">
-                <div>
-                  <p className="font-bold text-[11px]">Total in words:</p>
-                  <p>{inrWords(viewDoc.grand_total)}</p>
-                </div>
-
-                {company?.bank_name && (
-                  <div className="pt-0.5">
-                    <p className="font-bold">Bank Details:</p>
-                    <p>Bank Name: {company.bank_name}</p>
-                    <p>Account Number: {company.bank_account}</p>
-                    <p>IFSC: {company.bank_ifsc}</p>
-                  </div>
-                )}
-
-                <div className="pt-0.5">
-                  <p className="font-bold">Notes:</p>
-                  <p className="whitespace-pre-line">
-                    {viewDoc.notes || "Thank you for your business."}
-                  </p>
-                </div>
-
-                <div className="pt-0.5">
-                  <p className="font-bold">Terms &amp; Conditions:</p>
-                  <p className="whitespace-pre-line">
-                    {viewDoc.terms ||
-                      company?.terms ||
-                      "General Terms & Conditions apply."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="col-span-5 flex flex-col justify-between">
-                <div className="text-[11px] tabular-nums">
-                  <div className="flex justify-between px-2.5 pt-1 pb-0.5">
-                    <span className="font-bold">Subtotal:</span>
-                    <span>{formatINR(viewDoc.taxable_total)}</span>
-                  </div>
-                  {Number(viewDoc.is_interstate) === 1 ? (
-                    <div className="flex justify-between px-2.5 py-0.5">
-                      <span className="font-bold">
-                        IGST {primaryRate}%:
-                      </span>
-                      <span>{formatINR(viewDoc.igst_total)}</span>
+              {/* Top Header */}
+              <div
+                className={`relative z-10 px-3.5 pt-3 pb-3 ${
+                  tpl.headerLayout === "centered"
+                    ? "flex flex-col items-center text-center gap-2"
+                    : "flex justify-between items-start gap-3"
+                }`}
+                style={{ borderBottom: borderSpec }}
+              >
+                <div
+                  className={`min-w-0 flex-1 ${
+                    tpl.headerLayout === "centered"
+                      ? "flex flex-col items-center gap-1.5"
+                      : "flex items-center gap-4"
+                  }`}
+                >
+                  {tpl.showLogo && (
+                    <div className="shrink-0 flex items-center justify-center">
+                      <img
+                        src="/images/mj-logo-clean.webp"
+                        alt="MJ Fabrication"
+                        style={{ height: `${tpl.logoHeight}px` }}
+                        className="w-auto object-contain block"
+                      />
                     </div>
-                  ) : (
-                    <>
-                      <div className="flex justify-between px-2.5 py-0.5">
-                        <span className="font-bold">
-                          CGST {halfPrimaryRate}%:
-                        </span>
-                        <span>{formatINR(viewDoc.cgst_total)}</span>
-                      </div>
-                      <div className="flex justify-between px-2.5 py-0.5">
-                        <span className="font-bold">
-                          SGST {halfPrimaryRate}%:
-                        </span>
-                        <span>{formatINR(viewDoc.sgst_total)}</span>
-                      </div>
-                    </>
                   )}
-                  <div className="zybra-print-bar flex justify-between bg-[#5AA9F8] text-black font-bold px-2.5 py-0.5 border-y border-black mt-0.5">
-                    <span>Total :</span>
-                    <span>{formatINR(viewDoc.grand_total)}</span>
-                  </div>
-                  {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
-                    Number(viewDoc.paid_amount) > 0 && (
-                      <div className="flex justify-between px-2.5 pt-1 text-[#067647] font-semibold print:text-black">
-                        <span>Paid:</span>
-                        <span>{formatINR(viewDoc.paid_amount)}</span>
-                      </div>
+                  <div className="space-y-0.5 min-w-0">
+                    <h1
+                      className="text-[1.82em] font-bold tracking-tight leading-tight uppercase"
+                      style={{ color: tpl.headingColor }}
+                    >
+                      {company?.business_name || "MJ FABRICATION"}
+                    </h1>
+                    {tpl.showTagline && company?.tagline && (
+                      <p
+                        className="text-[0.95em] font-medium opacity-80"
+                        style={{ color: tpl.headingColor }}
+                      >
+                        {company.tagline}
+                      </p>
                     )}
+                    {company?.address && (
+                      <p className="text-[0.95em] whitespace-pre-line leading-[1.32] opacity-90">
+                        {company.address}
+                      </p>
+                    )}
+                    <p className="text-[0.95em]">
+                      {company?.phone ? `M: ${company.phone}` : ""}
+                      {company?.phone && company?.email ? " , " : ""}
+                      {company?.email ? `Email: ${company.email}` : ""}
+                    </p>
+                    {tpl.showGstPan && (company?.gstin || companyPan) && (
+                      <p className="text-[0.95em]">
+                        {company?.gstin ? (
+                          <span className="font-bold">
+                            GSTIN: {company.gstin}
+                          </span>
+                        ) : null}
+                        {company?.gstin && companyPan ? " , " : ""}
+                        {companyPan ? <span>PAN: {companyPan}</span> : null}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div
+                  className={
+                    tpl.headerLayout === "centered"
+                      ? "mt-0.5"
+                      : "text-right pt-0.5 shrink-0"
+                  }
+                >
+                  {tpl.showDocTitleBadge ? (
+                    <span
+                      className="zybra-print-bar inline-block px-3 py-1 font-bold uppercase tracking-wider text-[1.02em]"
+                      style={{
+                        backgroundColor: tpl.accentColor,
+                        color: tpl.accentTextColor,
+                        borderRadius: `${Math.min(6, tpl.cornerRadius)}px`,
+                      }}
+                    >
+                      {PRINT_TITLES[viewDoc.doc_type]}
+                    </span>
+                  ) : (
+                    <span
+                      className="text-[1.1em] font-semibold"
+                      style={{ color: tpl.headingColor }}
+                    >
+                      {PRINT_TITLES[viewDoc.doc_type]}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Bill To & Doc Meta */}
+              <div
+                className="relative z-10 grid grid-cols-2"
+                style={{ borderBottom: borderSpec }}
+              >
+                <div style={{ borderRight: borderSpec }}>
+                  <div
+                    className="zybra-print-bar font-semibold px-2 py-0.5"
+                    style={{
+                      backgroundColor: tpl.secondaryBarColor,
+                      color: tpl.secondaryBarTextColor,
+                      borderBottom: borderSpec,
+                    }}
+                  >
+                    {viewDoc.doc_type === "vendor_bill" ? "Vendor" : "Bill To"}
+                  </div>
+                  <div className="px-2 py-1.5 space-y-0.5 leading-[1.32]">
+                    <p
+                      className="font-bold text-[1.05em]"
+                      style={{ color: tpl.headingColor }}
+                    >
+                      {viewDoc.party_name}
+                    </p>
+                    {viewDoc.party_company &&
+                      viewDoc.party_company.trim().toLowerCase() !==
+                        (viewDoc.party_name || "").trim().toLowerCase() && (
+                        <p>{viewDoc.party_company}</p>
+                      )}
+                    {viewDoc.party_address && (
+                      <p className="whitespace-pre-line text-[0.95em]">
+                        {viewDoc.party_address}
+                      </p>
+                    )}
+                    {tpl.showGstPan && partyPan && (
+                      <p className="text-[0.95em]">PAN: {partyPan}</p>
+                    )}
+                    <p className="font-bold">
+                      Place of Supply: {posStateName} ({viewDoc.place_of_supply})
+                    </p>
+                    {tpl.showGstPan && viewDoc.party_gstin && (
+                      <p className="font-bold">GSTIN: {viewDoc.party_gstin}</p>
+                    )}
+                    {tpl.showSiteName && viewDoc.site_name && (
+                      <p>
+                        <span className="font-semibold">Site:</span>{" "}
+                        {viewDoc.site_name}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <div className="px-3 py-4 text-center space-y-11">
-                  <p className="text-[11px]">
-                    For, {company?.business_name || "MJ FABRICATION"}
+                <div className="px-2.5 py-2 space-y-0.5 leading-[1.35]">
+                  <p>
+                    <span className="font-bold">
+                      {PRINT_TITLES[viewDoc.doc_type]} No:
+                    </span>{" "}
+                    {viewDoc.doc_number}
                   </p>
-                  <p className="text-[11px] font-bold">Authorized signature</p>
+                  <p>
+                    <span className="font-bold">
+                      {PRINT_TITLES[viewDoc.doc_type]} Date:
+                    </span>{" "}
+                    {formatDMY(viewDoc.doc_date)}
+                  </p>
+                  {tpl.showPaymentTerms && (
+                    <p>
+                      <span className="font-bold">Payment Terms:</span>{" "}
+                      {tpl.paymentTermsText || "Due on Receipt"}
+                    </p>
+                  )}
+                  <p>
+                    <span className="font-bold">
+                      {PRINT_TITLES[viewDoc.doc_type]} Due Date:
+                    </span>{" "}
+                    {formatDMY(viewDoc.due_date)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Line Items Table — Customizable Columns, Borders & Stripes */}
+              <table className="relative z-10 w-full border-collapse table-fixed">
+                <thead>
+                  <tr
+                    className="zybra-print-bar font-bold"
+                    style={{
+                      backgroundColor: tpl.accentColor,
+                      color: tpl.accentTextColor,
+                      borderBottom: borderSpec,
+                    }}
+                  >
+                    <th
+                      className="px-1.5 py-1 text-left w-[5%]"
+                      style={{
+                        borderRight: tpl.showVerticalLines
+                          ? borderSpec
+                          : "none",
+                      }}
+                    >
+                      Sr.
+                    </th>
+                    <th
+                      className="px-2 py-1 text-left"
+                      style={{
+                        borderRight: tpl.showVerticalLines
+                          ? borderSpec
+                          : "none",
+                      }}
+                    >
+                      Item &amp; Description
+                    </th>
+                    {tpl.showHsn && (
+                      <th
+                        className="px-1.5 py-1 text-center w-[12%]"
+                        style={{
+                          borderRight: tpl.showVerticalLines
+                            ? borderSpec
+                            : "none",
+                        }}
+                      >
+                        HSN / SAC
+                      </th>
+                    )}
+                    <th
+                      className="px-1.5 py-1 text-center w-[12%]"
+                      style={{
+                        borderRight: tpl.showVerticalLines
+                          ? borderSpec
+                          : "none",
+                      }}
+                    >
+                      Qty
+                    </th>
+                    <th
+                      className="px-1.5 py-1 text-center w-[13%]"
+                      style={{
+                        borderRight: tpl.showVerticalLines
+                          ? borderSpec
+                          : "none",
+                      }}
+                    >
+                      Rate
+                    </th>
+                    {tpl.showDiscountCol && (
+                      <th
+                        className="px-1.5 py-1 text-center w-[9%]"
+                        style={{
+                          borderRight: tpl.showVerticalLines
+                            ? borderSpec
+                            : "none",
+                        }}
+                      >
+                        Disc%
+                      </th>
+                    )}
+                    {tpl.showGstRateCol && (
+                      <th
+                        className="px-1.5 py-1 text-center w-[8%]"
+                        style={{
+                          borderRight: tpl.showVerticalLines
+                            ? borderSpec
+                            : "none",
+                        }}
+                      >
+                        GST%
+                      </th>
+                    )}
+                    <th className="px-2 py-1 text-center w-[16%]">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {viewDoc.items.map((it, idx) => {
+                    const base = Number(it.quantity) * Number(it.rate);
+                    const taxable = Number(
+                      it.taxable_amount ??
+                        base * (1 - Number(it.discount_percent || 0) / 100)
+                    );
+                    const rowBg =
+                      tpl.zebraStripeEnabled && idx % 2 === 1
+                        ? tpl.zebraColor
+                        : "transparent";
+                    const vLine = tpl.showVerticalLines ? borderSpec : "none";
+                    const hLine = tpl.showHorizontalItemLines
+                      ? thinDividerSpec
+                      : "none";
+                    return (
+                      <tr
+                        key={it.id}
+                        className="align-top"
+                        style={{
+                          backgroundColor: rowBg,
+                          borderBottom: hLine,
+                        }}
+                      >
+                        <td
+                          className={`px-1.5 ${cellPadY} text-left`}
+                          style={{ borderRight: vLine }}
+                        >
+                          {idx + 1}
+                        </td>
+                        <td
+                          className={`px-2 ${cellPadY}`}
+                          style={{ borderRight: vLine }}
+                        >
+                          <div className="font-normal">{it.item_name}</div>
+                          {it.description && (
+                            <div className="text-[0.9em] opacity-75 mt-0.5">
+                              {it.description}
+                            </div>
+                          )}
+                        </td>
+                        {tpl.showHsn && (
+                          <td
+                            className={`px-1.5 ${cellPadY} text-center`}
+                            style={{ borderRight: vLine }}
+                          >
+                            {it.hsn_code || ""}
+                          </td>
+                        )}
+                        <td
+                          className={`px-1.5 ${cellPadY} text-right tabular-nums whitespace-nowrap`}
+                          style={{ borderRight: vLine }}
+                        >
+                          {Number(it.quantity).toFixed(2)}
+                          {tpl.showQtyUnit && (
+                            <>
+                              {" "}
+                              <span className="text-[0.78em] uppercase font-medium">
+                                {it.unit}
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td
+                          className={`px-2 ${cellPadY} text-right tabular-nums`}
+                          style={{ borderRight: vLine }}
+                        >
+                          {formatPlainAmount(Number(it.rate))}
+                        </td>
+                        {tpl.showDiscountCol && (
+                          <td
+                            className={`px-1.5 ${cellPadY} text-right tabular-nums`}
+                            style={{ borderRight: vLine }}
+                          >
+                            {Number(it.discount_percent || 0).toFixed(0)}%
+                          </td>
+                        )}
+                        {tpl.showGstRateCol && (
+                          <td
+                            className={`px-1.5 ${cellPadY} text-right tabular-nums`}
+                            style={{ borderRight: vLine }}
+                          >
+                            {Number(it.gst_rate || 0)}%
+                          </td>
+                        )}
+                        <td
+                          className={`px-2 ${cellPadY} text-right tabular-nums`}
+                        >
+                          {formatPlainAmount(taxable)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {/* Configurable empty spacer rows for A4 body height */}
+                  {Array.from({ length: totalRowsFiller }).map((_, i) => (
+                    <tr
+                      key={`pad-${i}`}
+                      style={{
+                        height:
+                          tpl.density === "compact"
+                            ? "24px"
+                            : tpl.density === "spacious"
+                            ? "40px"
+                            : "34px",
+                      }}
+                    >
+                      {Array.from({ length: itemColsCount }).map((__, ci) => (
+                        <td
+                          key={ci}
+                          style={{
+                            borderRight:
+                              tpl.showVerticalLines && ci < itemColsCount - 1
+                                ? borderSpec
+                                : "none",
+                          }}
+                        />
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr
+                    className="zybra-print-bar font-bold"
+                    style={{
+                      backgroundColor: tpl.accentColor,
+                      color: tpl.accentTextColor,
+                      borderTop: borderSpec,
+                      borderBottom: borderSpec,
+                    }}
+                  >
+                    <td
+                      className="px-1.5 py-0.5"
+                      style={{
+                        borderRight: tpl.showVerticalLines
+                          ? borderSpec
+                          : "none",
+                      }}
+                    />
+                    <td
+                      className="px-2 py-0.5"
+                      style={{
+                        borderRight: tpl.showVerticalLines
+                          ? borderSpec
+                          : "none",
+                      }}
+                    >
+                      Total
+                    </td>
+                    {tpl.showHsn && (
+                      <td
+                        className="px-1.5 py-0.5"
+                        style={{
+                          borderRight: tpl.showVerticalLines
+                            ? borderSpec
+                            : "none",
+                        }}
+                      />
+                    )}
+                    <td
+                      className="px-1.5 py-0.5 text-right tabular-nums"
+                      style={{
+                        borderRight: tpl.showVerticalLines
+                          ? borderSpec
+                          : "none",
+                      }}
+                    >
+                      {totalQty.toFixed(2)}
+                    </td>
+                    <td
+                      className="px-1.5 py-0.5"
+                      style={{
+                        borderRight: tpl.showVerticalLines
+                          ? borderSpec
+                          : "none",
+                      }}
+                    />
+                    {tpl.showDiscountCol && (
+                      <td
+                        className="px-1.5 py-0.5"
+                        style={{
+                          borderRight: tpl.showVerticalLines
+                            ? borderSpec
+                            : "none",
+                        }}
+                      />
+                    )}
+                    {tpl.showGstRateCol && (
+                      <td
+                        className="px-1.5 py-0.5"
+                        style={{
+                          borderRight: tpl.showVerticalLines
+                            ? borderSpec
+                            : "none",
+                        }}
+                      />
+                    )}
+                    <td className="px-2 py-0.5 text-right tabular-nums whitespace-nowrap">
+                      ₹ {formatPlainAmount(viewDoc.taxable_total)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              {/* Bottom Split Section */}
+              <div className="relative z-10 grid grid-cols-12">
+                <div
+                  className="col-span-7 px-2 py-1.5 space-y-2 text-[0.95em] leading-[1.35]"
+                  style={{ borderRight: borderSpec }}
+                >
+                  {tpl.showAmountInWords && (
+                    <div>
+                      <p className="font-bold text-[1.04em]">Total in words:</p>
+                      <p>{inrWords(viewDoc.grand_total)}</p>
+                    </div>
+                  )}
+
+                  {tpl.showBankDetails && company?.bank_name && (
+                    <div className="pt-0.5">
+                      <p className="font-bold">Bank Details:</p>
+                      <p>Bank Name: {company.bank_name}</p>
+                      <p>Account Number: {company.bank_account}</p>
+                      <p>IFSC: {company.bank_ifsc}</p>
+                    </div>
+                  )}
+
+                  {tpl.showNotes && (
+                    <div className="pt-0.5">
+                      <p className="font-bold">Notes:</p>
+                      <p className="whitespace-pre-line">
+                        {viewDoc.notes || "Thank you for your business."}
+                      </p>
+                    </div>
+                  )}
+
+                  {tpl.showTerms && (
+                    <div className="pt-0.5">
+                      <p className="font-bold">Terms &amp; Conditions:</p>
+                      <p className="whitespace-pre-line">
+                        {viewDoc.terms ||
+                          company?.terms ||
+                          "General Terms & Conditions apply."}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="col-span-5 flex flex-col justify-between">
+                  <div className="tabular-nums">
+                    <div className="flex justify-between px-2.5 pt-1 pb-0.5">
+                      <span className="font-bold">Subtotal:</span>
+                      <span>{formatINR(viewDoc.taxable_total)}</span>
+                    </div>
+                    {Number(viewDoc.is_interstate) === 1 ? (
+                      <div className="flex justify-between px-2.5 py-0.5">
+                        <span className="font-bold">IGST {primaryRate}%:</span>
+                        <span>{formatINR(viewDoc.igst_total)}</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex justify-between px-2.5 py-0.5">
+                          <span className="font-bold">
+                            CGST {halfPrimaryRate}%:
+                          </span>
+                          <span>{formatINR(viewDoc.cgst_total)}</span>
+                        </div>
+                        <div className="flex justify-between px-2.5 py-0.5">
+                          <span className="font-bold">
+                            SGST {halfPrimaryRate}%:
+                          </span>
+                          <span>{formatINR(viewDoc.sgst_total)}</span>
+                        </div>
+                      </>
+                    )}
+                    <div
+                      className="zybra-print-bar flex justify-between font-bold px-2.5 py-0.5 mt-0.5"
+                      style={{
+                        backgroundColor: tpl.accentColor,
+                        color: tpl.accentTextColor,
+                        borderTop: borderSpec,
+                        borderBottom: borderSpec,
+                      }}
+                    >
+                      <span>Total :</span>
+                      <span>{formatINR(viewDoc.grand_total)}</span>
+                    </div>
+                    {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
+                      Number(viewDoc.paid_amount) > 0 && (
+                        <div className="flex justify-between px-2.5 pt-1 text-[#067647] font-semibold print:text-black">
+                          <span>Paid:</span>
+                          <span>{formatINR(viewDoc.paid_amount)}</span>
+                        </div>
+                      )}
+                  </div>
+
+                  {tpl.showSignature && (
+                    <div className="px-3 py-4 text-center space-y-11">
+                      <p>
+                        {tpl.signatureHeading.trim()
+                          ? tpl.signatureHeading
+                          : `For, ${company?.business_name || "MJ FABRICATION"}`}
+                      </p>
+                      <p className="font-bold">
+                        {tpl.signatureLabel || "Authorized signature"}
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
+            {tpl.footerNote.trim() && (
+              <p
+                className="text-[9.5px] mt-1 pl-2"
+                style={{ color: tpl.bodyTextColor }}
+              >
+                {tpl.footerNote}
+              </p>
+            )}
           </div>
-          <p className="text-[9.5px] text-black mt-1 pl-2">
-            *This is a computer generated receipt
-          </p>
         </div>
+
+        {/* Live Docked Template Customizer */}
+        <InvoiceTemplateEditor
+          open={showTemplateEditor}
+          value={invoiceTemplate}
+          simulatePrint={simulatePrint}
+          onChange={handleUpdateTemplate}
+          onToggleSimulatePrint={setSimulatePrint}
+          onPrint={() => window.print()}
+          onClose={() => setShowTemplateEditor(false)}
+        />
         </div>
 
         {/* Record Payment Modal (accessible directly from Zybra "Add Receipt" button) */}
@@ -2711,6 +3150,21 @@ const BillingPage = () => {
         description="Create GST tax invoices, quotations, delivery challans, and vendor bills with exact A4 printable layouts."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {docs.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const first = filtered[0] || docs[0];
+                  setShowTemplateEditor(true);
+                  handleViewPrint(first.id);
+                }}
+                className="gap-1.5 border-[#1558B0]/30 text-[#1558B0] hover:bg-[#EAF2FD]"
+              >
+                <Palette className="w-3.5 h-3.5" />
+                Template Design
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"

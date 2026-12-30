@@ -28,9 +28,9 @@ const ROUTES = [
   {
     out: "houston-texas-steel-fabrication/index.html",
     canonical: "https://mjfabrication.in/houston-texas-steel-fabrication",
-    title: "Custom Steel Fabrication for Houston, Texas Buyers | MJ Fabrication",
+    title: "Custom Steel Fabrication for Houston, Texas Buyers (2027) | MJ Fabrication",
     description:
-      "Industrial steel & metal fabrication, structural steel components, metal buildings & custom weldments for Houston, Texas buyers — industrial design & CAD by D&K Scientific, manufactured in India by MJ Fabrication.",
+      "Industrial steel & metal fabrication, structural steel components, metal buildings & custom weldments for Houston, Texas buyers. Q1 2027 CAD-to-fabrication slots open — design by D&K Scientific, manufactured in India by MJ Fabrication.",
     ogImage: "https://mjfabrication.in/assets/hero/mj-houston-industrial.webp",
     h1: "Custom Steel Fabrication for Houston, Texas Projects",
     body: "Serving industrial, warehouse, commercial, and equipment buyers across Greater Houston through our two-company workflow: engineering design and CAD by D&K Scientific, steel fabrication and finishing by MJ Fabrication in Ahmedabad, Gujarat, India (founded 2003). We do not operate a Houston office, warehouse, or local erection crew — quotes and scope coordination are handled directly with your team and local US engineer or contractor.",
@@ -69,9 +69,9 @@ const ROUTES = [
   {
     out: "dallas-fort-worth-steel-fabrication/index.html",
     canonical: "https://mjfabrication.in/dallas-fort-worth-steel-fabrication",
-    title: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth | MJ Fabrication",
+    title: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth (2027) | MJ Fabrication",
     description:
-      "Commercial steel & metal fabrication, metal building components, storage racks & custom steelwork for Dallas–Fort Worth (DFW), Texas — industrial design & CAD by D&K Scientific, manufactured in India by MJ Fabrication.",
+      "Commercial steel & metal fabrication, metal building components, storage racks & custom steelwork for Dallas–Fort Worth (DFW), Texas. Q1 2027 slots open — design & CAD by D&K Scientific, manufactured in India by MJ Fabrication.",
     ogImage: "https://mjfabrication.in/assets/hero/mj-dfw-commercial.webp",
     h1: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth",
     body: "Supporting commercial contractors, warehouse operators, and OEM buyers across Dallas, Fort Worth, Arlington, and Irving — designed in CAD by D&K Scientific and manufactured in India by MJ Fabrication in Ahmedabad, Gujarat (est. 2003). We do not maintain a DFW office, warehouse, or local installation crew. Send your project drawings to evaluate offshore fabrication from India.",
@@ -111,9 +111,9 @@ const ROUTES = [
   {
     out: "services/index.html",
     canonical: "https://mjfabrication.in/services",
-    title: "Steel Fabrication Services | Houston, DFW & India | MJ Fabrication",
+    title: "Steel Fabrication Services 2027 | Houston, DFW & India | MJ Fabrication",
     description:
-      "Structural steel & metal fabrication, industrial sheds, metal buildings, canopies, storage racks, railings, doors, gates & custom weldments. Industrial design & CAD by D&K Scientific; manufactured in India by MJ Fabrication for Houston, Dallas–Fort Worth, Texas & India.",
+      "2027 structural steel & metal fabrication, industrial sheds, metal buildings, canopies, storage racks, railings, doors, gates & custom weldments. Q1 2027 booking offers open — CAD by D&K Scientific; manufactured in India by MJ Fabrication.",
     h1: "Industrial & Commercial Steel Fabrication Services",
     body: "From wide-span industrial sheds and metal building frames to commercial canopies, warehouse storage racks, railings, staircases, doors, gates, and custom weldments — engineered in CAD by D&K Scientific and manufactured in Ahmedabad, Gujarat, India by MJ Fabrication for Houston, Dallas–Fort Worth, and domestic buyers.",
     schema: {
@@ -165,9 +165,9 @@ const ROUTES = [
   {
     out: "contact/index.html",
     canonical: "https://mjfabrication.in/contact",
-    title: "Request a Steel Fabrication Quote | Houston, DFW & India | MJ Fabrication",
+    title: "Get 2027 Steel Fabrication Quote & Year-End Offers | MJ Fabrication",
     description:
-      "Request a B2B steel fabrication quote from MJ Fabrication (Ahmedabad, India). Share CAD drawings or project specs for Houston, Dallas–Fort Worth, Texas, or India projects via email, WhatsApp, or online form.",
+      "Claim New Year 2027 early-booking offers! Request a B2B steel fabrication quote from MJ Fabrication (Ahmedabad, India). Share CAD drawings or specs for Houston, Dallas–Fort Worth, or India projects.",
     h1: "Request a Steel Fabrication Quote",
     body: "Share drawings, CAD files, photos, or rough dimensions via email (mjfabworld62@gmail.com), WhatsApp (+91 97129 29748), or our online quote form. D&K Scientific handles design and CAD; MJ Fabrication manufactures in Nava Naroda, Ahmedabad, Gujarat, India. Open Monday to Sunday, 9:00 AM – 7:00 PM IST.",
     schema: {
@@ -183,9 +183,9 @@ const ROUTES = [
   {
     out: "blog/index.html",
     canonical: "https://mjfabrication.in/blog",
-    title: "Blog & Workshop Updates | Steel Fabrication & Industrial Design | MJ Fabrication",
+    title: "Blog & Workshop Updates 2027 | Steel Fabrication & Industrial Design | MJ Fabrication",
     description:
-      "Read workshop updates, steel & metal fabrication notes, coating guides, and industrial design & CAD insights from MJ Fabrication (India) and D&K Scientific for Houston, DFW & India buyers.",
+      "Read 2027 workshop updates, steel & metal fabrication notes, coating guides, and industrial design & CAD insights from MJ Fabrication (India) and D&K Scientific for Houston, DFW & India buyers.",
     h1: "Blog & Fabrication Insights",
     body: "Practical workshop updates from our Ahmedabad, India steel fabrication facility alongside industrial design, CAD, and B2B export fabrication guides for Houston, Dallas–Fort Worth, and India buyers.",
     schema: [
