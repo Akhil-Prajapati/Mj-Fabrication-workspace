@@ -57,8 +57,20 @@ const ROUTES = [
         serviceType: "Steel Fabrication & Structural Steel Components",
         provider: { "@id": "https://mjfabrication.in/#business" },
         areaServed: [
-          { "@type": "City", name: "Houston", addressRegion: "TX", addressCountry: "US" },
-          { "@type": "State", name: "Texas", addressCountry: "US" },
+          {
+            "@type": "City",
+            name: "Houston",
+            containedInPlace: {
+              "@type": "State",
+              name: "Texas",
+              containedInPlace: { "@type": "Country", name: "United States" },
+            },
+          },
+          {
+            "@type": "State",
+            name: "Texas",
+            containedInPlace: { "@type": "Country", name: "United States" },
+          },
         ],
         description:
           "Custom structural steel components, industrial sheds, metal building framing, storage racks, canopies, and weldments engineered in CAD by D&K Scientific and manufactured in India by MJ Fabrication for Houston, Texas B2B buyers.",
@@ -98,9 +110,29 @@ const ROUTES = [
         serviceType: "Commercial Steel Fabrication & Metal Building Components",
         provider: { "@id": "https://mjfabrication.in/#business" },
         areaServed: [
-          { "@type": "City", name: "Dallas", addressRegion: "TX", addressCountry: "US" },
-          { "@type": "City", name: "Fort Worth", addressRegion: "TX", addressCountry: "US" },
-          { "@type": "State", name: "Texas", addressCountry: "US" },
+          {
+            "@type": "City",
+            name: "Dallas",
+            containedInPlace: {
+              "@type": "State",
+              name: "Texas",
+              containedInPlace: { "@type": "Country", name: "United States" },
+            },
+          },
+          {
+            "@type": "City",
+            name: "Fort Worth",
+            containedInPlace: {
+              "@type": "State",
+              name: "Texas",
+              containedInPlace: { "@type": "Country", name: "United States" },
+            },
+          },
+          {
+            "@type": "State",
+            name: "Texas",
+            containedInPlace: { "@type": "Country", name: "United States" },
+          },
         ],
         description:
           "Commercial steel canopies, metal building frames, warehouse storage racks, gates, railings, and custom steelwork designed in CAD by D&K Scientific and manufactured in India by MJ Fabrication for Dallas–Fort Worth, Texas buyers.",
