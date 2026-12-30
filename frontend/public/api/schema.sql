@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS material_movements (
 CREATE TABLE IF NOT EXISTS documents (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   doc_type ENUM('quotation','invoice','challan','vendor_bill') NOT NULL,
-  doc_number VARCHAR(50) NOT NULL UNIQUE,
+  doc_number VARCHAR(50) NOT NULL,
   financial_year VARCHAR(10) NOT NULL,
   party_id INT UNSIGNED NOT NULL,
   doc_date DATE NOT NULL,
@@ -134,6 +134,7 @@ CREATE TABLE IF NOT EXISTS documents (
   terms TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_doc_type_number_fy (doc_type, doc_number, financial_year),
   CONSTRAINT fk_doc_party FOREIGN KEY (party_id) REFERENCES parties(id) ON DELETE RESTRICT,
   INDEX idx_doc_type_date (doc_type, doc_date),
   INDEX idx_doc_party (party_id),

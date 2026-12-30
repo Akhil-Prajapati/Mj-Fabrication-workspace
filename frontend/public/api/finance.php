@@ -179,7 +179,7 @@ if ($method === 'GET' && $action === 'bulk_zip') {
             FROM documents d JOIN parties p ON p.id = d.party_id WHERE 1=1';
     $params = [];
     if ($isAccountant) {
-        $sql .= " AND d.doc_type = 'invoice'";
+        $sql .= " AND d.doc_type = 'invoice' AND (d.doc_number LIKE 'INV%' OR d.doc_number LIKE 'MJF/INV%')";
     }
     if ($idsParam !== '') {
         $ids = array_values(array_filter(array_map('intval', explode(',', $idsParam)), fn($x) => $x > 0));
@@ -268,8 +268,8 @@ if ($method === 'GET' && !empty($_GET['id'])) {
     if (!$doc) {
         mj_json(['success' => false, 'error' => 'Document not found.'], 404);
     }
-    if ($isAccountant && ($doc['doc_type'] ?? '') !== 'invoice') {
-        mj_json(['success' => false, 'error' => 'Access denied. Accountant role can only view tax invoices.'], 403);
+    if ($isAccountant && (($doc['doc_type'] ?? '') !== 'invoice' || !preg_match('/^(INV|MJF\/INV)/i', (string) ($doc['doc_number'] ?? '')))) {
+        mj_json(['success' => false, 'error' => 'Access denied. Accountant role can only view GST tax invoices.'], 403);
     }
 
     $iStmt = $pdo->prepare('SELECT * FROM document_items WHERE document_id = ? ORDER BY sort_order ASC, id ASC');
@@ -292,7 +292,7 @@ if ($method === 'GET') {
     ';
     $params = [];
     if ($isAccountant) {
-        $sql .= " WHERE d.doc_type = 'invoice'";
+        $sql .= " WHERE d.doc_type = 'invoice' AND (d.doc_number LIKE 'INV%' OR d.doc_number LIKE 'MJF/INV%')";
     } elseif (in_array($type, ['quotation', 'invoice', 'challan', 'vendor_bill'], true)) {
         $sql .= ' WHERE d.doc_type = ?';
         $params[] = $type;
@@ -498,6 +498,12 @@ if ($method === 'POST') {
 
         $pdo->commit();
         mj_json(['success' => true, 'id' => $docId, 'doc_number' => $docNum, 'grand_total' => $calc['grand_total']], 201);
+    } catch (PDOException $e) {
+        $pdo->rollBack();
+        if (($e->getCode() === '23000') || str_contains($e->getMessage(), '1062')) {
+            mj_json(['success' => false, 'error' => "Document number already exists in this financial year. Note: to reset INV-001 each FY, run the FY unique index SQL migration."], 409);
+        }
+        mj_json(['success' => false, 'error' => 'Could not save document. Check unique number or party.'], 500);
     } catch (Throwable $e) {
         $pdo->rollBack();
         mj_json(['success' => false, 'error' => 'Could not save document. Check unique number or party.'], 500);

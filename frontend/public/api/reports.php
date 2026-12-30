@@ -145,30 +145,41 @@ function mj_output_excel(string $filename, array $sheets): void
     exit;
 }
 
+/**
+ * Only genuine GST Tax Invoices (INV-* or MJF/INV*) are included in GST returns,
+ * GSTR-1 exports, and invoice CSVs. Local/non-GST bills (e.g. REF-*, numeric '43')
+ * remain visible to the owner in Billing but are excluded from GST filing totals.
+ */
+function mj_gst_invoice_filter_sql(string $docAlias = 'd'): string
+{
+    return "({$docAlias}.doc_number LIKE 'INV%' OR {$docAlias}.doc_number LIKE 'MJF/INV%')";
+}
+
 function mj_build_gstr_payload(PDO $pdo, string $returnType, string $start, string $end, string $fpCode, string $periodLabel): array
 {
     $docType = $returnType === 'gstr2' ? 'vendor_bill' : 'invoice';
+    $invOnlySql = $docType === 'invoice' ? ' AND ' . mj_gst_invoice_filter_sql('d') : '';
     $companyGstin = (string) ($pdo->query('SELECT gstin FROM company_profile WHERE id = 1')->fetchColumn() ?: '');
 
-    $dStmt = $pdo->prepare('
+    $dStmt = $pdo->prepare("
         SELECT d.*, p.name AS party_name, p.gstin AS party_gstin
         FROM documents d
         JOIN parties p ON p.id = d.party_id
-        WHERE d.doc_type = ? AND d.doc_date BETWEEN ? AND ? AND d.status != "cancelled"
+        WHERE d.doc_type = ? AND d.doc_date BETWEEN ? AND ? AND d.status != \"cancelled\"{$invOnlySql}
         ORDER BY d.doc_date ASC, d.id ASC
-    ');
+    ");
     $dStmt->execute([$docType, $start, $end]);
     $docs = $dStmt->fetchAll();
 
-    $iStmt = $pdo->prepare('
+    $iStmt = $pdo->prepare("
         SELECT di.*, d.doc_number, d.doc_date, d.is_interstate, d.place_of_supply,
                p.name AS party_name, p.gstin AS party_gstin
         FROM document_items di
         JOIN documents d ON d.id = di.document_id
         JOIN parties p ON p.id = d.party_id
-        WHERE d.doc_type = ? AND d.doc_date BETWEEN ? AND ? AND d.status != "cancelled"
+        WHERE d.doc_type = ? AND d.doc_date BETWEEN ? AND ? AND d.status != \"cancelled\"{$invOnlySql}
         ORDER BY d.doc_date ASC, di.document_id ASC, di.sort_order ASC
-    ');
+    ");
     $iStmt->execute([$docType, $start, $end]);
     $items = $iStmt->fetchAll();
 
@@ -499,15 +510,16 @@ if ($action === 'gstr_export') {
 
 if ($action === 'export_csv') {
     $type = ($_GET['type'] ?? 'invoices') === 'vendor_bills' ? 'vendor_bill' : 'invoice';
-    $stmt = $pdo->prepare('
+    $invOnlySql = $type === 'invoice' ? ' AND ' . mj_gst_invoice_filter_sql('d') : '';
+    $stmt = $pdo->prepare("
         SELECT d.doc_number, d.doc_date, p.name AS party, p.gstin, d.place_of_supply,
                d.taxable_total, d.cgst_total, d.sgst_total, d.igst_total,
                d.grand_total, d.paid_amount, d.status
         FROM documents d
         JOIN parties p ON p.id = d.party_id
-        WHERE d.doc_type = ? AND d.doc_date BETWEEN ? AND ? AND d.status != "cancelled"
+        WHERE d.doc_type = ? AND d.doc_date BETWEEN ? AND ? AND d.status != \"cancelled\"{$invOnlySql}
         ORDER BY d.doc_date ASC
-    ');
+    ");
     $stmt->execute([$type, $start, $end]);
     header('Content-Type: text/csv; charset=utf-8');
     header("Content-Disposition: attachment; filename=\"mjf-{$type}-{$fileSlug}.csv\"");
@@ -523,16 +535,18 @@ if ($action === 'export_csv') {
 /* ------------------------- GST Summary & Trend Endpoint ------------------------- */
 
 if ($action === 'gst') {
-    $salesStmt = $pdo->prepare('
+    $gstInvCond = mj_gst_invoice_filter_sql('d');
+    $gstInvCondPlain = mj_gst_invoice_filter_sql('documents');
+    $salesStmt = $pdo->prepare("
         SELECT COALESCE(SUM(d.taxable_total),0) AS taxable, COALESCE(SUM(d.cgst_total),0) AS cgst,
                COALESCE(SUM(d.sgst_total),0) AS sgst, COALESCE(SUM(d.igst_total),0) AS igst,
                COALESCE(SUM(d.grand_total),0) AS total, COUNT(*) AS count,
-               SUM(CASE WHEN LENGTH(TRIM(COALESCE(p.gstin, ""))) = 15 THEN 1 ELSE 0 END) AS b2b_count,
-               SUM(CASE WHEN LENGTH(TRIM(COALESCE(p.gstin, ""))) != 15 THEN 1 ELSE 0 END) AS b2c_count
+               SUM(CASE WHEN LENGTH(TRIM(COALESCE(p.gstin, \"\"))) = 15 THEN 1 ELSE 0 END) AS b2b_count,
+               SUM(CASE WHEN LENGTH(TRIM(COALESCE(p.gstin, \"\"))) != 15 THEN 1 ELSE 0 END) AS b2c_count
         FROM documents d
         JOIN parties p ON p.id = d.party_id
-        WHERE d.doc_type = "invoice" AND d.doc_date BETWEEN ? AND ? AND d.status != "cancelled"
-    ');
+        WHERE d.doc_type = \"invoice\" AND {$gstInvCond} AND d.doc_date BETWEEN ? AND ? AND d.status != \"cancelled\"
+    ");
     $salesStmt->execute([$start, $end]);
     $sales = $salesStmt->fetch();
 
@@ -550,38 +564,38 @@ if ($action === 'gst') {
     $purchases = $purStmt->fetch();
 
     if ($period === 'fy') {
-        $trendStmt = $pdo->prepare('
-            SELECT DATE_FORMAT(doc_date, "%Y-%m") AS ym,
-                   SUM(CASE WHEN doc_type = "invoice" THEN grand_total ELSE 0 END) AS sales,
-                   SUM(CASE WHEN doc_type = "vendor_bill" THEN grand_total ELSE 0 END) AS vendor_bills
+        $trendStmt = $pdo->prepare("
+            SELECT DATE_FORMAT(doc_date, \"%Y-%m\") AS ym,
+                   SUM(CASE WHEN doc_type = \"invoice\" AND {$gstInvCondPlain} THEN grand_total ELSE 0 END) AS sales,
+                   SUM(CASE WHEN doc_type = \"vendor_bill\" THEN grand_total ELSE 0 END) AS vendor_bills
             FROM documents
-            WHERE status != "cancelled" AND doc_date BETWEEN ? AND ?
+            WHERE status != \"cancelled\" AND doc_date BETWEEN ? AND ?
             GROUP BY ym
             ORDER BY ym ASC
-        ');
+        ");
         $trendStmt->execute([$start, $end]);
         $trend = $trendStmt->fetchAll();
     } elseif ($period === 'all') {
-        $trendStmt = $pdo->query('
+        $trendStmt = $pdo->query("
             SELECT financial_year AS ym,
-                   SUM(CASE WHEN doc_type = "invoice" THEN grand_total ELSE 0 END) AS sales,
-                   SUM(CASE WHEN doc_type = "vendor_bill" THEN grand_total ELSE 0 END) AS vendor_bills
+                   SUM(CASE WHEN doc_type = \"invoice\" AND {$gstInvCondPlain} THEN grand_total ELSE 0 END) AS sales,
+                   SUM(CASE WHEN doc_type = \"vendor_bill\" THEN grand_total ELSE 0 END) AS vendor_bills
             FROM documents
-            WHERE status != "cancelled" AND financial_year IS NOT NULL AND financial_year != ""
+            WHERE status != \"cancelled\" AND financial_year IS NOT NULL AND financial_year != \"\"
             GROUP BY financial_year
             ORDER BY financial_year ASC
-        ');
+        ");
         $trend = $trendStmt->fetchAll();
     } else {
-        $trendStmt = $pdo->query('
-            SELECT DATE_FORMAT(doc_date, "%Y-%m") AS ym,
-                   SUM(CASE WHEN doc_type = "invoice" THEN grand_total ELSE 0 END) AS sales,
-                   SUM(CASE WHEN doc_type = "vendor_bill" THEN grand_total ELSE 0 END) AS vendor_bills
+        $trendStmt = $pdo->query("
+            SELECT DATE_FORMAT(doc_date, \"%Y-%m\") AS ym,
+                   SUM(CASE WHEN doc_type = \"invoice\" AND {$gstInvCondPlain} THEN grand_total ELSE 0 END) AS sales,
+                   SUM(CASE WHEN doc_type = \"vendor_bill\" THEN grand_total ELSE 0 END) AS vendor_bills
             FROM documents
-            WHERE status != "cancelled" AND doc_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+            WHERE status != \"cancelled\" AND doc_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
             GROUP BY ym
             ORDER BY ym ASC
-        ');
+        ");
         $trend = $trendStmt->fetchAll();
     }
 

@@ -145,30 +145,60 @@ function mj_financial_year(string $dateStr): string
     $month = (int) date('n', $ts);
     $start = $month >= 4 ? $year : $year - 1;
     $end = $start + 1;
-    return substr((string) $start, -2) . '-' . substr((string) $end, -2);
+    return $start . '-' . substr((string) $end, -2);
 }
 
 function mj_next_doc_number(PDO $pdo, string $docType, string $docDate): array
 {
     $fy = mj_financial_year($docDate);
+    $shortFy = substr($fy, -5); // e.g. '26-27' for legacy rows
     $profile = $pdo->query('SELECT quote_prefix, invoice_prefix, challan_prefix, bill_prefix FROM company_profile WHERE id = 1')->fetch();
+
+    // GST Tax Invoices use clean FY-resetting series: INV-001, INV-002, ...
+    // Automatically resets to INV-001 on April 1 of every new Financial Year.
+    if ($docType === 'invoice') {
+        $stmt = $pdo->prepare("
+            SELECT doc_number FROM documents
+            WHERE doc_type = 'invoice'
+              AND (financial_year = ? OR financial_year = ?)
+              AND (doc_number LIKE 'INV-%' OR doc_number LIKE 'MJF/INV%')
+        ");
+        $stmt->execute([$fy, $shortFy]);
+        $maxSeq = 0;
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $num) {
+            if (is_string($num) && preg_match('/(\d+)$/', $num, $m)) {
+                $val = (int) $m[1];
+                if ($val > $maxSeq) {
+                    $maxSeq = $val;
+                }
+            }
+        }
+        return [
+            'fy' => $fy,
+            'number' => 'INV-' . str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT),
+        ];
+    }
+
     $prefixMap = [
-        'quotation' => $profile['quote_prefix'] ?? 'MJF/QT',
-        'invoice' => $profile['invoice_prefix'] ?? 'MJF/INV',
-        'challan' => $profile['challan_prefix'] ?? 'MJF/CH',
-        'vendor_bill' => $profile['bill_prefix'] ?? 'MJF/BILL',
+        'quotation' => $profile['quote_prefix'] ?? 'QTN',
+        'challan' => $profile['challan_prefix'] ?? 'DC',
+        'vendor_bill' => $profile['bill_prefix'] ?? 'BILL',
     ];
-    $prefix = ($prefixMap[$docType] ?? 'MJF/DOC') . '/' . $fy . '/';
-    $stmt = $pdo->prepare('SELECT doc_number FROM documents WHERE doc_type = ? AND financial_year = ? ORDER BY id DESC LIMIT 1');
-    $stmt->execute([$docType, $fy]);
-    $last = $stmt->fetchColumn();
-    $seq = 1;
-    if (is_string($last) && preg_match('/(\d+)$/', $last, $m)) {
-        $seq = (int) $m[1] + 1;
+    $basePrefix = rtrim((string) ($prefixMap[$docType] ?? 'DOC'), '/-');
+    $stmt = $pdo->prepare('SELECT doc_number FROM documents WHERE doc_type = ? AND (financial_year = ? OR financial_year = ?)');
+    $stmt->execute([$docType, $fy, $shortFy]);
+    $maxSeq = 0;
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $num) {
+        if (is_string($num) && preg_match('/(\d+)$/', $num, $m)) {
+            $val = (int) $m[1];
+            if ($val > $maxSeq) {
+                $maxSeq = $val;
+            }
+        }
     }
     return [
         'fy' => $fy,
-        'number' => $prefix . str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
+        'number' => $basePrefix . '-' . str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT),
     ];
 }
 

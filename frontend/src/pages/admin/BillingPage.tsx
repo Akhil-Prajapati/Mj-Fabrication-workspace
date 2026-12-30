@@ -321,13 +321,71 @@ function shiftMonthISO(ym: string, delta: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function currentFinancialYearISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  return m >= 4 ? `${y}-${String(y + 1).slice(-2)}` : `${y - 1}-${String(y).slice(-2)}`;
+}
+
+function fyFromDateISO(iso: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(iso || "");
+  if (!m) return currentFinancialYearISO();
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  return mo >= 4 ? `${y}-${String(y + 1).slice(-2)}` : `${y - 1}-${String(y).slice(-2)}`;
+}
+
+function fyRangeISO(fy: string): { from: string; to: string; label: string } {
+  const m = /^(\d{4})-(\d{2})$/.exec(fy);
+  const startY = m ? Number(m[1]) : Number(currentFinancialYearISO().slice(0, 4));
+  const endY = startY + 1;
+  return {
+    from: `${startY}-04-01`,
+    to: `${endY}-03-31`,
+    label: `FY ${startY}-${String(endY).slice(-2)}`,
+  };
+}
+
+/**
+ * Compute the next FY-resetting GST invoice number (`INV-001`, `INV-002`, ...)
+ * strictly from existing `INV-*` / `MJF/INV*` invoices in the target Financial Year.
+ * On April 1 of a new FY (e.g. 2027-04-01 -> FY 2027-28), resets to `INV-001`.
+ */
+function computeNextInvNumberForFy(
+  docs: DocumentSummary[],
+  docDateIso: string,
+  fallback: string
+): string {
+  const targetFy = fyFromDateISO(docDateIso);
+  let maxSeq = 0;
+  for (const d of docs) {
+    if (d.doc_type !== "invoice") continue;
+    const num = (d.doc_number || "").trim();
+    if (!/^(INV-|MJF\/INV)/i.test(num)) continue;
+    const rowFy = fyFromDateISO((d.doc_date || "").slice(0, 10));
+    if (rowFy !== targetFy) continue;
+    const m = /(\d+)$/.exec(num);
+    if (m) {
+      const val = Number(m[1]);
+      if (val > maxSeq) maxSeq = val;
+    }
+  }
+  if (maxSeq === 0 && !docs.length) return fallback || "INV-001";
+  return `INV-${String(maxSeq + 1).padStart(3, "0")}`;
+}
+
 const BillingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useUserStore((s) => s.user);
   const canEdit = isOwnerRole(user?.role as string);
   const isAccountant = !canEdit;
+  const [accountantPeriod, setAccountantPeriod] = useState<"month" | "fy">("month");
   const [selectedMonth, setSelectedMonth] = useState<string>(() =>
     currentMonthISO()
+  );
+  const [selectedFy, setSelectedFy] = useState<string>(() =>
+    currentFinancialYearISO()
   );
   const [viewMode, setViewMode] = useState<"list" | "create" | "view">("list");
   const [tab, setTab] = useState<"all" | DocType>(
@@ -440,6 +498,18 @@ const BillingPage = () => {
   }, [searchParams, tab, isAccountant]);
 
   const activeMonthRange = monthRangeISO(selectedMonth);
+  const activeFyRange = fyRangeISO(selectedFy);
+  const activeAccountantRange =
+    accountantPeriod === "fy" ? activeFyRange : activeMonthRange;
+
+  const fyOptions = Array.from(
+    new Set([
+      currentFinancialYearISO(),
+      ...docs
+        .filter((d) => d.doc_type === "invoice" && d.doc_date)
+        .map((d) => fyFromDateISO((d.doc_date || "").slice(0, 10))),
+    ])
+  ).sort((a, b) => b.localeCompare(a));
 
   const loadAll = async (filterTab = isAccountant ? "invoice" : tab) => {
     setLoading(true);
@@ -475,12 +545,21 @@ const BillingPage = () => {
   }, [tab]);
 
   const openCreatePage = (type: DocType, enq?: string | null) => {
+    const startDate = todayISO();
     setEditingDocId(null);
     setDocType(type);
-    setDocNumber(getDefaultPreviewForType(numberConfigs[type]));
+    setDocNumber(
+      type === "invoice"
+        ? computeNextInvNumberForFy(
+            docs,
+            startDate,
+            getDefaultPreviewForType(numberConfigs[type])
+          )
+        : getDefaultPreviewForType(numberConfigs[type])
+    );
     setPartyId("");
-    setDocDate(todayISO());
-    setDueDate(todayISO());
+    setDocDate(startDate);
+    setDueDate(startDate);
     setPlaceOfSupply(company?.state_code || "24");
     setSiteName("");
     setBillingAddress("");
@@ -623,10 +702,15 @@ const BillingPage = () => {
   const isInterstate = placeOfSupply !== companyState;
 
   const filtered = docs.filter((d) => {
-    if (isAccountant && d.doc_type !== "invoice") return false;
+    if (
+      isAccountant &&
+      (d.doc_type !== "invoice" || !/^(INV|MJF\/INV)/i.test(d.doc_number || ""))
+    ) {
+      return false;
+    }
     const iso = (d.doc_date || "").slice(0, 10);
     if (isAccountant) {
-      if (iso < activeMonthRange.from || iso > activeMonthRange.to) return false;
+      if (iso < activeAccountantRange.from || iso > activeAccountantRange.to) return false;
     } else {
       if (dateFrom && iso < dateFrom) return false;
       if (dateTo && iso > dateTo) return false;
@@ -1157,7 +1241,17 @@ const BillingPage = () => {
                   <DatePickerField
                     aria-label="Document date"
                     value={docDate}
-                    onChange={setDocDate}
+                    onChange={(nextIso) => {
+                      const prevFy = fyFromDateISO(docDate);
+                      const nextFy = fyFromDateISO(nextIso);
+                      setDocDate(nextIso);
+                      // Auto-reset / switch INV-NNN when changing date into another Financial Year
+                      if (!editingDocId && docType === "invoice" && prevFy !== nextFy) {
+                        setDocNumber(
+                          computeNextInvNumberForFy(docs, nextIso, "INV-001")
+                        );
+                      }
+                    }}
                     className="h-9 text-sm w-full"
                   />
                 </div>
@@ -3209,7 +3303,7 @@ const BillingPage = () => {
         title={isAccountant ? "Tax Invoices" : "Invoices & Quotes"}
         description={
           isAccountant
-            ? `Month-wise GST tax invoices for ${activeMonthRange.label} — view, print A4 PDF, or download ZIP.`
+            ? `GST tax invoices for ${activeAccountantRange.label} — view, print A4 PDF, or download ZIP.`
             : "Create GST tax invoices, quotations, delivery challans, and vendor bills with exact A4 printable layouts."
         }
         actions={
@@ -3255,13 +3349,17 @@ const BillingPage = () => {
         }
       />
 
-      {/* Summary Strip — Accountant sees ONLY month-wise invoice count (no lifetime totals) */}
+      {/* Summary Strip — Accountant sees ONLY invoice count for selected Month or Full Year (no totals) */}
       {isAccountant ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <StatCard
-            label={`Invoices (${activeMonthRange.label})`}
+            label={`Invoices (${activeAccountantRange.label})`}
             value={String(filtered.length)}
-            subtitle="Tax invoices in selected month"
+            subtitle={
+              accountantPeriod === "fy"
+                ? "Tax invoices in selected financial year"
+                : "Tax invoices in selected month"
+            }
             icon={FileText}
             accent="navy"
           />
@@ -3304,44 +3402,77 @@ const BillingPage = () => {
       <div className="space-y-3">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           {isAccountant ? (
-            <div className="inline-flex items-center gap-1.5 bg-white border border-[#DDE5F0] rounded-lg px-2 h-9 w-fit">
-              <button
-                type="button"
-                aria-label="Previous month"
-                onClick={() => {
-                  setSelectedMonth((m) => shiftMonthISO(m, -1));
+            <div className="flex flex-wrap items-center gap-2">
+              <SegmentedTabs
+                items={[
+                  { value: "month", label: "Month" },
+                  { value: "fy", label: "Full Year" },
+                ]}
+                value={accountantPeriod}
+                onChange={(key) => {
+                  setAccountantPeriod(key as "month" | "fy");
                   setSelectedIds([]);
                   setPage(1);
                 }}
-                className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-[#EAF2FD] hover:text-[#1558B0] font-bold"
-              >
-                ‹
-              </button>
-              <input
-                type="month"
-                aria-label="Select invoice month"
-                value={selectedMonth}
-                onChange={(e) => {
-                  if (e.target.value) {
-                    setSelectedMonth(e.target.value);
+              />
+              {accountantPeriod === "month" ? (
+                <div className="inline-flex items-center gap-1.5 bg-white border border-[#DDE5F0] rounded-lg px-2 h-9 w-fit">
+                  <button
+                    type="button"
+                    aria-label="Previous month"
+                    onClick={() => {
+                      setSelectedMonth((m) => shiftMonthISO(m, -1));
+                      setSelectedIds([]);
+                      setPage(1);
+                    }}
+                    className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-[#EAF2FD] hover:text-[#1558B0] font-bold"
+                  >
+                    ‹
+                  </button>
+                  <input
+                    type="month"
+                    aria-label="Select invoice month"
+                    value={selectedMonth}
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setSelectedMonth(e.target.value);
+                        setSelectedIds([]);
+                        setPage(1);
+                      }
+                    }}
+                    className="text-xs font-semibold text-[#0F172A] bg-transparent focus:outline-none px-1"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Next month"
+                    onClick={() => {
+                      setSelectedMonth((m) => shiftMonthISO(m, 1));
+                      setSelectedIds([]);
+                      setPage(1);
+                    }}
+                    className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-[#EAF2FD] hover:text-[#1558B0] font-bold"
+                  >
+                    ›
+                  </button>
+                </div>
+              ) : (
+                <select
+                  aria-label="Select financial year"
+                  value={selectedFy}
+                  onChange={(e) => {
+                    setSelectedFy(e.target.value);
                     setSelectedIds([]);
                     setPage(1);
-                  }
-                }}
-                className="text-xs font-semibold text-[#0F172A] bg-transparent focus:outline-none px-1"
-              />
-              <button
-                type="button"
-                aria-label="Next month"
-                onClick={() => {
-                  setSelectedMonth((m) => shiftMonthISO(m, 1));
-                  setSelectedIds([]);
-                  setPage(1);
-                }}
-                className="w-6 h-6 rounded flex items-center justify-center text-slate-600 hover:bg-[#EAF2FD] hover:text-[#1558B0] font-bold"
-              >
-                ›
-              </button>
+                  }}
+                  className="h-9 rounded-lg border border-[#DDE5F0] bg-white px-3 text-xs font-semibold text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1558B0]/25"
+                >
+                  {fyOptions.map((fyOpt) => (
+                    <option key={fyOpt} value={fyOpt}>
+                      FY {fyOpt} (Apr–Mar)
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           ) : (
             <SegmentedTabs
@@ -3429,8 +3560,8 @@ const BillingPage = () => {
                     : isAccountant
                     ? {
                         type: "invoice",
-                        from: activeMonthRange.from,
-                        to: activeMonthRange.to,
+                        from: activeAccountantRange.from,
+                        to: activeAccountantRange.to,
                       }
                     : { type: tab, from: dateFrom, to: dateTo }
                 )}
@@ -3439,7 +3570,9 @@ const BillingPage = () => {
                 {selectedIds.length > 0
                   ? `ZIP (${selectedIds.length})`
                   : isAccountant
-                  ? "ZIP Month"
+                  ? accountantPeriod === "fy"
+                    ? "ZIP Year"
+                    : "ZIP Month"
                   : dateFrom || dateTo
                   ? "ZIP Range"
                   : "Download ZIP"}

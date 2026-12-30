@@ -34,8 +34,11 @@ import {
 import {
   partiesApi,
   financeApi,
+  reportsApi,
   formatINR,
   todayISO,
+  currentMonthISO,
+  currentFinancialYear,
   INDIAN_STATES,
   type PartyRecord,
   type LedgerEntry,
@@ -80,7 +83,31 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
   const isClient = mode === "client";
   const user = useUserStore((s) => s.user);
   const canEdit = isOwnerRole(user?.role as string);
+  const isAccountant = !canEdit;
   const [rows, setRows] = useState<PartyRecord[]>([]);
+  const [acctTotals, setAcctTotals] = useState<{
+    monthTotal: number;
+    monthCount: number;
+    fyTotal: number;
+    fyCount: number;
+    monthLabel: string;
+    fyLabel: string;
+  }>(() => {
+    const m = currentMonthISO();
+    const [yStr, moStr] = m.split("-");
+    const monthLabel = new Date(Number(yStr), Number(moStr) - 1, 1).toLocaleDateString(
+      "en-IN",
+      { month: "long", year: "numeric" }
+    );
+    return {
+      monthTotal: 0,
+      monthCount: 0,
+      fyTotal: 0,
+      fyCount: 0,
+      monthLabel,
+      fyLabel: `FY ${currentFinancialYear()}`,
+    };
+  });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -116,8 +143,36 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await partiesApi.list(mode);
+      const m = currentMonthISO();
+      const fy = currentFinancialYear();
+      const [res, mGst, fyGst] = await Promise.all([
+        partiesApi.list(mode),
+        isAccountant
+          ? reportsApi.gst({ period: "month", month: m, fy })
+          : Promise.resolve(null),
+        isAccountant
+          ? reportsApi.gst({ period: "fy", month: m, fy })
+          : Promise.resolve(null),
+      ]);
       setRows(res.data || []);
+      if (isAccountant && mGst && fyGst) {
+        const [yStr, moStr] = m.split("-");
+        const monthLabel = new Date(
+          Number(yStr),
+          Number(moStr) - 1,
+          1
+        ).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+        const mBucket = isClient ? mGst.sales : mGst.purchases;
+        const fyBucket = isClient ? fyGst.sales : fyGst.purchases;
+        setAcctTotals({
+          monthTotal: Number(mBucket?.total || 0),
+          monthCount: Number(mBucket?.count || 0),
+          fyTotal: Number(fyBucket?.total || 0),
+          fyCount: Number(fyBucket?.count || 0),
+          monthLabel,
+          fyLabel: `FY ${fy}`,
+        });
+      }
     } catch (err) {
       toast({
         title: `Failed to load ${isClient ? "clients" : "vendors"}`,
@@ -303,52 +358,83 @@ const PartiesPage = ({ mode }: PartiesPageProps) => {
         }
       />
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
-          label={isClient ? "Total Invoiced" : "Total Vendor Bills"}
-          value={formatINR(totalPrimary)}
-          subtitle={`${rows.length} ${isClient ? "client" : "vendor"} account(s)`}
-          icon={Receipt}
-          accent="navy"
-        />
-        <StatCard
-          label={isClient ? "Total Received" : "Total Paid Out"}
-          value={formatINR(totalSettled)}
-          subtitle={isClient ? "Collections recorded" : "Vendor settlements"}
-          icon={isClient ? ArrowDownLeft : ArrowUpRight}
-          accent="emerald"
-          valueClassName="text-[#067647]"
-        />
-        <StatCard
-          label={isClient ? "Net Receivable" : "Net Payable / Balance"}
-          value={`${formatINR(Math.abs(totalBalance))}${
-            totalBalance !== 0 ? (totalBalance > 0 ? " Dr" : " Cr") : ""
-          }`}
-          subtitle={
-            totalBalance === 0
-              ? "All accounts settled"
-              : totalBalance > 0
-              ? "To receive"
-              : "To pay"
-          }
-          icon={IndianRupee}
-          accent={
-            totalBalance > 0
-              ? "orange"
-              : totalBalance < 0
-              ? "red"
-              : "slate"
-          }
-          valueClassName={
-            totalBalance > 0
-              ? "text-[#C2410C]"
-              : totalBalance < 0
-              ? "text-[#B42318]"
-              : "text-[#0F172A]"
-          }
-        />
-      </div>
+      {/* Summary Cards — Accountant sees ONLY Month Total & FY Total (GST invoices only, no lifetime totals) */}
+      {isAccountant ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <StatCard
+            label={
+              isClient
+                ? `Month GST Total (${acctTotals.monthLabel})`
+                : `Month Purchases (${acctTotals.monthLabel})`
+            }
+            value={formatINR(acctTotals.monthTotal)}
+            subtitle={`${acctTotals.monthCount} ${
+              isClient ? "GST invoice(s)" : "vendor bill(s)"
+            } this month`}
+            icon={Receipt}
+            accent="navy"
+          />
+          <StatCard
+            label={
+              isClient
+                ? `Full Year GST Total (${acctTotals.fyLabel})`
+                : `Full Year Purchases (${acctTotals.fyLabel})`
+            }
+            value={formatINR(acctTotals.fyTotal)}
+            subtitle={`${acctTotals.fyCount} ${
+              isClient ? "GST invoice(s)" : "vendor bill(s)"
+            } in ${acctTotals.fyLabel}`}
+            icon={IndianRupee}
+            accent="emerald"
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard
+            label={isClient ? "Total Invoiced" : "Total Vendor Bills"}
+            value={formatINR(totalPrimary)}
+            subtitle={`${rows.length} ${isClient ? "client" : "vendor"} account(s)`}
+            icon={Receipt}
+            accent="navy"
+          />
+          <StatCard
+            label={isClient ? "Total Received" : "Total Paid Out"}
+            value={formatINR(totalSettled)}
+            subtitle={isClient ? "Collections recorded" : "Vendor settlements"}
+            icon={isClient ? ArrowDownLeft : ArrowUpRight}
+            accent="emerald"
+            valueClassName="text-[#067647]"
+          />
+          <StatCard
+            label={isClient ? "Net Receivable" : "Net Payable / Balance"}
+            value={`${formatINR(Math.abs(totalBalance))}${
+              totalBalance !== 0 ? (totalBalance > 0 ? " Dr" : " Cr") : ""
+            }`}
+            subtitle={
+              totalBalance === 0
+                ? "All accounts settled"
+                : totalBalance > 0
+                ? "To receive"
+                : "To pay"
+            }
+            icon={IndianRupee}
+            accent={
+              totalBalance > 0
+                ? "orange"
+                : totalBalance < 0
+                ? "red"
+                : "slate"
+            }
+            valueClassName={
+              totalBalance > 0
+                ? "text-[#C2410C]"
+                : totalBalance < 0
+                ? "text-[#B42318]"
+                : "text-[#0F172A]"
+            }
+          />
+        </div>
+      )}
 
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
