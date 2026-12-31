@@ -1,4 +1,4 @@
-# MJ Fabrication — Custom Steel & Metal Fabrication for Houston & Dallas–Fort Worth Buyers (Manufactured in India)
+# MJ Fabrication — Custom Steel Fabrication & Manufacturing in Ahmedabad, India
 
 **Workflow:** **D&K Scientific** (industrial design, CAD & technical development) → **MJ Fabrication** (steel & metal fabrication in India).
 
@@ -11,6 +11,11 @@
 - **Commercial Canopies, Parking Shades & Gazebos:** Free site measurement across Ahmedabad & Gujarat.
 - **Texas / Export CAD-to-Fab Orders:** Complimentary 2D/3D CAD review via D&K Scientific before cutting begins.
 - **Claim Offer:** https://mjfabrication.in/contact?campaign=new-year-2027
+
+## Regional Landing Pages
+- [India Manufacturing](https://mjfabrication.in/india) — steel fabrication and manufacturing across Gujarat.
+- [Ahmedabad Workshop](https://mjfabrication.in/india/ahmedabad) — local workshop and fabrication inquiries.
+- [United States B2B Inquiries](https://mjfabrication.in/usa) — export-oriented steel fabrication inquiries, manufactured in India.
 
 ## Target US B2B Markets
 - **[Houston, Texas Steel Fabrication](https://mjfabrication.in/houston-texas-steel-fabrication)** — Industrial sheds, custom weldments, brackets, flanges, racks, canopies & metal building components for Greater Houston buyers.
@@ -30,6 +35,9 @@ Final US Professional Engineer (PE) stamps, local building permits, import clear
 
 ## Links
 - Home: https://mjfabrication.in/
+- India manufacturing: https://mjfabrication.in/india
+- Ahmedabad workshop: https://mjfabrication.in/india/ahmedabad
+- US export inquiries: https://mjfabrication.in/usa
 - Houston, TX: https://mjfabrication.in/houston-texas-steel-fabrication
 - Dallas–Fort Worth, TX: https://mjfabrication.in/dallas-fort-worth-steel-fabrication
 - Services: https://mjfabrication.in/services
