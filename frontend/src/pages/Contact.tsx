@@ -34,8 +34,8 @@ const Contact = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Get 2027 Steel Fabrication Quote & Year-End Offers | MJ Fabrication"
-        description="Claim New Year 2027 early-booking offers! Send drawings or RFQs for custom steel fabrication, structural steel components, metal buildings & canopies. Houston, DFW & India quotes within 24 hours."
+        title="Contact MJ Fabrication | Steel Fabrication Quotes in Ahmedabad"
+        description="Request a steel fabrication quotation from MJ Fabrication in Ahmedabad, India. Share drawings, dimensions or project photos for industrial sheds, canopies, racks, gates, railings and custom steelwork."
         keywords="steel fabrication quote 2027, new year 2027 fabrication offer, year end discount steelwork Ahmedabad, request RFQ structural steel Texas, WhatsApp steel fabrication quote"
         canonicalUrl="https://mjfabrication.in/contact"
         jsonLd={contactJsonLd}
