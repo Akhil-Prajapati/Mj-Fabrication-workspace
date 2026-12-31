@@ -14,7 +14,7 @@ const MARKET_CONTENT = {
     h1: "Steel Fabrication & Manufacturing in India",
     intro: "MJ Fabrication is an Ahmedabad-based steel and metal fabrication workshop established in 2003. We manufacture industrial sheds, structural steel components, commercial canopies, storage racks, railings, doors, gates and custom welded assemblies for projects across Gujarat and qualified international inquiries.",
     eyebrow: "India Manufacturing Base · Ahmedabad, Gujarat",
-    heroImage: "/assets/hero/mj-industrial-shed.webp",
+    heroImage: "/assets/regional/mj-india-fabrication-concept.webp",
     heroImageAlt: "Steel industrial shed manufactured by MJ Fabrication in Gujarat",
     photoCards: [
       { src: "/assets/hero/mj-petrol-pump-canopy.webp", alt: "Steel petrol pump canopy fabrication project in Gujarat", title: "Steel canopies" },
@@ -62,7 +62,7 @@ const MARKET_CONTENT = {
     h1: "Steel Fabrication Support for US B2B Buyers",
     intro: "MJ Fabrication manufactures steel and metal products at its workshop in Ahmedabad, Gujarat, India. We welcome qualified US B2B inquiries for custom structural components, welded assemblies, industrial shed components, commercial canopies and storage racks. D&K Scientific can support the workflow with industrial design, 2D/3D CAD and technical development.",
     eyebrow: "United States Export Inquiries · Manufactured in India",
-    heroImage: "/assets/services/mj-custom-steel-channels.webp",
+    heroImage: "/assets/regional/mj-us-export-fabrication-concept.webp",
     heroImageAlt: "Custom steel channels manufactured at the MJ Fabrication workshop in India",
     photoCards: [
       { src: "/assets/services/mj-raw-material-steel.webp", alt: "Steel raw material prepared for fabrication at the India workshop", title: "Material preparation" },
