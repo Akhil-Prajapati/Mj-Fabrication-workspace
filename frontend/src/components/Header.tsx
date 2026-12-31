@@ -35,6 +35,20 @@ const SERVICE_SUBLINKS = [
     icon: Building2,
     iconBg: "bg-[#F1F5F9] text-[#0F172A]",
   },
+  {
+    name: "India Manufacturing",
+    desc: "Ahmedabad workshop, Gujarat services & local projects",
+    path: "/india",
+    icon: Factory,
+    iconBg: "bg-[#EAF2FD] text-[#1558B0]",
+  },
+  {
+    name: "USA Export Inquiries",
+    desc: "Remote B2B fabrication support for US buyers",
+    path: "/usa",
+    icon: Building2,
+    iconBg: "bg-[#F1F5F9] text-[#0F172A]",
+  },
 ];
 
 const NAV_ITEMS = [
@@ -78,7 +92,10 @@ const Header = () => {
       return (
         location.pathname === "/services" ||
         location.pathname === "/houston-texas-steel-fabrication" ||
-        location.pathname === "/dallas-fort-worth-steel-fabrication"
+        location.pathname === "/dallas-fort-worth-steel-fabrication" ||
+        location.pathname === "/india" ||
+        location.pathname === "/india/ahmedabad" ||
+        location.pathname === "/usa"
       );
     }
     return location.pathname === path;
