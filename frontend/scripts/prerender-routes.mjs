@@ -10,9 +10,9 @@ if (!fs.existsSync(templatePath)) {
 
 const template = fs.readFileSync(templatePath, "utf8");
 
-const NAV_HTML = `<header>
-          <nav aria-label="Primary">
-            <a href="/">Home</a>
+const NAV_HTML = `<header class="mj-static-header">
+          <a href="/" class="mj-static-brand">MJ <span>FABRICATION</span></a>
+          <nav aria-label="Primary" class="mj-static-nav">
             <a href="/services">Services</a>
             <a href="/houston-texas-steel-fabrication">Houston, TX</a>
             <a href="/dallas-fort-worth-steel-fabrication">Dallas–Fort Worth, TX</a>
@@ -20,7 +20,6 @@ const NAV_HTML = `<header>
             <a href="/blog">Blog</a>
             <a href="/about">About Us</a>
             <a href="/contact">Contact</a>
-            <a href="/terms">Terms &amp; Privacy</a>
           </nav>
         </header>`;
 
@@ -330,14 +329,24 @@ for (const route of ROUTES) {
     );
   }
 
-  // Replace root pre-rendered fallback with route-specific single <h1> + nav
+  // Replace root pre-rendered fallback with route-specific single <h1> + styled shell (zero unstyled flash)
   const rootReplacement = `<div id="root">
-      <div class="sr-only">
+      <div class="mj-static-shell">
         ${NAV_HTML}
-        <main>
+        <main class="mj-static-main">
+          <div class="mj-static-badge">Ahmedabad, India · Est. 2003</div>
           <h1>${escapeHtml(route.h1)}</h1>
           <p>${escapeHtml(route.body)}</p>
+          <div class="mj-static-rule" aria-hidden="true"></div>
         </main>
+        <footer class="mj-static-footer">
+          <a href="/services">Services</a>
+          <a href="/houston-texas-steel-fabrication">Houston, TX</a>
+          <a href="/dallas-fort-worth-steel-fabrication">Dallas–Fort Worth</a>
+          <a href="/about">About</a>
+          <a href="/contact">Contact</a>
+          <a href="/terms">Terms &amp; Privacy</a>
+        </footer>
       </div>
     </div>`;
   html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*<script type="module"/, `${rootReplacement}\n    <script type="module"`);
