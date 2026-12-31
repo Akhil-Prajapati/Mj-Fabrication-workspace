@@ -362,7 +362,7 @@ for (const route of ROUTES) {
 
   // Remove inherited hreflang tags before adding route-specific alternates.
   html = html.replace(
-    /<link\\b(?=[^>]*\\brel=["']alternate["'])(?=[^>]*\\bhreflang=["'][^"']+["'])[^>]*>\\s*/gi,
+    /<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\bhreflang=["'][^"']+["'])[^>]*>\s*/gi,
     ""
   );
 
