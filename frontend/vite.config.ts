@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => ({
     port: Number(process.env.VITE_PORT) || 5173, // Use environment port or default to 5173
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(
-    Boolean
+    Boolean,
   ),
   resolve: {
     alias: {
@@ -27,7 +27,6 @@ export default defineConfig(({ mode }) => ({
           gsap: ["gsap"],
           motion: ["framer-motion"],
           three: ["three"],
-          charts: ["recharts"],
           pdf: ["@react-pdf/renderer"],
         },
       },
@@ -46,7 +45,7 @@ export default defineConfig(({ mode }) => ({
     __BUSINESS_NAME__: JSON.stringify("MJ Fabrication"),
     __BUSINESS_LOCATION__: JSON.stringify("Naroda, Ahmedabad, Gujarat"),
     __BUSINESS_SERVICES__: JSON.stringify(
-      "MS Fabrication, Doors, Windows, Shades, Railings"
+      "MS Fabrication, Doors, Windows, Shades, Railings",
     ),
   },
   // Performance optimizations
