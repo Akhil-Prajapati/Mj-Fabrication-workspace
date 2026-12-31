@@ -23,10 +23,11 @@ const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-import AuthGuard, { RoleGuard } from "@/components/auth/AuthGuard";
-import AdminLayout from "./components/admin/AdminLayout";
 
 // Lazy-load admin pages (AdminLayout & AuthGuard stay mounted so sidebar never reloads)
+const AuthGuard = lazy(() => import("@/components/auth/AuthGuard").then((module) => ({ default: module.default })));
+const RoleGuard = lazy(() => import("@/components/auth/AuthGuard").then((module) => ({ default: module.RoleGuard })));
+const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const BillingPage = lazy(() => import("./pages/admin/BillingPage"));
