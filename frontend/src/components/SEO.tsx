@@ -12,6 +12,7 @@ interface SEOProps {
   noIndex?: boolean;
   articleTags?: string[];
   jsonLd?: object | object[];
+  hreflangAlternates?: Array<{ lang: string; url: string }>;
 }
 
 const DEFAULT_ROBOTS =
@@ -32,6 +33,7 @@ const SEO = ({
   noIndex = false,
   articleTags,
   jsonLd,
+  hreflangAlternates,
 }: SEOProps) => {
   useEffect(() => {
     document.title = title;
@@ -92,6 +94,20 @@ const SEO = ({
     canonicalLink.setAttribute("href", canonicalUrl);
 
     document
+      .querySelectorAll('link[rel="alternate"][hreflang][data-component="seo"]')
+      .forEach((n) => n.remove());
+    if (!noIndex && hreflangAlternates?.length) {
+      hreflangAlternates.forEach(({ lang, url }) => {
+        const link = document.createElement("link");
+        link.setAttribute("rel", "alternate");
+        link.setAttribute("hreflang", lang);
+        link.setAttribute("href", url);
+        link.setAttribute("data-component", "seo");
+        document.head.appendChild(link);
+      });
+    }
+
+    document
       .querySelectorAll('script[type="application/ld+json"][data-component="seo"]')
       .forEach((n) => n.remove());
 
@@ -113,6 +129,9 @@ const SEO = ({
       document
         .querySelectorAll('meta[property="article:tag"][data-component="seo"]')
         .forEach((n) => n.remove());
+      document
+        .querySelectorAll('link[rel="alternate"][hreflang][data-component="seo"]')
+        .forEach((n) => n.remove());
     };
   }, [
     title,
@@ -126,6 +145,7 @@ const SEO = ({
     noIndex,
     articleTags,
     jsonLd,
+    hreflangAlternates,
   ]);
 
   return null;
