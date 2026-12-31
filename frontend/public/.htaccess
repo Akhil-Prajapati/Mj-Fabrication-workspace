@@ -92,6 +92,9 @@ ErrorDocument 404 /404.html
     RewriteCond %{REQUEST_URI} ^/(?:index\.html)?$
     RewriteRule ^(?:index\.html)?$ /index.md [L,T=text/markdown]
 
+    # Redirect legacy Ahmedabad URL to the canonical regional landing page
+    RewriteRule ^ahmedabad/?$ https://mjfabrication.in/india/ahmedabad [R=301,L]
+
     # Serve /privacy alias cleanly from /terms prerendered page
     RewriteRule ^privacy/?$ /terms/index.html [L]
 
