@@ -318,7 +318,7 @@ for (const route of ROUTES) {
 
   html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(route.title)}</title>`);
   html = html.replace(
-    /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+    /<meta\b(?=[^>]*\bname="description")[^>]*>/i,
     `<meta name="description" content="${escapeHtml(route.description)}" />`
   );
   html = html.replace(
@@ -326,36 +326,36 @@ for (const route of ROUTES) {
     `<link rel="canonical" href="${route.canonical}" />`
   );
   html = html.replace(
-    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/,
+    /<meta\b(?=[^>]*\bproperty="og:title")[^>]*>/i,
     `<meta property="og:title" content="${escapeHtml(route.title)}" />`
   );
   html = html.replace(
-    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/,
+    /<meta\b(?=[^>]*\bproperty="og:description")[^>]*>/i,
     `<meta property="og:description" content="${escapeHtml(route.description)}" />`
   );
   html = html.replace(
-    /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
+    /<meta\b(?=[^>]*\bproperty="og:url")[^>]*>/i,
     `<meta property="og:url" content="${route.canonical}" />`
   );
   html = html.replace(
-    /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/>/,
+    /<meta\b(?=[^>]*\bname="twitter:url")[^>]*>/i,
     `<meta name="twitter:url" content="${route.canonical}" />`
   );
   html = html.replace(
-    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/,
+    /<meta\b(?=[^>]*\bname="twitter:title")[^>]*>/i,
     `<meta name="twitter:title" content="${escapeHtml(route.title)}" />`
   );
   html = html.replace(
-    /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/,
+    /<meta\b(?=[^>]*\bname="twitter:description")[^>]*>/i,
     `<meta name="twitter:description" content="${escapeHtml(route.description)}" />`
   );
   if (route.ogImage) {
     html = html.replace(
-      /<meta\s+property="og:image"\s+content="[^"]*"\s*\/>/,
+      /<meta\b(?=[^>]*\bproperty="og:image")[^>]*>/i,
       `<meta property="og:image" content="${route.ogImage}" />`
     );
     html = html.replace(
-      /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/>/,
+      /<meta\b(?=[^>]*\bname="twitter:image")[^>]*>/i,
       `<meta name="twitter:image" content="${route.ogImage}" />`
     );
   }
