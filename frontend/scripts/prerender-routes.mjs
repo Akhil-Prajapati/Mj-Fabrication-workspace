@@ -298,6 +298,14 @@ const ROUTES = [
   },
 ];
 
+// English regional landing pages are reciprocal market variants of the homepage.
+// Ahmedabad is a city-specific service page, not a language/region alternate.
+const REGIONAL_ALTERNATES = [
+  { lang: "en-IN", url: "https://mjfabrication.in/india" },
+  { lang: "en-US", url: "https://mjfabrication.in/usa" },
+  { lang: "x-default", url: "https://mjfabrication.in/" },
+];
+
 const escapeHtml = (str) =>
   str
     .replace(/&/g, "&amp;")
@@ -350,6 +358,19 @@ for (const route of ROUTES) {
       /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/>/,
       `<meta name="twitter:image" content="${route.ogImage}" />`
     );
+  }
+
+  const alternateLinks =
+    route.canonical === "https://mjfabrication.in/" ||
+    route.canonical === "https://mjfabrication.in/india" ||
+    route.canonical === "https://mjfabrication.in/usa"
+      ? REGIONAL_ALTERNATES.map(
+          ({ lang, url }) =>
+            `<link rel="alternate" hreflang="${lang}" href="${url}" />`
+        ).join("\n  ")
+      : "";
+  if (alternateLinks) {
+    html = html.replace("</head>", `${alternateLinks}\n  </head>`);
   }
 
   if (route.noindex) {
