@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Building2, ChevronDown, Factory, Mail, MessageCircle, Wrench } from "lucide-react";
+import { ChevronDown, Factory, Globe, Mail, MapPin, MessageCircle, Warehouse, Wrench } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
 import { NewYear2027TopBar } from "./home/NewYear2027";
@@ -25,14 +25,14 @@ const SERVICE_SUBLINKS = [
     name: "Houston, TX Steel Fabrication",
     desc: "Industrial & structural steel inquiries (Made in India)",
     path: "/houston-texas-steel-fabrication",
-    icon: Factory,
+    icon: MapPin,
     iconBg: "bg-[#FFF3EB] text-[#C2410C]",
   },
   {
     name: "Dallas–Fort Worth, TX",
     desc: "Commercial canopies, metal buildings & racks (Made in India)",
     path: "/dallas-fort-worth-steel-fabrication",
-    icon: Building2,
+    icon: Warehouse,
     iconBg: "bg-[#F1F5F9] text-[#0F172A]",
   },
   {
@@ -46,7 +46,7 @@ const SERVICE_SUBLINKS = [
     name: "USA Export Inquiries",
     desc: "Remote B2B fabrication support for US buyers",
     path: "/usa",
-    icon: Building2,
+    icon: Globe,
     iconBg: "bg-[#F1F5F9] text-[#0F172A]",
   },
 ];
