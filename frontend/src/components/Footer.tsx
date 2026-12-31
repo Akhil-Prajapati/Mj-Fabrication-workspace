@@ -45,6 +45,12 @@ const Footer = () => {
               </div>
             </div>
 
+            <nav aria-label="Regional fabrication pages" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[#BFDBFE]">
+              <Link to="/india" className="hover:text-white">India manufacturing</Link>
+              <Link to="/india/ahmedabad" className="hover:text-white">Ahmedabad workshop</Link>
+              <Link to="/usa" className="hover:text-white">US export inquiries</Link>
+            </nav>
+
             <p className="text-sm text-[#CBD5E1] leading-relaxed max-w-sm">
               India-based steel fabrication manufacturer paired with <strong className="text-white">D&amp;K Scientific</strong> (engineering design &amp; CAD). Serving industrial sheds, metal buildings, canopies, racks, and custom steelwork inquiries for <strong className="text-white">Houston</strong> &amp; <strong className="text-white">Dallas–Fort Worth, Texas</strong>.
             </p>
