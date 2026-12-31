@@ -16,6 +16,9 @@ const NAV_HTML = `<header class="mj-static-header">
             <a href="/services">Services</a>
             <a href="/houston-texas-steel-fabrication">Houston, TX</a>
             <a href="/dallas-fort-worth-steel-fabrication">Dallas–Fort Worth, TX</a>
+            <a href="/india">India</a>
+            <a href="/india/ahmedabad">Ahmedabad</a>
+            <a href="/usa">USA Export</a>
             <a href="/gallery">Our Work</a>
             <a href="/blog">Blog</a>
             <a href="/about">About Us</a>
@@ -237,6 +240,33 @@ const ROUTES = [
         ],
       },
     ],
+  },
+  {
+    out: "india/index.html",
+    canonical: "https://mjfabrication.in/india",
+    title: "Steel Fabrication Manufacturer in India | MJ Fabrication",
+    description: "Explore steel fabrication and manufacturing services from MJ Fabrication in Ahmedabad, Gujarat, India. Industrial sheds, canopies, racks, railings, gates and custom welded assemblies for domestic and export buyers.",
+    h1: "Steel Fabrication & Manufacturing in India",
+    body: "MJ Fabrication is an Ahmedabad-based steel and metal fabrication workshop established in 2003. We manufacture industrial sheds, structural steel components, commercial canopies, storage racks, railings, doors, gates and custom welded assemblies for projects across Gujarat and qualified international inquiries.",
+    schema: { "@context": "https://schema.org", "@type": "WebPage", "@id": "https://mjfabrication.in/india#webpage", url: "https://mjfabrication.in/india", name: "Steel Fabrication Manufacturer in India | MJ Fabrication", about: { "@id": "https://mjfabrication.in/#business" }, isPartOf: { "@id": "https://mjfabrication.in/#website" } }
+  },
+  {
+    out: "india/ahmedabad/index.html",
+    canonical: "https://mjfabrication.in/india/ahmedabad",
+    title: "Steel Fabrication in Ahmedabad, Gujarat | MJ Fabrication",
+    description: "MJ Fabrication provides industrial and commercial steel fabrication in Ahmedabad, Gujarat, from its Nava Naroda workshop. Explore sheds, canopies, parking shades, gates, railings, doors and custom steelwork.",
+    h1: "Steel Fabrication in Ahmedabad, Gujarat",
+    body: "Our workshop is based in Nava Naroda, Ahmedabad. MJ Fabrication has been operating since 2003 and works on industrial and commercial steel fabrication requirements including sheds, parking shades, petrol pump canopies, railings, doors, gates, staircases and warehouse racks.",
+    schema: { "@context": "https://schema.org", "@type": "WebPage", "@id": "https://mjfabrication.in/india/ahmedabad#webpage", url: "https://mjfabrication.in/india/ahmedabad", name: "Steel Fabrication in Ahmedabad, Gujarat | MJ Fabrication", about: { "@id": "https://mjfabrication.in/#business" }, isPartOf: { "@id": "https://mjfabrication.in/#website" } }
+  },
+  {
+    out: "usa/index.html",
+    canonical: "https://mjfabrication.in/usa",
+    title: "Steel Fabrication Export Inquiries for US Buyers | MJ Fabrication",
+    description: "MJ Fabrication in Ahmedabad, India supports qualified US B2B buyers with custom steel components, welded assemblies, industrial structures, canopies and storage racks. Engineering CAD support by D&K Scientific.",
+    h1: "Steel Fabrication Support for US B2B Buyers",
+    body: "MJ Fabrication manufactures steel and metal products at its workshop in Ahmedabad, Gujarat, India. We welcome qualified US B2B inquiries for custom structural components, welded assemblies, industrial shed components, commercial canopies and storage racks. D&K Scientific can support the workflow with industrial design, 2D/3D CAD and technical development. We do not claim a US office, warehouse or local installation crew.",
+    schema: { "@context": "https://schema.org", "@type": "WebPage", "@id": "https://mjfabrication.in/usa#webpage", url: "https://mjfabrication.in/usa", name: "Steel Fabrication Export Inquiries for US Buyers | MJ Fabrication", about: { "@id": "https://mjfabrication.in/#business" }, isPartOf: { "@id": "https://mjfabrication.in/#website" } }
   },
   {
     out: "terms/index.html",
