@@ -94,7 +94,7 @@ const SEO = ({
     canonicalLink.setAttribute("href", canonicalUrl);
 
     document
-      .querySelectorAll('link[rel="alternate"][hreflang][data-component="seo"]')
+      .querySelectorAll('link[rel="alternate"][hreflang]')
       .forEach((n) => n.remove());
     if (!noIndex && hreflangAlternates?.length) {
       hreflangAlternates.forEach(({ lang, url }) => {
@@ -130,7 +130,7 @@ const SEO = ({
         .querySelectorAll('meta[property="article:tag"][data-component="seo"]')
         .forEach((n) => n.remove());
       document
-        .querySelectorAll('link[rel="alternate"][hreflang][data-component="seo"]')
+        .querySelectorAll('link[rel="alternate"][hreflang]')
         .forEach((n) => n.remove());
     };
   }, [
