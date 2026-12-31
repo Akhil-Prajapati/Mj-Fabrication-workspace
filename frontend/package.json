@@ -14,7 +14,8 @@
     "indexnow": "node scripts/submit-indexnow.mjs",
     "indexnow:dry": "node scripts/submit-indexnow.mjs --dry-run",
     "preview": "vite preview",
-    "preview:prod": "vite preview --mode production"
+    "preview:prod": "vite preview --mode production",
+    "optimize-critical-images": "node optimize-critical-images.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
