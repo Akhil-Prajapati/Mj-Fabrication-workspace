@@ -88,8 +88,8 @@ const Blog = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Blog & Workshop Updates 2027 | Steel Fabrication & Industrial Design | MJ Fabrication"
-        description="Read 2027 workshop updates, steel & metal fabrication guides, coating notes, year-end booking insights, and industrial design & CAD updates from MJ Fabrication (India) and D&K Scientific."
+        title="Steel Fabrication Blog & Workshop Updates | MJ Fabrication"
+        description="Read practical steel fabrication guides, workshop updates, material and coating notes, and CAD-to-manufacturing insights from MJ Fabrication in Ahmedabad, India."
         keywords="steel fabrication blog 2027, metal fabrication guides 2027, industrial shed tips Ahmedabad, CAD to manufacturing blog, D&K Scientific notes, MJ Fabrication updates"
         canonicalUrl="https://mjfabrication.in/blog"
         jsonLd={jsonLd}
