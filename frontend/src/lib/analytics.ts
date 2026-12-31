@@ -158,18 +158,33 @@ export function initAnalytics(): void {
   ensureGtag();
 
   if (!hasGtagScript() && MEASUREMENT_ID) {
+    // Queue GA configuration immediately so page-view and conversion events
+    // recorded during startup retain their order, but defer the heavy vendor
+    // script until the browser is idle (with a bounded fallback).
     window.gtag?.("js", new Date());
     window.gtag?.("config", MEASUREMENT_ID, {
       send_page_view: false,
       transport_type: "beacon",
     });
 
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(
-      MEASUREMENT_ID
-    )}`;
-    document.head.appendChild(script);
+    const loadGtag = () => {
+      if (hasGtagScript()) return;
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(
+        MEASUREMENT_ID
+      )}`;
+      document.head.appendChild(script);
+    };
+
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+    };
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      idleWindow.requestIdleCallback(loadGtag, { timeout: 2500 });
+    } else {
+      window.setTimeout(loadGtag, 1200);
+    }
   }
 }
 

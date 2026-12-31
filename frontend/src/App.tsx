@@ -16,16 +16,18 @@ const Services = lazy(() => import("./pages/Services"));
 const Gallery = lazy(() => import("./pages/Gallery"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Terms = lazy(() => import("./pages/Terms"));
+const RegionalLandingPage = lazy(() => import("./pages/RegionalLandingPage"));
 const HoustonTexas = lazy(() => import("./pages/HoustonTexas"));
 const DallasFortWorth = lazy(() => import("./pages/DallasFortWorth"));
 const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-import AuthGuard, { RoleGuard } from "@/components/auth/AuthGuard";
-import AdminLayout from "./components/admin/AdminLayout";
 
 // Lazy-load admin pages (AdminLayout & AuthGuard stay mounted so sidebar never reloads)
+const AuthGuard = lazy(() => import("@/components/auth/AuthGuard").then((module) => ({ default: module.default })));
+const RoleGuard = lazy(() => import("@/components/auth/AuthGuard").then((module) => ({ default: module.RoleGuard })));
+const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const BillingPage = lazy(() => import("./pages/admin/BillingPage"));
@@ -164,6 +166,9 @@ const App = () => (
               <Route path="/contact" element={<Contact />} />
               <Route path="/" element={<Index />} />
               <Route path="/services" element={<Services />} />
+              <Route path="/india" element={<RegionalLandingPage market="india" />} />
+              <Route path="/india/ahmedabad" element={<RegionalLandingPage market="ahmedabad" />} />
+              <Route path="/usa" element={<RegionalLandingPage market="usa" />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/houston-texas-steel-fabrication" element={<HoustonTexas />} />
               <Route path="/dallas-fort-worth-steel-fabrication" element={<DallasFortWorth />} />

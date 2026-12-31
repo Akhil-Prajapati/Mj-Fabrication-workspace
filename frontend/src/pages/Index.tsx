@@ -19,10 +19,15 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Custom Steel Fabrication 2027 | Year-End Offers · Houston, DFW & India | MJ Fabrication"
-        description="Book Q1 2027 custom steel fabrication, structural steel, industrial sheds, canopies & metal buildings. Year-End 2026 & New Year 2027 early-booking offers open! CAD by D&K Scientific; manufactured in India by MJ Fabrication."
+        title="Custom Steel Fabrication & Manufacturing in India | MJ Fabrication"
+        description="MJ Fabrication manufactures custom steel structures, industrial sheds, canopies, metal components and welded assemblies in Ahmedabad, India, serving Indian and international B2B buyers. Engineering CAD support is provided by D&K Scientific."
         keywords="steel fabrication 2027, new year 2027 fabrication offer, year end steel fabrication sale, industrial shed price 2027 Ahmedabad, Q1 2027 structural steel Houston, Dallas Fort Worth steel fabrication 2027, custom metal fabrication India, parking shade offer 2027, MJ Fabrication"
         canonicalUrl="https://mjfabrication.in/"
+        hreflangAlternates={[
+          { lang: "en-IN", url: "https://mjfabrication.in/india/" },
+          { lang: "en-US", url: "https://mjfabrication.in/usa/" },
+          { lang: "x-default", url: "https://mjfabrication.in/" },
+        ]}
       />
       <CinematicLoader />
       <Header />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Building2, ChevronDown, Factory, Mail, MessageCircle, Wrench } from "lucide-react";
+import { ChevronDown, Factory, Globe, Mail, MapPin, MessageCircle, Warehouse, Wrench } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
 import { NewYear2027TopBar } from "./home/NewYear2027";
@@ -19,21 +19,35 @@ const SERVICE_SUBLINKS = [
     desc: "Sheds, canopies, racks, doors & custom steelwork",
     path: "/services",
     icon: Wrench,
-    iconBg: "bg-[#EAF2FD] text-[#1558B0]",
+    iconBg: "bg-[#EDE9FE] text-[#6D28D9]",
   },
   {
     name: "Houston, TX Steel Fabrication",
     desc: "Industrial & structural steel inquiries (Made in India)",
     path: "/houston-texas-steel-fabrication",
-    icon: Factory,
-    iconBg: "bg-[#FFF3EB] text-[#C2410C]",
+    icon: MapPin,
+    iconBg: "bg-[#FFF1E8] text-[#EA580C]",
   },
   {
     name: "Dallas–Fort Worth, TX",
     desc: "Commercial canopies, metal buildings & racks (Made in India)",
     path: "/dallas-fort-worth-steel-fabrication",
-    icon: Building2,
-    iconBg: "bg-[#F1F5F9] text-[#0F172A]",
+    icon: Warehouse,
+    iconBg: "bg-[#CCFBF1] text-[#0F766E]",
+  },
+  {
+    name: "India Manufacturing",
+    desc: "Ahmedabad workshop, Gujarat services & local projects",
+    path: "/india",
+    icon: Factory,
+    iconBg: "bg-[#DCFCE7] text-[#15803D]",
+  },
+  {
+    name: "USA Export Inquiries",
+    desc: "Remote B2B fabrication support for US buyers",
+    path: "/usa",
+    icon: Globe,
+    iconBg: "bg-[#DBEAFE] text-[#1D4ED8]",
   },
 ];
 
@@ -78,7 +92,10 @@ const Header = () => {
       return (
         location.pathname === "/services" ||
         location.pathname === "/houston-texas-steel-fabrication" ||
-        location.pathname === "/dallas-fort-worth-steel-fabrication"
+        location.pathname === "/dallas-fort-worth-steel-fabrication" ||
+        location.pathname === "/india" ||
+        location.pathname === "/india/ahmedabad" ||
+        location.pathname === "/usa"
       );
     }
     return location.pathname === path;
