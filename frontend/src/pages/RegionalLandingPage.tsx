@@ -2,7 +2,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { Link } from "react-router-dom";
-import { ArrowRight, Factory, MapPin, Ruler, ShieldCheck } from "lucide-react";
+import { ArrowRight, Factory, MapPin, Ruler, ShieldCheck, Camera } from "lucide-react";
 
 type Market = "india" | "ahmedabad" | "usa";
 
@@ -14,6 +14,13 @@ const MARKET_CONTENT = {
     h1: "Steel Fabrication & Manufacturing in India",
     intro: "MJ Fabrication is an Ahmedabad-based steel and metal fabrication workshop established in 2003. We manufacture industrial sheds, structural steel components, commercial canopies, storage racks, railings, doors, gates and custom welded assemblies for projects across Gujarat and qualified international inquiries.",
     eyebrow: "India Manufacturing Base · Ahmedabad, Gujarat",
+    heroImage: "/assets/hero/mj-industrial-shed.webp",
+    heroImageAlt: "Steel industrial shed manufactured by MJ Fabrication in Gujarat",
+    photoCards: [
+      { src: "/assets/hero/mj-petrol-pump-canopy.webp", alt: "Steel petrol pump canopy fabrication project in Gujarat", title: "Steel canopies" },
+      { src: "/assets/services/mj-warehouse-racks-india.webp", alt: "Steel warehouse storage racks fabricated by MJ Fabrication", title: "Warehouse racks" },
+      { src: "/assets/about/mj-campus-steelwork.webp", alt: "Steelwork completed for an institutional campus in Gujarat", title: "Campus steelwork" },
+    ],
     locations: ["Ahmedabad", "Gandhinagar", "GIFT City", "Naroda GIDC", "Odhav GIDC", "Vatva GIDC", "Kathwada GIDC", "Sanand and Changodar"],
     services: [
       ["Industrial sheds and structural steel", "Factory sheds, warehouse framing, trusses, purlins and steel building components."],
@@ -31,6 +38,13 @@ const MARKET_CONTENT = {
     h1: "Steel Fabrication in Ahmedabad, Gujarat",
     intro: "Our workshop is based in Nava Naroda, Ahmedabad. MJ Fabrication has been operating since 2003 and works on industrial and commercial steel fabrication requirements including sheds, parking shades, petrol pump canopies, railings, doors, gates, staircases and warehouse racks.",
     eyebrow: "Local Workshop · Nava Naroda, Ahmedabad",
+    heroImage: "/assets/manufacturing/mj-workshop-inspection.webp",
+    heroImageAlt: "Workshop inspection at MJ Fabrication's Ahmedabad manufacturing facility",
+    photoCards: [
+      { src: "/assets/hero/mj-hero-welding.webp", alt: "Steel welding work at the MJ Fabrication workshop", title: "Workshop welding" },
+      { src: "/assets/projects/mj-indian-compound-gate.webp", alt: "Fabricated steel compound gate project in India", title: "Custom steel gates" },
+      { src: "/assets/gallery/mj-ms-staircase-railing.webp", alt: "Fabricated mild-steel staircase and railing project", title: "Stairs and railings" },
+    ],
     locations: ["Nava Naroda", "Naroda", "Odhav", "Kathwada", "Vatva", "Gandhinagar", "GIFT City", "Sanand and Changodar"],
     services: [
       ["Industrial and factory sheds", "Steel columns, trusses, purlins, roofing structures and workshop or warehouse sheds."],
@@ -48,6 +62,13 @@ const MARKET_CONTENT = {
     h1: "Steel Fabrication Support for US B2B Buyers",
     intro: "MJ Fabrication manufactures steel and metal products at its workshop in Ahmedabad, Gujarat, India. We welcome qualified US B2B inquiries for custom structural components, welded assemblies, industrial shed components, commercial canopies and storage racks. D&K Scientific can support the workflow with industrial design, 2D/3D CAD and technical development.",
     eyebrow: "United States Export Inquiries · Manufactured in India",
+    heroImage: "/assets/services/mj-custom-steel-channels.webp",
+    heroImageAlt: "Custom steel channels manufactured at the MJ Fabrication workshop in India",
+    photoCards: [
+      { src: "/assets/services/mj-raw-material-steel.webp", alt: "Steel raw material prepared for fabrication at the India workshop", title: "Material preparation" },
+      { src: "/assets/services/mj-warehouse-racks-india.webp", alt: "Custom steel warehouse rack fabrication from the Ahmedabad workshop", title: "Custom rack assemblies" },
+      { src: "/assets/manufacturing/mj-workshop-inspection.webp", alt: "Quality inspection of fabricated steelwork at the Ahmedabad workshop", title: "Workshop inspection" },
+    ],
     locations: ["Houston, Texas", "Dallas–Fort Worth, Texas", "Other US project locations by scope review"],
     services: [
       ["Custom structural steel components", "Welded brackets, base plates, channels, flanges and drawing-based assemblies."],
@@ -60,6 +81,7 @@ const MARKET_CONTENT = {
   }
 } satisfies Record<Market, {
   title: string; description: string; canonical: string; h1: string; intro: string; eyebrow: string;
+  heroImage: string; heroImageAlt: string; photoCards: {src:string;alt:string;title:string}[];
   locations: string[]; services: [string,string][]; links: {to:string;label:string}[]; faq:string;
 }>;
 
@@ -99,8 +121,9 @@ const RegionalLandingPage = ({ market }: { market: Market }) => {
       <SEO title={content.title} description={content.description} canonicalUrl={content.canonical} jsonLd={jsonLd} hreflangAlternates={hreflangAlternates} />
       <Header />
       <main>
-        <section className="relative overflow-hidden bg-[#0F172A] text-white py-20 lg:py-28">
-          <div className="absolute inset-0 opacity-20" aria-hidden="true" style={{backgroundImage:"linear-gradient(120deg,#1558B0 0%,transparent 55%),linear-gradient(300deg,#C2410C 0%,transparent 45%)"}} />
+        <section className="relative isolate overflow-hidden bg-[#0F172A] text-white py-20 lg:py-28">
+          <img src={content.heroImage} alt={content.heroImageAlt} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#081426]/95 via-[#0F172A]/85 to-[#0F172A]/45" aria-hidden="true" />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl space-y-6">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold text-[#BFDBFE]"><Factory className="w-4 h-4" />{content.eyebrow}</span>
@@ -110,6 +133,23 @@ const RegionalLandingPage = ({ market }: { market: Market }) => {
                 <Link to="/contact" className="inline-flex items-center gap-2 rounded-full bg-[#1558B0] hover:bg-[#0F448B] px-6 py-3 text-sm font-bold text-white">Request a Quote <ArrowRight className="w-4 h-4" /></Link>
                 <Link to="/gallery" className="inline-flex items-center gap-2 rounded-full border border-white/25 hover:bg-white/10 px-6 py-3 text-sm font-semibold text-white">View Our Work</Link>
               </div>
+            </div>
+          </div>
+        </section>
+        <section className="bg-[#F4F7FC] py-14 lg:py-18">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+            <div className="flex items-center gap-2 text-[#1558B0]">
+              <Camera className="w-5 h-5" />
+              <h2 className="font-display text-2xl font-extrabold text-[#0F172A]">Fabrication and workshop photography</h2>
+            </div>
+            <p className="max-w-3xl text-sm text-[#475569]">A look at steelwork, materials and workshop processes from MJ Fabrication's India manufacturing portfolio.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {content.photoCards.map((photo) => (
+                <figure key={photo.src} className="overflow-hidden rounded-2xl border border-[#DDE5F0] bg-white shadow-sm">
+                  <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" className="h-56 w-full object-cover" />
+                  <figcaption className="px-4 py-3 text-sm font-bold text-[#0F172A]">{photo.title}</figcaption>
+                </figure>
+              ))}
             </div>
           </div>
         </section>
