@@ -254,7 +254,7 @@ const ROUTES = [
     out: "india/ahmedabad/index.html",
     canonical: "https://mjfabrication.in/india/ahmedabad/",
     title: "Steel Fabrication in Ahmedabad, Gujarat | MJ Fabrication",
-    description: "MJ Fabrication provides industrial and commercial steel fabrication in Ahmedabad, Gujarat, from its Nava Naroda workshop. Explore sheds, canopies, parking shades, gates, railings, doors and custom steelwork.",
+    description: "Steel fabrication in Ahmedabad from our Nava Naroda workshop: sheds, canopies, parking shades, gates, railings and custom steelwork.",
     h1: "Steel Fabrication in Ahmedabad, Gujarat",
     body: "Our workshop is based in Nava Naroda, Ahmedabad. MJ Fabrication has been operating since 2003 and works on industrial and commercial steel fabrication requirements including sheds, parking shades, petrol pump canopies, railings, doors, gates, staircases and warehouse racks.",
     schema: { "@context": "https://schema.org", "@type": "WebPage", "@id": "https://mjfabrication.in/india/ahmedabad/#webpage", url: "https://mjfabrication.in/india/ahmedabad/", name: "Steel Fabrication in Ahmedabad, Gujarat | MJ Fabrication", about: { "@id": "https://mjfabrication.in/#business" }, isPartOf: { "@id": "https://mjfabrication.in/#website" } }
