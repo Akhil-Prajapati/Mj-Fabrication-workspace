@@ -115,6 +115,14 @@ const BlogPost = () => {
   }, [slug]);
 
   const canonicalUrl = `https://mjfabrication.in/blog/${slug}`;
+  const seoTitle = post?.title
+    ? `${post.title.slice(0, 44).trimEnd()}${post.title.length > 44 ? "…" : ""} | MJ Fab`
+    : "Steel Fabrication Article | MJ Fab";
+  const seoDescription = post?.excerpt
+    ? post.excerpt.length > 157
+      ? `${post.excerpt.slice(0, 154).trimEnd()}…`
+      : post.excerpt
+    : "Steel fabrication guides and workshop insights from MJ Fabrication in Ahmedabad, India.";
   const jsonLd = post
     ? [
         {
@@ -152,11 +160,9 @@ const BlogPost = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title={post ? `${post.title} | MJ Fabrication Blog` : "Article | MJ Fabrication Blog"}
-        description={
-          post?.excerpt ||
-          "Steel & metal fabrication notes and workshop updates from MJ Fabrication (Ahmedabad, India)."
-        }
+        title={seoTitle}
+        description={seoDescription}
+        ogType="article"
         canonicalUrl={canonicalUrl}
         jsonLd={jsonLd}
       />

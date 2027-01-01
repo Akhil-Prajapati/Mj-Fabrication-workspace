@@ -38,8 +38,8 @@ const About = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="About MJ Fabrication | Ahmedabad Steel Manufacturer Since 2003"
-        description="Learn about MJ Fabrication, an Ahmedabad-based steel fabrication workshop established in 2003, manufacturing industrial sheds, canopies, racks and custom steelwork across Gujarat and for export inquiries."
+        title="About MJ Fabrication | Ahmedabad Since 2003"
+        description="Meet MJ Fabrication, an Ahmedabad steel workshop established in 2003, making industrial sheds, canopies, racks and custom steelwork."
         keywords="about MJ Fabrication, Ahmedabad steel fabrication workshop 2027, India steel exporter Texas, D&K Scientific CAD partner, GST registered fabrication Gujarat"
         canonicalUrl="https://mjfabrication.in/about"
         jsonLd={aboutJsonLd}

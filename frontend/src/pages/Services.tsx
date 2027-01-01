@@ -62,8 +62,8 @@ const Services = () => {
   return (
     <div className="min-h-screen bg-white">
       <SEO
-        title="Steel Fabrication Services in Ahmedabad & Gujarat | MJ Fabrication"
-        description="Explore MJ Fabrication services in Ahmedabad, Gujarat: industrial sheds, structural steel, metal buildings, commercial canopies, parking shades, storage racks, railings, doors, gates and custom welded assemblies."
+        title="Steel Fabrication Services in Ahmedabad | MJ Fab"
+        description="Steel fabrication in Ahmedabad: industrial sheds, canopies, storage racks, railings, doors, gates and custom welded assemblies."
         keywords="steel fabrication services 2027, industrial shed fabrication 2027, petrol pump canopy rates 2027, warehouse storage racks 2027, metal building framing Texas, fabrication sale 2027 Gujarat, MJ Fabrication"
         canonicalUrl="https://mjfabrication.in/services"
         jsonLd={servicesJsonLd}
