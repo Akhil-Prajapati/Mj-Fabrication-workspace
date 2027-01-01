@@ -102,7 +102,7 @@ export const DEFAULT_INVOICE_TEMPLATE: InvoiceTemplateConfig = {
   fontSize: 11,
   density: "normal",
   minFillerRows: 10,
-  paperMarginMm: 10,
+  paperMarginMm: 8,
 };
 
 export interface InvoicePreset {

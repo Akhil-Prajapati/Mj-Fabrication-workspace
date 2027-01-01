@@ -222,29 +222,54 @@
   }
 }
 
-/* Exact A4 Zybra-style Invoice / Quotation Print & Save-as-PDF */
+/* Exact A4 Invoice / Quotation Print & Save-as-PDF (margin: 0 suppresses Windows browser URL/Admin/date headers!) */
 @page {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 0 !important;
 }
 
 @media print {
   html,
   body {
+    width: 210mm !important;
     background: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+  .zybra-print-page {
+    width: 210mm !important;
+    min-height: 296mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: var(--mj-print-margin, 8mm) !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    page-break-after: avoid !important;
+    background: #ffffff !important;
+  }
   .zybra-print-sheet {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
     box-shadow: none !important;
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
-    page-break-inside: avoid;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+  .zybra-print-items-wrap {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .zybra-print-items-wrap > table {
+    flex: 1 1 auto !important;
+    height: 100% !important;
   }
   .zybra-print-bar {
     -webkit-print-color-adjust: exact !important;

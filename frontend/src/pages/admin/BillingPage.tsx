@@ -464,7 +464,8 @@ const BillingPage = () => {
     saveInvoiceTemplate(next);
   };
 
-  // Sync dynamic @page print margin with user's template setting
+  // Keep @page margin at 0mm to suppress Windows Chrome/Edge URL/date/"Admin" print headers & footers,
+  // and apply the template's margin as balanced internal padding on the A4 sheet itself.
   useEffect(() => {
     const styleId = "mj-print-page-style";
     let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
@@ -473,8 +474,30 @@ const BillingPage = () => {
       styleEl.id = styleId;
       document.head.appendChild(styleEl);
     }
-    styleEl.textContent = `@page { size: A4 portrait; margin: ${invoiceTemplate.paperMarginMm}mm; }`;
+    const margin = Math.max(4, Math.min(20, Number(invoiceTemplate.paperMarginMm) || 8));
+    document.documentElement.style.setProperty("--mj-print-margin", `${margin}mm`);
+    styleEl.textContent = `@page { size: A4 portrait; margin: 0 !important; }`;
   }, [invoiceTemplate.paperMarginMm]);
+
+  // Use clean invoice number as PDF filename / print title instead of "Admin"
+  useEffect(() => {
+    if (!viewDoc) return;
+    let prevTitle = document.title;
+    const onBeforePrint = () => {
+      prevTitle = document.title;
+      const docLabel = viewDoc.doc_number || PRINT_TITLES[viewDoc.doc_type] || "Invoice";
+      document.title = `${docLabel} - MJ Fabrication`;
+    };
+    const onAfterPrint = () => {
+      document.title = prevTitle;
+    };
+    window.addEventListener("beforeprint", onBeforePrint);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("afterprint", onAfterPrint);
+    };
+  }, [viewDoc]);
 
   // Delete confirm dialog
   const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
@@ -2232,9 +2255,9 @@ const BillingPage = () => {
     );
     const hideChrome = simulatePrint;
 
-    // Count active columns for dynamic spanning
+    // Count active columns for dynamic spanning (Sr. + Item + Qty + Rate + Amount = 5 base cols!)
     const itemColsCount =
-      4 +
+      5 +
       (tpl.showHsn ? 1 : 0) +
       (tpl.showDiscountCol ? 1 : 0) +
       (tpl.showGstRateCol ? 1 : 0);
@@ -2496,7 +2519,7 @@ const BillingPage = () => {
         <div className="flex flex-col lg:flex-row items-stretch print:block">
         <div className="flex-1 min-w-0 py-7 px-3 sm:px-6 print:p-0">
           <div
-            className={`max-w-[860px] mx-auto bg-white relative print:max-w-none print:mx-0 print:p-0 print:shadow-none ${
+            className={`zybra-print-page max-w-[860px] mx-auto bg-white relative print:max-w-none print:mx-0 print:shadow-none ${
               hideChrome
                 ? "p-2 sm:p-4 shadow-none"
                 : "p-5 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.09)]"
@@ -2760,6 +2783,7 @@ const BillingPage = () => {
               </div>
 
               {/* Line Items Table — Customizable Columns, Borders & Stripes */}
+              <div className="zybra-print-items-wrap relative z-10">
               <table className="relative z-10 w-full border-collapse table-fixed">
                 <thead>
                   <tr
@@ -3051,6 +3075,7 @@ const BillingPage = () => {
                   </tr>
                 </tfoot>
               </table>
+              </div>
 
               {/* Bottom Split Section */}
               <div className="relative z-10 grid grid-cols-12">
