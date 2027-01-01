@@ -288,6 +288,7 @@ export interface DocumentSummary {
 export interface DocumentDetail extends DocumentSummary {
   items: DocumentItemRecord[];
   payments: PaymentRecord[];
+  items_missing?: boolean;
 }
 
 export interface WorkerRecord {

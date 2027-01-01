@@ -253,6 +253,23 @@ if ($method === 'GET' && $action === 'bulk_zip') {
     exit;
 }
 
+function mj_filter_valid_items(array $rawItems): array
+{
+    $valid = [];
+    foreach ($rawItems as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $name = trim((string) ($row['item_name'] ?? ''));
+        if ($name === '') {
+            continue;
+        }
+        $row['item_name'] = $name;
+        $valid[] = $row;
+    }
+    return $valid;
+}
+
 if ($method === 'GET' && !empty($_GET['id'])) {
     $id = (int) $_GET['id'];
     $stmt = $pdo->prepare('
@@ -275,6 +292,7 @@ if ($method === 'GET' && !empty($_GET['id'])) {
     $iStmt = $pdo->prepare('SELECT * FROM document_items WHERE document_id = ? ORDER BY sort_order ASC, id ASC');
     $iStmt->execute([$id]);
     $doc['items'] = $iStmt->fetchAll();
+    $doc['items_missing'] = (count($doc['items']) === 0 && ((float) $doc['taxable_total'] > 0 || (float) $doc['grand_total'] > 0));
 
     $payStmt = $pdo->prepare('SELECT * FROM payments WHERE document_id = ? ORDER BY payment_date DESC, id DESC');
     $payStmt->execute([$id]);
@@ -376,6 +394,7 @@ if ($method === 'POST' && $action === 'convert') {
     $targetType = in_array($b['target_type'] ?? '', ['invoice', 'challan'], true) ? $b['target_type'] : 'invoice';
     $docDate = trim((string) ($b['doc_date'] ?? date('Y-m-d')));
 
+    $newId = 0;
     $pdo->beginTransaction();
     try {
         $sStmt = $pdo->prepare('SELECT * FROM documents WHERE id = ?');
@@ -385,6 +404,15 @@ if ($method === 'POST' && $action === 'convert') {
             $pdo->rollBack();
             mj_json(['success' => false, 'error' => 'Source document not found.'], 404);
         }
+
+        $iStmt = $pdo->prepare('SELECT * FROM document_items WHERE document_id = ? ORDER BY sort_order ASC, id ASC');
+        $iStmt->execute([$sourceId]);
+        $srcItems = $iStmt->fetchAll();
+        if (count($srcItems) === 0) {
+            $pdo->rollBack();
+            mj_json(['success' => false, 'error' => 'Source document has no line items to convert. Add line items first.'], 422);
+        }
+
         $seq = mj_next_doc_number($pdo, $targetType, $docDate);
         $newStatus = $targetType === 'invoice' ? 'unpaid' : 'sent';
 
@@ -405,14 +433,15 @@ if ($method === 'POST' && $action === 'convert') {
             $src['site_name'], $src['notes'], $src['terms'],
         ]);
         $newId = (int) $pdo->lastInsertId();
+        if ($newId <= 0) {
+            throw new RuntimeException('Failed to obtain converted document ID.');
+        }
 
-        $iStmt = $pdo->prepare('SELECT * FROM document_items WHERE document_id = ? ORDER BY sort_order ASC');
-        $iStmt->execute([$sourceId]);
         $copyItem = $pdo->prepare('
             INSERT INTO document_items (document_id, material_id, item_name, description, hsn_code, quantity, unit, rate, discount_percent, taxable_amount, gst_rate, tax_amount, total_amount, sort_order)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ');
-        foreach ($iStmt->fetchAll() as $it) {
+        foreach ($srcItems as $it) {
             $copyItem->execute([
                 $newId, $it['material_id'], $it['item_name'], $it['description'], $it['hsn_code'],
                 $it['quantity'], $it['unit'], $it['rate'], $it['discount_percent'], $it['taxable_amount'],
@@ -427,7 +456,16 @@ if ($method === 'POST' && $action === 'convert') {
         $pdo->commit();
         mj_json(['success' => true, 'id' => $newId, 'doc_number' => $seq['number']], 201);
     } catch (Throwable $e) {
-        $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        // Defensive cleanup in case a table engine (e.g. MyISAM) does not roll back writes
+        if ($newId > 0) {
+            try {
+                $pdo->prepare('DELETE FROM document_items WHERE document_id = ?')->execute([$newId]);
+                $pdo->prepare('DELETE FROM documents WHERE id = ?')->execute([$newId]);
+            } catch (Throwable $ignored) {}
+        }
         mj_json(['success' => false, 'error' => 'Conversion failed.'], 500);
     }
 }
@@ -440,10 +478,10 @@ if ($method === 'POST') {
     $partyId = (int) ($b['party_id'] ?? 0);
     $docDate = trim((string) ($b['doc_date'] ?? date('Y-m-d')));
     $dueDate = trim((string) ($b['due_date'] ?? '')) ?: date('Y-m-d', strtotime($docDate . ' +15 days'));
-    $rawItems = is_array($b['items'] ?? null) ? $b['items'] : [];
+    $rawItems = is_array($b['items'] ?? null) ? mj_filter_valid_items($b['items']) : [];
 
     if ($partyId <= 0 || count($rawItems) === 0) {
-        mj_json(['success' => false, 'error' => 'Party and at least one line item are required.'], 422);
+        mj_json(['success' => false, 'error' => 'Party and at least one named line item are required.'], 422);
     }
 
     $companyState = (string) ($pdo->query('SELECT state_code FROM company_profile WHERE id = 1')->fetchColumn() ?: '24');
@@ -455,6 +493,7 @@ if ($method === 'POST') {
     $calc = mj_calculate_items($rawItems, $isInterstate);
     $defaultStatus = in_array($docType, ['invoice', 'vendor_bill'], true) ? 'unpaid' : 'draft';
 
+    $docId = 0;
     $pdo->beginTransaction();
     try {
         $seq = mj_next_doc_number($pdo, $docType, $docDate);
@@ -478,17 +517,25 @@ if ($method === 'POST') {
             trim((string) ($b['terms'] ?? '')),
         ]);
         $docId = (int) $pdo->lastInsertId();
+        if ($docId <= 0) {
+            throw new RuntimeException('Failed to obtain document ID.');
+        }
 
         $itemStmt = $pdo->prepare('
             INSERT INTO document_items (document_id, material_id, item_name, description, hsn_code, quantity, unit, rate, discount_percent, taxable_amount, gst_rate, tax_amount, total_amount, sort_order)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ');
+        $insertedCount = 0;
         foreach ($calc['items'] as $it) {
             $itemStmt->execute([
                 $docId, $it['material_id'], $it['item_name'], $it['description'], $it['hsn_code'],
                 $it['quantity'], $it['unit'], $it['rate'], $it['discount_percent'], $it['taxable_amount'],
                 $it['gst_rate'], $it['tax_amount'], $it['total_amount'], $it['sort_order'],
             ]);
+            $insertedCount++;
+        }
+        if ($insertedCount !== count($calc['items'])) {
+            throw new RuntimeException('Incomplete line-item insert.');
         }
 
         if (!empty($b['enquiry_id'])) {
@@ -499,13 +546,30 @@ if ($method === 'POST') {
         $pdo->commit();
         mj_json(['success' => true, 'id' => $docId, 'doc_number' => $docNum, 'grand_total' => $calc['grand_total']], 201);
     } catch (PDOException $e) {
-        $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        // Prevent orphan header-only documents even if a table uses MyISAM
+        if ($docId > 0) {
+            try {
+                $pdo->prepare('DELETE FROM document_items WHERE document_id = ?')->execute([$docId]);
+                $pdo->prepare('DELETE FROM documents WHERE id = ?')->execute([$docId]);
+            } catch (Throwable $ignored) {}
+        }
         if (($e->getCode() === '23000') || str_contains($e->getMessage(), '1062')) {
             mj_json(['success' => false, 'error' => "Document number already exists in this financial year. Note: to reset INV-001 each FY, run the FY unique index SQL migration."], 409);
         }
         mj_json(['success' => false, 'error' => 'Could not save document. Check unique number or party.'], 500);
     } catch (Throwable $e) {
-        $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($docId > 0) {
+            try {
+                $pdo->prepare('DELETE FROM document_items WHERE document_id = ?')->execute([$docId]);
+                $pdo->prepare('DELETE FROM documents WHERE id = ?')->execute([$docId]);
+            } catch (Throwable $ignored) {}
+        }
         mj_json(['success' => false, 'error' => 'Could not save document. Check unique number or party.'], 500);
     }
 }
@@ -518,7 +582,12 @@ if ($method === 'PUT' || $method === 'PATCH') {
     $b = mj_input();
 
     // Full document + line-item edit mode
-    if (is_array($b['items'] ?? null) && count($b['items']) > 0) {
+    if (array_key_exists('items', $b) && is_array($b['items'])) {
+        $validItems = mj_filter_valid_items($b['items']);
+        if (count($validItems) === 0) {
+            mj_json(['success' => false, 'error' => 'At least one named line item is required.'], 422);
+        }
+
         $stmt = $pdo->prepare('SELECT * FROM documents WHERE id = ?');
         $stmt->execute([$id]);
         $existing = $stmt->fetch();
@@ -540,10 +609,33 @@ if ($method === 'PUT' || $method === 'PATCH') {
         $pos = trim((string) ($b['place_of_supply'] ?? '')) ?: ((string) $pStmt->fetchColumn() ?: $companyState);
         $isInterstate = $pos !== $companyState;
 
-        $calc = mj_calculate_items($b['items'], $isInterstate);
+        $calc = mj_calculate_items($validItems, $isInterstate);
 
+        // Insert-first, delete-old-last: even on non-transactional MyISAM tables,
+        // existing line items are NEVER dropped if an update or item insert fails.
+        $newItemIds = [];
         $pdo->beginTransaction();
         try {
+            $itemStmt = $pdo->prepare('
+                INSERT INTO document_items (document_id, material_id, item_name, description, hsn_code, quantity, unit, rate, discount_percent, taxable_amount, gst_rate, tax_amount, total_amount, sort_order)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ');
+            foreach ($calc['items'] as $it) {
+                $itemStmt->execute([
+                    $id, $it['material_id'], $it['item_name'], $it['description'], $it['hsn_code'],
+                    $it['quantity'], $it['unit'], $it['rate'], $it['discount_percent'], $it['taxable_amount'],
+                    $it['gst_rate'], $it['tax_amount'], $it['total_amount'], $it['sort_order'],
+                ]);
+                $newItemId = (int) $pdo->lastInsertId();
+                if ($newItemId <= 0) {
+                    throw new RuntimeException('Failed to persist updated line item.');
+                }
+                $newItemIds[] = $newItemId;
+            }
+            if (count($newItemIds) !== count($calc['items'])) {
+                throw new RuntimeException('Incomplete line-item update.');
+            }
+
             $upd = $pdo->prepare('
                 UPDATE documents SET
                   doc_type = ?, doc_number = ?, party_id = ?, doc_date = ?, due_date = ?,
@@ -563,18 +655,10 @@ if ($method === 'PUT' || $method === 'PATCH') {
                 $id,
             ]);
 
-            $pdo->prepare('DELETE FROM document_items WHERE document_id = ?')->execute([$id]);
-            $itemStmt = $pdo->prepare('
-                INSERT INTO document_items (document_id, material_id, item_name, description, hsn_code, quantity, unit, rate, discount_percent, taxable_amount, gst_rate, tax_amount, total_amount, sort_order)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-            ');
-            foreach ($calc['items'] as $it) {
-                $itemStmt->execute([
-                    $id, $it['material_id'], $it['item_name'], $it['description'], $it['hsn_code'],
-                    $it['quantity'], $it['unit'], $it['rate'], $it['discount_percent'], $it['taxable_amount'],
-                    $it['gst_rate'], $it['tax_amount'], $it['total_amount'], $it['sort_order'],
-                ]);
-            }
+            $placeholders = implode(',', array_fill(0, count($newItemIds), '?'));
+            $delParams = array_merge([$id], $newItemIds);
+            $pdo->prepare("DELETE FROM document_items WHERE document_id = ? AND id NOT IN ({$placeholders})")
+                ->execute($delParams);
 
             if (in_array($docType, ['invoice', 'vendor_bill'], true)) {
                 mj_sync_document_payment_status($pdo, $id);
@@ -583,8 +667,17 @@ if ($method === 'PUT' || $method === 'PATCH') {
             $pdo->commit();
             mj_json(['success' => true, 'id' => $id, 'doc_number' => $docNum, 'grand_total' => $calc['grand_total']]);
         } catch (Throwable $e) {
-            $pdo->rollBack();
-            mj_json(['success' => false, 'error' => 'Could not update document. Check unique number or party.'], 500);
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            // Remove only the newly attempted rows so original line items stay untouched (MyISAM-safe)
+            if (count($newItemIds) > 0) {
+                try {
+                    $placeholders = implode(',', array_fill(0, count($newItemIds), '?'));
+                    $pdo->prepare("DELETE FROM document_items WHERE id IN ({$placeholders})")->execute($newItemIds);
+                } catch (Throwable $ignored) {}
+            }
+            mj_json(['success' => false, 'error' => 'Could not update document. Existing line items were kept intact.'], 500);
         }
     }
 

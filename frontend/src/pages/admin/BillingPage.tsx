@@ -1060,6 +1060,13 @@ const BillingPage = () => {
       const updated = await financeApi.get(savedId);
       setViewDoc(updated.data);
       setViewMode("view");
+      if (!updated.data?.items || updated.data.items.length === 0) {
+        toast({
+          title: "Warning: Line items missing after save",
+          description: "Please click Edit and re-save this document before sending it.",
+          variant: "destructive",
+        });
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       toast({
@@ -2518,6 +2525,34 @@ const BillingPage = () => {
         {/* Workspace Split: Live Paper Showcase + Docked Editable Template Designer */}
         <div className="flex flex-col lg:flex-row items-stretch print:block">
         <div className="flex-1 min-w-0 py-7 px-3 sm:px-6 print:p-0">
+          {(viewDoc.items_missing ||
+            (viewDoc.items.length === 0 &&
+              (Number(viewDoc.taxable_total) > 0 ||
+                Number(viewDoc.grand_total) > 0))) && (
+            <div className="max-w-[860px] mx-auto mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 print:hidden">
+              <div>
+                <p className="font-semibold">
+                  Line items are missing for {viewDoc.doc_number}
+                </p>
+                <p className="text-amber-800/90 mt-0.5">
+                  Saved totals exist ({formatINR(viewDoc.grand_total)}), but zero
+                  item rows were returned from the database. Re-add the items via
+                  Edit and save before printing or sending.
+                </p>
+              </div>
+              {canEdit && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openEditPage(viewDoc.id)}
+                  className="bg-amber-700 hover:bg-amber-800 text-white shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5 mr-1.5" />
+                  Edit &amp; Restore Items
+                </Button>
+              )}
+            </div>
+          )}
           <div
             className={`zybra-print-page max-w-[860px] mx-auto bg-white relative print:max-w-none print:mx-0 print:shadow-none ${
               hideChrome
@@ -2890,7 +2925,7 @@ const BillingPage = () => {
                       : "none";
                     return (
                       <tr
-                        key={it.id}
+                        key={it.id ?? `row-${idx}`}
                         className="align-top"
                         style={{
                           backgroundColor: rowBg,
@@ -2907,7 +2942,9 @@ const BillingPage = () => {
                           className={`px-2 ${cellPadY}`}
                           style={{ borderRight: vLine }}
                         >
-                          <div className="font-normal">{it.item_name}</div>
+                          <div className="font-normal">
+                            {it.item_name || "(Untitled item)"}
+                          </div>
                           {it.description && (
                             <div className="text-[0.9em] opacity-75 mt-0.5">
                               {it.description}
