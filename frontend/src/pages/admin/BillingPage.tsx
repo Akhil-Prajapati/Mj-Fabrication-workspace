@@ -85,6 +85,14 @@ import { useUserStore } from "@/stores/user-store";
 import { isOwnerRole } from "@/components/auth/AuthGuard";
 import { InvoiceTemplateEditor } from "@/components/admin/InvoiceTemplateEditor";
 import {
+  PartyFormDialog,
+  emptyParty,
+} from "@/components/admin/PartyFormDialog";
+import {
+  EMPTY_MAT,
+  MaterialFormDialog,
+} from "@/components/admin/MaterialFormDialog";
+import {
   borderWidthToPx,
   fontFamilyToCss,
   loadInvoiceTemplate,
@@ -503,166 +511,155 @@ const BillingPage = () => {
   const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Quick-edit Customer / Vendor directly from invoice dropdown
-  const [quickEditParty, setQuickEditParty] = useState<PartyRecord | null>(null);
-  const [quickPartyForm, setQuickPartyForm] = useState({
-    name: "",
-    company_name: "",
-    phone: "",
-    email: "",
-    gstin: "",
-    state_code: "24",
-    address: "",
-  });
-  const [savingQuickParty, setSavingQuickParty] = useState(false);
+  // Original full Add / Edit Customer & Vendor modal (opened directly from invoice dropdown)
+  const [partyEditOpen, setPartyEditOpen] = useState(false);
+  const [partyForm, setPartyForm] = useState<Partial<PartyRecord>>(
+    emptyParty("client")
+  );
+  const [savingPartyForm, setSavingPartyForm] = useState(false);
 
-  // Quick-edit Item directly from invoice line dropdown
-  const [quickEditItemIdx, setQuickEditItemIdx] = useState<number | null>(null);
-  const [quickItemForm, setQuickItemForm] = useState({
-    item_name: "",
-    hsn_code: "",
-    unit: "nos",
-    rate: 0,
-    gst_rate: 18,
-    material_id: null as number | null,
-    updateCatalog: false,
-  });
-  const [savingQuickItem, setSavingQuickItem] = useState(false);
+  // Original full Add / Edit Material modal (opened directly from invoice line item dropdown)
+  const [matEditOpen, setMatEditOpen] = useState(false);
+  const [matEditIdx, setMatEditIdx] = useState<number | null>(null);
+  const [matForm, setMatForm] = useState<Partial<MaterialRecord>>(EMPTY_MAT);
+  const [savingMatForm, setSavingMatForm] = useState(false);
 
   const openQuickEditParty = (party: PartyRecord | null) => {
     if (!party) return;
-    setQuickEditParty(party);
-    setQuickPartyForm({
-      name: party.name || "",
-      company_name: party.company_name || "",
-      phone: party.phone || "",
-      email: party.email || "",
-      gstin: party.gstin || "",
-      state_code: party.state_code || "24",
-      address: party.address || "",
-    });
+    setPartyForm({ ...party });
+    setPartyEditOpen(true);
   };
 
   const handleSaveQuickParty = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickEditParty) return;
-    if (!quickPartyForm.name.trim()) {
-      toast({ title: "Name is required", variant: "destructive" });
+    const fallbackType = docType === "vendor_bill" ? "vendor" : "client";
+    const resolvedName = (
+      partyForm.name ||
+      partyForm.company_name ||
+      ""
+    ).trim();
+    if (!resolvedName) {
+      toast({
+        title: "Contact or business name is required",
+        variant: "destructive",
+      });
       return;
     }
-    setSavingQuickParty(true);
+    setSavingPartyForm(true);
     try {
-      const updatedParty: PartyRecord = {
-        ...quickEditParty,
-        name: quickPartyForm.name.trim(),
-        company_name: quickPartyForm.company_name.trim(),
-        phone: quickPartyForm.phone.trim(),
-        email: quickPartyForm.email.trim(),
-        gstin: quickPartyForm.gstin.trim().toUpperCase(),
-        state_code: quickPartyForm.state_code || "24",
-        address: quickPartyForm.address.trim(),
+      const payload: Partial<PartyRecord> = {
+        ...partyForm,
+        name: resolvedName,
+        party_type: partyForm.party_type || fallbackType,
       };
-      await partiesApi.update(quickEditParty.id, updatedParty);
-      setParties((prev) =>
-        prev.map((p) => (p.id === updatedParty.id ? updatedParty : p))
-      );
-      if (String(updatedParty.id) === partyId) {
-        const addrBits = [updatedParty.address];
-        if (updatedParty.gstin) addrBits.push(`GSTN : ${updatedParty.gstin}`);
-        setBillingAddress(addrBits.filter(Boolean).join(", "));
-        if (updatedParty.state_code) setPlaceOfSupply(updatedParty.state_code);
+      if (partyForm.id) {
+        await partiesApi.update(partyForm.id, payload);
+      } else {
+        await partiesApi.create(payload);
+      }
+      const pRes = await partiesApi.list("all");
+      const nextParties = pRes.data || [];
+      setParties(nextParties);
+      if (partyForm.id) {
+        const refreshed = nextParties.find((p) => p.id === partyForm.id);
+        if (refreshed && String(refreshed.id) === partyId) {
+          const addrBits = [refreshed.address];
+          if (refreshed.gstin) addrBits.push(`GSTN : ${refreshed.gstin}`);
+          setBillingAddress(addrBits.filter(Boolean).join(", "));
+          if (refreshed.state_code) setPlaceOfSupply(refreshed.state_code);
+        }
       }
       toast({
-        title: `${docType === "vendor_bill" ? "Vendor" : "Customer"} updated`,
-        description: updatedParty.name,
+        title: `${
+          (payload.party_type || fallbackType) === "vendor"
+            ? "Vendor"
+            : "Customer"
+        } updated`,
+        description: resolvedName,
       });
-      setQuickEditParty(null);
+      setPartyEditOpen(false);
     } catch (err) {
       toast({
-        title: "Could not update party",
+        title: "Could not save party",
         description: (err as Error).message,
         variant: "destructive",
       });
     } finally {
-      setSavingQuickParty(false);
+      setSavingPartyForm(false);
     }
   };
 
   const openQuickEditItem = (idx: number) => {
     const row = items[idx];
     if (!row) return;
-    setQuickEditItemIdx(idx);
-    setQuickItemForm({
-      item_name: row.item_name || "",
-      hsn_code: row.hsn_code || "",
-      unit: row.unit || "nos",
-      rate: Number(row.rate || 0),
-      gst_rate: Number(row.gst_rate ?? 18),
-      material_id: row.material_id ?? null,
-      updateCatalog: false,
-    });
+    setMatEditIdx(idx);
+    const existingMat = row.material_id
+      ? materials.find((m) => m.id === row.material_id)
+      : undefined;
+    if (existingMat) {
+      setMatForm({ ...existingMat });
+    } else {
+      setMatForm({
+        ...EMPTY_MAT,
+        name: row.item_name || "",
+        hsn_code: row.hsn_code || "",
+        unit: row.unit || "nos",
+        buy_rate: docType === "vendor_bill" ? Number(row.rate || 0) : 0,
+        sell_rate: docType === "vendor_bill" ? 0 : Number(row.rate || 0),
+        gst_rate: Number(row.gst_rate ?? 18),
+      });
+    }
+    setMatEditOpen(true);
   };
 
   const handleSaveQuickItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (quickEditItemIdx === null) return;
-    const cleanName = quickItemForm.item_name.trim();
+    const cleanName = (matForm.name || "").trim();
     if (!cleanName) {
-      toast({ title: "Item name is required", variant: "destructive" });
+      toast({ title: "Material name is required", variant: "destructive" });
       return;
     }
-    setSavingQuickItem(true);
+    setSavingMatForm(true);
     try {
-      updateItem(quickEditItemIdx, {
-        item_name: cleanName,
-        hsn_code: quickItemForm.hsn_code.trim(),
-        unit: quickItemForm.unit.trim() || "nos",
-        rate: Number(quickItemForm.rate || 0),
-        gst_rate: Number(quickItemForm.gst_rate ?? 18),
-      });
+      const payload: Partial<MaterialRecord> = { ...matForm, name: cleanName };
+      let savedMatId = matForm.id ?? null;
+      if (matForm.id) {
+        await materialsApi.update(matForm.id, payload);
+      } else {
+        const res = await materialsApi.create(payload);
+        savedMatId = res.id ?? null;
+      }
+      const mRes = await materialsApi.list();
+      setMaterials(mRes.data || []);
 
-      if (quickItemForm.updateCatalog && quickItemForm.material_id) {
-        const existingMat = materials.find(
-          (m) => m.id === quickItemForm.material_id
-        );
-        if (existingMat) {
-          const updatedMat: MaterialRecord = {
-            ...existingMat,
-            name: cleanName,
-            hsn_code: quickItemForm.hsn_code.trim(),
-            unit: quickItemForm.unit.trim() || "nos",
-            gst_rate: Number(quickItemForm.gst_rate ?? 18),
-            buy_rate:
-              docType === "vendor_bill"
-                ? Number(quickItemForm.rate || 0)
-                : existingMat.buy_rate,
-            sell_rate:
-              docType === "vendor_bill"
-                ? existingMat.sell_rate
-                : Number(quickItemForm.rate || 0),
-          };
-          await materialsApi.update(existingMat.id, updatedMat);
-          setMaterials((prev) =>
-            prev.map((m) => (m.id === updatedMat.id ? updatedMat : m))
-          );
-        }
+      if (matEditIdx !== null) {
+        updateItem(matEditIdx, {
+          material_id: savedMatId,
+          item_name: cleanName,
+          hsn_code: (matForm.hsn_code || "").trim(),
+          unit: (matForm.unit || "nos").trim() || "nos",
+          rate:
+            docType === "vendor_bill"
+              ? Number(matForm.buy_rate || 0)
+              : Number(matForm.sell_rate || 0),
+          gst_rate: Number(matForm.gst_rate ?? 18),
+        });
       }
 
       toast({
-        title: "Item updated",
-        description: quickItemForm.updateCatalog && quickItemForm.material_id
-          ? `${cleanName} · updated on bill & catalog`
-          : cleanName,
+        title: matForm.id ? "Material updated" : "Material saved to catalog",
+        description: cleanName,
       });
-      setQuickEditItemIdx(null);
+      setMatEditOpen(false);
+      setMatEditIdx(null);
     } catch (err) {
       toast({
-        title: "Updated on bill, catalog save failed",
+        title: "Could not save material",
         description: (err as Error).message,
         variant: "destructive",
       });
     } finally {
-      setSavingQuickItem(false);
+      setSavingMatForm(false);
     }
   };
 
@@ -1711,7 +1708,11 @@ const BillingPage = () => {
                               searchPlaceholder="Type item name or HSN..."
                               emptyText="No match — press Enter to use custom name."
                               buttonClassName="h-9 text-xs border-input"
-                              onEditSelected={() => openQuickEditItem(idx)}
+                              onEditSelected={
+                                canEdit
+                                  ? () => openQuickEditItem(idx)
+                                  : undefined
+                              }
                               editSelectedLabel="Edit"
                               onChange={(val, opt) => {
                                 if (opt) {
@@ -2394,255 +2395,29 @@ const BillingPage = () => {
           </DialogContent>
         </Dialog>
 
-        {/* Quick-Edit Selected Customer / Vendor directly from dropdown */}
-        <Dialog
-          open={!!quickEditParty}
-          onOpenChange={(o) => !o && setQuickEditParty(null)}
-        >
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle className="text-base font-bold">
-                Edit {docType === "vendor_bill" ? "Vendor" : "Customer"} Details
-              </DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSaveQuickParty} className="space-y-3.5 pt-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="sm:col-span-2 space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Display Name *
-                  </Label>
-                  <Input
-                    required
-                    value={quickPartyForm.name}
-                    onChange={(e) =>
-                      setQuickPartyForm((p) => ({ ...p, name: e.target.value }))
-                    }
-                    className="h-9 text-sm"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Phone
-                  </Label>
-                  <Input
-                    value={quickPartyForm.phone}
-                    onChange={(e) =>
-                      setQuickPartyForm((p) => ({ ...p, phone: e.target.value }))
-                    }
-                    className="h-9 text-sm"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Email
-                  </Label>
-                  <Input
-                    type="email"
-                    value={quickPartyForm.email}
-                    onChange={(e) =>
-                      setQuickPartyForm((p) => ({ ...p, email: e.target.value }))
-                    }
-                    className="h-9 text-sm"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    GSTIN
-                  </Label>
-                  <Input
-                    value={quickPartyForm.gstin}
-                    onChange={(e) =>
-                      setQuickPartyForm((p) => ({
-                        ...p,
-                        gstin: e.target.value.toUpperCase(),
-                      }))
-                    }
-                    className="h-9 text-sm font-mono"
-                    maxLength={15}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    State
-                  </Label>
-                  <Select
-                    value={quickPartyForm.state_code}
-                    onValueChange={(v) =>
-                      setQuickPartyForm((p) => ({ ...p, state_code: v }))
-                    }
-                  >
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {INDIAN_STATES.map((s) => (
-                        <SelectItem key={s.code} value={s.code} className="text-xs">
-                          {s.name} ({s.code})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="sm:col-span-2 space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Billing Address
-                  </Label>
-                  <Textarea
-                    value={quickPartyForm.address}
-                    onChange={(e) =>
-                      setQuickPartyForm((p) => ({ ...p, address: e.target.value }))
-                    }
-                    className="min-h-[68px] text-sm"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF0F3]">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setQuickEditParty(null)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={savingQuickParty}
-                  className="bg-[#1558B0] hover:bg-[#0F448B] text-white"
-                >
-                  {savingQuickParty ? "Saving..." : "Save Changes"}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+        {/* Original full Customer / Vendor form (shared with PartiesPage) */}
+        <PartyFormDialog
+          open={partyEditOpen}
+          onOpenChange={setPartyEditOpen}
+          defaultMode={docType === "vendor_bill" ? "vendor" : "client"}
+          form={partyForm}
+          setForm={setPartyForm}
+          saving={savingPartyForm}
+          onSubmit={handleSaveQuickParty}
+        />
 
-        {/* Quick-Edit Selected Item directly from dropdown */}
-        <Dialog
-          open={quickEditItemIdx !== null}
-          onOpenChange={(o) => !o && setQuickEditItemIdx(null)}
-        >
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-base font-bold">
-                Edit Line Item
-              </DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSaveQuickItem} className="space-y-3.5 pt-1">
-              <div className="space-y-1">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Item Name *
-                </Label>
-                <Input
-                  required
-                  value={quickItemForm.item_name}
-                  onChange={(e) =>
-                    setQuickItemForm((p) => ({ ...p, item_name: e.target.value }))
-                  }
-                  className="h-9 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    HSN / SAC
-                  </Label>
-                  <Input
-                    value={quickItemForm.hsn_code}
-                    onChange={(e) =>
-                      setQuickItemForm((p) => ({ ...p, hsn_code: e.target.value }))
-                    }
-                    className="h-9 text-sm font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Unit
-                  </Label>
-                  <Input
-                    value={quickItemForm.unit}
-                    onChange={(e) =>
-                      setQuickItemForm((p) => ({ ...p, unit: e.target.value }))
-                    }
-                    className="h-9 text-sm"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Rate (₹)
-                  </Label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={quickItemForm.rate}
-                    onChange={(e) =>
-                      setQuickItemForm((p) => ({
-                        ...p,
-                        rate: Number(e.target.value),
-                      }))
-                    }
-                    className="h-9 text-sm tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    GST %
-                  </Label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="28"
-                    value={quickItemForm.gst_rate}
-                    onChange={(e) =>
-                      setQuickItemForm((p) => ({
-                        ...p,
-                        gst_rate: Number(e.target.value),
-                      }))
-                    }
-                    className="h-9 text-sm tabular-nums"
-                  />
-                </div>
-              </div>
-              {quickItemForm.material_id && canEdit && (
-                <label className="flex items-center gap-2 text-xs text-slate-700 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={quickItemForm.updateCatalog}
-                    onChange={(e) =>
-                      setQuickItemForm((p) => ({
-                        ...p,
-                        updateCatalog: e.target.checked,
-                      }))
-                    }
-                    className="rounded border-slate-300 text-[#1558B0]"
-                  />
-                  <span>Also update in Item Catalog (applies to future bills)</span>
-                </label>
-              )}
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF0F3]">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setQuickEditItemIdx(null)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={savingQuickItem}
-                  className="bg-[#1558B0] hover:bg-[#0F448B] text-white"
-                >
-                  {savingQuickItem ? "Saving..." : "Apply Changes"}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+        {/* Original full Material / Item form (shared with InventoryManagement) */}
+        <MaterialFormDialog
+          open={matEditOpen}
+          onOpenChange={(o) => {
+            setMatEditOpen(o);
+            if (!o) setMatEditIdx(null);
+          }}
+          form={matForm}
+          setForm={setMatForm}
+          saving={savingMatForm}
+          onSubmit={handleSaveQuickItem}
+        />
       </div>
     );
   }
