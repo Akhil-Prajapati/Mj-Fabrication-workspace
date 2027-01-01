@@ -21,6 +21,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import { GsapPageBanner } from "@/components/motion/GsapPageBanner";
 import { COMPANY } from "@/data/companyData";
+import { CountryFlag } from "@/components/ui/CountryFlag";
 import { trackEvent } from "@/lib/analytics";
 
 export interface TexasMarketConfig {
@@ -140,8 +141,11 @@ export const TexasServicePage = ({ config }: { config: TexasMarketConfig }) => {
         <section className="py-16 lg:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             <div className="lg:col-span-7 space-y-5">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-[#EAF2FD] text-[#1558B0] text-xs font-bold">
-                🇮🇳 India Manufacturing Base · 🇺🇸 {config.regionShort} Inquiries
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#EAF2FD] text-[#1558B0] text-xs font-bold flex-wrap">
+                <CountryFlag code="IN" className="w-[16px] h-[11px]" />
+                <span>India Manufacturing Base ·</span>
+                <CountryFlag code="US" className="w-[16px] h-[11px]" />
+                <span>{config.regionShort} Inquiries</span>
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
                 {config.introHeading}

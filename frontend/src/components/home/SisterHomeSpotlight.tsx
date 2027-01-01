@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight } from "lucide-react";
+import { CountryFlag } from "@/components/ui/CountryFlag";
 import CadToExportBlueprint from "./CadToExportBlueprint";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -183,7 +184,7 @@ const SisterHomeSpotlight = () => {
             </h2>
 
             <p className="dk-home-intro text-sm sm:text-base text-[#CBD5E1] leading-relaxed max-w-md">
-              <strong className="text-white">MJ Fabrication</strong> stays focused on sheds, shades, gazebos, grills, railings, racks &amp; site steelwork. For overseas &amp; <strong className="text-white">🇺🇸 Texas, USA</strong> orders, we pair <strong className="text-white">CAD Design (D &amp; K) → Fabrication (MJ) → Export</strong> — from shop drawings &amp; CNC parts to industrial-grade hardware and bolted flat-pack kits.
+              <strong className="text-white">MJ Fabrication</strong> stays focused on sheds, shades, gazebos, grills, railings, racks &amp; site steelwork. For overseas &amp; <strong className="text-white inline-flex items-center gap-1"><CountryFlag code="US" className="w-[15px] h-[10px]" /> Texas, USA</strong> orders, we pair <strong className="text-white">CAD Design (D &amp; K) → Fabrication (MJ) → Export</strong> — from shop drawings &amp; CNC parts to industrial-grade hardware and bolted flat-pack kits.
             </p>
 
             <div className="dk-home-intro pt-2 flex flex-wrap items-center gap-4">
@@ -196,8 +197,12 @@ const SisterHomeSpotlight = () => {
                 <span>Explore D &amp; K Scientific</span>
                 <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
-              <span className="text-xs text-[#94A3B8]">
-                Separate venture · 🇮🇳 India, 🇺🇸 Texas (USA) &amp; Export
+              <span className="text-xs text-[#94A3B8] inline-flex items-center gap-1 flex-wrap">
+                <span>Separate venture ·</span>
+                <CountryFlag code="IN" className="w-[14px] h-[10px]" />
+                <span>India,</span>
+                <CountryFlag code="US" className="w-[14px] h-[10px]" />
+                <span>Texas (USA) &amp; Export</span>
               </span>
             </div>
           </div>

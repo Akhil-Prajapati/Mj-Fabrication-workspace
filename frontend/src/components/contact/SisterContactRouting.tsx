@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUp, ArrowUpRight, Hammer, Compass } from "lucide-react";
 import { scrollToQuoteForm } from "@/lib/scrollToQuoteForm";
+import { CountryFlag } from "@/components/ui/CountryFlag";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -125,7 +126,7 @@ const SisterContactRouting = () => {
                 D &amp; K Scientific
               </h2>
               <p className="text-sm text-[#CBD5E1] leading-relaxed">
-                Engineering design, 2D/3D CAD modeling &amp; technical development (plus CFD/FEA &amp; CNC/VMC). Feeds production drawings directly to MJ Fabrication in 🇮🇳 India for 🇺🇸 Houston &amp; Dallas–Fort Worth, TX inquiries.
+                Engineering design, 2D/3D CAD modeling &amp; technical development (plus CFD/FEA &amp; CNC/VMC). Feeds production drawings directly to MJ Fabrication in <CountryFlag code="IN" className="w-[15px] h-[10px] mx-0.5" /> India for <CountryFlag code="US" className="w-[15px] h-[10px] mx-0.5" /> Houston &amp; Dallas–Fort Worth, TX inquiries.
               </p>
             </div>
 

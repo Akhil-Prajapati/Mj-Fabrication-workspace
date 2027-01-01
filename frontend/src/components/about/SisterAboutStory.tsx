@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Globe2, Building2, Layers } from "lucide-react";
+import { renderWithSvgFlags } from "@/components/ui/CountryFlag";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -185,10 +186,10 @@ const SisterAboutStory = () => {
                   </div>
                   <div className="space-y-1">
                     <h3 className="font-display text-lg font-bold text-[#0F172A]">
-                      {item.heading}
+                      {renderWithSvgFlags(item.heading)}
                     </h3>
                     <p className="text-sm text-[#475569] leading-relaxed">
-                      {item.text}
+                      {renderWithSvgFlags(item.text)}
                     </p>
                   </div>
                 </div>

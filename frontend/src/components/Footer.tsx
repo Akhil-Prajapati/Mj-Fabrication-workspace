@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
 import { scrollToQuoteForm } from "@/lib/scrollToQuoteForm";
+import { CountryFlag } from "@/components/ui/CountryFlag";
 import { TACTILE_SPRING } from "./motion/IndustrialMotion";
 
 const Footer = () => {
@@ -226,7 +227,12 @@ const Footer = () => {
           <span>
             Manufacturing Base: Nava Naroda, Ahmedabad, Gujarat, India · No Texas office or warehouse claimed
           </span>
-          <span className="text-[#CBD5E1] shrink-0">🇺🇸 Houston &amp; Dallas–Fort Worth, TX Inquiries · 🇮🇳 Made in India</span>
+          <span className="text-[#CBD5E1] shrink-0 inline-flex items-center gap-1.5 flex-wrap">
+            <CountryFlag code="US" className="w-[16px] h-[11px]" />
+            <span>Houston &amp; Dallas–Fort Worth, TX Inquiries ·</span>
+            <CountryFlag code="IN" className="w-[16px] h-[11px]" />
+            <span>Made in India</span>
+          </span>
         </div>
 
         <div className="pt-8 pr-0 sm:pr-16 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">

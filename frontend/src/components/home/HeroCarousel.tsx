@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { renderWithSvgFlags } from "@/components/ui/CountryFlag";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -421,7 +422,7 @@ const HeroCarousel = () => {
               className="flex items-center gap-3 mb-4 sm:mb-5 text-[11px] sm:text-xs font-medium tracking-[0.2em] text-white/85 uppercase"
             >
               <span className="w-6 h-[1px] bg-white/60" aria-hidden="true" />
-              <span>{slide.badge}</span>
+              <span>{renderWithSvgFlags(slide.badge)}</span>
             </div>
 
             <h1

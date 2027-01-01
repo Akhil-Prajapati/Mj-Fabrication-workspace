@@ -26,6 +26,12 @@ import { toast } from "@/hooks/use-toast";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { FormSkeleton } from "@/components/admin/LoadingState";
 import { UserManagementSection } from "@/components/admin/UserManagementSection";
+import { PhoneInput } from "@/components/admin/PhoneInput";
+import {
+  sanitizeEmailInput,
+  validateEmail,
+  validatePhone,
+} from "@/lib/contactValidation";
 
 const EMPTY: CompanyProfileData = {
   business_name: "MJ FABRICATION",
@@ -130,6 +136,16 @@ const CompanyProfile = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const phoneErr = validatePhone(form.phone, false);
+    if (phoneErr) {
+      toast({ title: "Invalid phone number", description: phoneErr, variant: "destructive" });
+      return;
+    }
+    const mailErr = validateEmail(form.email, false);
+    if (mailErr) {
+      toast({ title: "Invalid email address", description: mailErr, variant: "destructive" });
+      return;
+    }
     setSaving(true);
     try {
       const res = await companyApi.save(form);
@@ -287,10 +303,10 @@ const CompanyProfile = () => {
                   <Label className="text-xs font-semibold text-slate-700">
                     Phone
                   </Label>
-                  <Input
+                  <PhoneInput
                     value={form.phone || ""}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, phone: e.target.value }))
+                    onChange={(val) =>
+                      setForm((p) => ({ ...p, phone: val }))
                     }
                   />
                 </div>
@@ -300,11 +316,27 @@ const CompanyProfile = () => {
                   </Label>
                   <Input
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    placeholder="name@company.com"
                     value={form.email || ""}
                     onChange={(e) =>
-                      setForm((p) => ({ ...p, email: e.target.value }))
+                      setForm((p) => ({
+                        ...p,
+                        email: sanitizeEmailInput(e.target.value),
+                      }))
+                    }
+                    className={
+                      form.email && validateEmail(form.email, false)
+                        ? "border-[#DC2626] focus-visible:ring-[#DC2626]/20"
+                        : ""
                     }
                   />
+                  {form.email && validateEmail(form.email, false) && (
+                    <p className="text-[11px] text-[#DC2626]">
+                      {validateEmail(form.email, false)}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="space-y-1.5">

@@ -15,6 +15,7 @@ import {
   Truck,
 } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
+import { renderWithSvgFlags } from "@/components/ui/CountryFlag";
 import { trackEvent } from "@/lib/analytics";
 import {
   ensureGsapRegistered,
@@ -249,7 +250,7 @@ export const HomeCoreServices = () => {
                     {item.title}
                   </h3>
                   <p className="text-sm text-[#475569] leading-relaxed">
-                    {item.desc}
+                    {renderWithSvgFlags(item.desc)}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-[#1558B0]">

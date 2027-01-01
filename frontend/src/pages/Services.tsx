@@ -17,6 +17,7 @@ import {
 } from "@/components/motion/IndustrialMotion";
 import { GlareHover } from "@/components/reactbits";
 import { GsapPageBanner } from "@/components/motion/GsapPageBanner";
+import { renderWithSvgFlags } from "@/components/ui/CountryFlag";
 
 const Services = () => {
   const [filter, setFilter] = useState("all");
@@ -130,8 +131,8 @@ const Services = () => {
                       className="w-full h-full object-cover"
                       loading="lazy"
                     />
-                    <span className="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-white/95 text-[#1558B0] text-xs font-bold shadow-sm">
-                      {service.badge}
+                    <span className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 text-[#1558B0] text-xs font-bold shadow-sm">
+                      {renderWithSvgFlags(service.badge)}
                     </span>
                   </GlareHover>
 
@@ -151,11 +152,11 @@ const Services = () => {
                       </div>
 
                       <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A]">
-                        {service.title}
+                        {renderWithSvgFlags(service.title)}
                       </h2>
 
                       <p className="text-base text-[#475569] leading-relaxed">
-                        {service.description}
+                        {renderWithSvgFlags(service.description)}
                       </p>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

@@ -18,6 +18,12 @@ import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
 import { QUOTE_FORM_ID } from "@/lib/scrollToQuoteForm";
 import ThankYouCelebrationModal from "@/components/contact/ThankYouCelebrationModal";
+import { PhoneInput } from "@/components/admin/PhoneInput";
+import {
+  sanitizeEmailInput,
+  validateEmail,
+  validatePhone,
+} from "@/lib/contactValidation";
 import {
   MagneticButton,
   TACTILE_SPRING,
@@ -245,6 +251,25 @@ const ContactForm = () => {
       return;
     }
 
+    const phoneErr = validatePhone(formData.phone, true);
+    if (phoneErr) {
+      toast({
+        title: "Invalid Phone Number",
+        description: phoneErr,
+        variant: "destructive",
+      });
+      return;
+    }
+    const emailErr = validateEmail(formData.email, true);
+    if (emailErr) {
+      toast({
+        title: "Invalid Email Address",
+        description: emailErr,
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const methodLabel =
@@ -354,14 +379,13 @@ const ContactForm = () => {
             <Label htmlFor="phone" className="text-sm font-semibold text-[#0F172A]">
               Phone / WhatsApp *
             </Label>
-            <Input
+            <PhoneInput
               id="phone"
-              type="tel"
               required
               value={formData.phone}
-              onChange={(e) => update("phone", e.target.value)}
-              placeholder="+91 98765 43210"
-              className="rounded-xl h-11"
+              onChange={(val) => update("phone", val)}
+              placeholder="10-digit mobile"
+              inputClassName="h-11 rounded-xl"
             />
           </div>
         </div>
@@ -373,12 +397,23 @@ const ContactForm = () => {
           <Input
             id="email"
             type="email"
+            inputMode="email"
+            autoComplete="email"
             required
             value={formData.email}
-            onChange={(e) => update("email", e.target.value)}
+            onChange={(e) => update("email", sanitizeEmailInput(e.target.value))}
             placeholder="you@email.com"
-            className="rounded-xl h-11"
+            className={`rounded-xl h-11 ${
+              formData.email && validateEmail(formData.email, false)
+                ? "border-[#DC2626] focus-visible:ring-[#DC2626]/20"
+                : ""
+            }`}
           />
+          {formData.email && validateEmail(formData.email, false) && (
+            <p className="text-[11px] text-[#DC2626]">
+              {validateEmail(formData.email, false)}
+            </p>
+          )}
         </div>
 
         <div className="space-y-1.5">

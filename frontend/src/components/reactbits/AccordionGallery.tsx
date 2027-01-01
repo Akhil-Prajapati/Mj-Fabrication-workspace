@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { EASE_OUT } from "@/components/motion/IndustrialMotion";
+import { renderWithSvgFlags } from "@/components/ui/CountryFlag";
 
 export interface AccordionGalleryItem {
   id: string;
@@ -166,7 +167,7 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
               >
                 <div className="text-xs font-semibold text-[#FDBA74]">
                   {item.eyebrow}
-                  <span className="hidden sm:inline"> · {item.location}</span>
+                  <span className="hidden sm:inline"> · {renderWithSvgFlags(item.location)}</span>
                 </div>
                 <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-tight">
                   {item.title}

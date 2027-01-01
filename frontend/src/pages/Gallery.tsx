@@ -23,6 +23,7 @@ import {
 import { SteelCADViewer } from "@/components/motion/SteelCADViewer";
 import { ChromaGrid, GlareHover } from "@/components/reactbits";
 import { GsapPageBanner } from "@/components/motion/GsapPageBanner";
+import { renderWithSvgFlags } from "@/components/ui/CountryFlag";
 
 const CATEGORIES = [
   "All",
@@ -313,7 +314,7 @@ const Gallery = () => {
                             {project.title}
                           </h2>
                           <p className="text-sm text-[#475569] leading-relaxed">
-                            {project.description}
+                            {renderWithSvgFlags(project.description)}
                           </p>
                           <div className="pt-1 text-xs font-semibold text-[#1558B0]">
                             {project.materialNote}
@@ -323,7 +324,7 @@ const Gallery = () => {
                         <div className="mt-6 pt-4 border-t border-[#EDF2F7] flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#64748B]">
                           <span className="inline-flex items-center gap-1.5 text-[#0F172A]">
                             <MapPin className="w-3.5 h-3.5 text-[#EA6A1A] shrink-0" />
-                            {project.location}
+                            <span>{renderWithSvgFlags(project.location)}</span>
                           </span>
                           <span>{project.clientType}</span>
                         </div>

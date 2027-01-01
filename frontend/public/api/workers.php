@@ -14,8 +14,12 @@
  * POST   /api/workers.php?action=team_job                        -> Add work order for hired team
  * POST   /api/workers.php?action=team_payment                    -> Record advance/payout for hired team
  * PUT    /api/workers.php?id=X                                   -> Update worker
+ * PUT    /api/workers.php?action=transaction&id=X                -> Update advance/payout/bonus/deduction
  * PUT    /api/workers.php?action=team&id=X                       -> Update hired team
+ * PUT    /api/workers.php?action=team_job&id=X                   -> Update team job
+ * PUT    /api/workers.php?action=team_payment&id=X               -> Update team payment
  * DELETE /api/workers.php?id=X                                   -> Delete worker
+ * DELETE /api/workers.php?action=transaction&id=X                -> Delete advance/payout/bonus/deduction
  * DELETE /api/workers.php?action=team&id=X                       -> Delete hired team
  * DELETE /api/workers.php?action=team_job&id=X                   -> Delete team job
  * DELETE /api/workers.php?action=team_payment&id=X               -> Delete team payment
@@ -230,6 +234,47 @@ if ($method === 'POST' && $action === 'team_job') {
     mj_json(['success' => true, 'id' => (int) $pdo->lastInsertId(), 'total_amount' => $total], 201);
 }
 
+if (($method === 'PUT' || $method === 'PATCH') && $action === 'team_job') {
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id <= 0) {
+        mj_json(['success' => false, 'error' => 'Job ID required.'], 422);
+    }
+    $b = mj_input();
+    $siteName = trim((string) ($b['site_name'] ?? ''));
+    if ($siteName === '') {
+        mj_json(['success' => false, 'error' => 'Site/work name is required.'], 422);
+    }
+    $allowedModes = ['fixed', 'per_sqft', 'per_kg', 'per_day', 'members_x_days'];
+    $mode = in_array($b['pricing_mode'] ?? '', $allowedModes, true) ? $b['pricing_mode'] : 'fixed';
+    $qty = max(0.0, (float) ($b['qty'] ?? 1));
+    $members = max(1, (int) ($b['members'] ?? 1));
+    $rate = max(0.0, (float) ($b['rate'] ?? 0));
+    $total = $mode === 'fixed'
+        ? $rate
+        : ($mode === 'members_x_days' ? $qty * $members * $rate : $qty * $rate);
+    $total = round($total, 2);
+
+    $stmt = $pdo->prepare('
+        UPDATE team_jobs SET
+          site_name = ?, work_date = ?, pricing_mode = ?, qty = ?, members = ?,
+          rate = ?, total_amount = ?, status = ?, notes = ?
+        WHERE id = ?
+    ');
+    $stmt->execute([
+        $siteName,
+        trim((string) ($b['work_date'] ?? date('Y-m-d'))),
+        $mode,
+        $qty,
+        $members,
+        $rate,
+        $total,
+        ($b['status'] ?? 'active') === 'completed' ? 'completed' : 'active',
+        trim((string) ($b['notes'] ?? '')),
+        $id,
+    ]);
+    mj_json(['success' => true, 'total_amount' => $total]);
+}
+
 if ($method === 'DELETE' && $action === 'team_job') {
     $id = (int) ($_GET['id'] ?? 0);
     if ($id <= 0) {
@@ -264,6 +309,34 @@ if ($method === 'POST' && $action === 'team_payment') {
         trim((string) ($b['notes'] ?? '')),
     ]);
     mj_json(['success' => true, 'id' => (int) $pdo->lastInsertId()], 201);
+}
+
+if (($method === 'PUT' || $method === 'PATCH') && $action === 'team_payment') {
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id <= 0) {
+        mj_json(['success' => false, 'error' => 'Payment ID required.'], 422);
+    }
+    $b = mj_input();
+    $amount = round((float) ($b['amount'] ?? 0), 2);
+    if ($amount <= 0) {
+        mj_json(['success' => false, 'error' => 'Positive amount is required.'], 422);
+    }
+    $txType = ($b['tx_type'] ?? 'payout') === 'advance' ? 'advance' : 'payout';
+    $mode = in_array($b['payment_mode'] ?? '', ['cash', 'upi', 'bank'], true) ? $b['payment_mode'] : 'bank';
+    $stmt = $pdo->prepare('
+        UPDATE team_payments SET
+          tx_type = ?, amount = ?, payment_date = ?, payment_mode = ?, notes = ?
+        WHERE id = ?
+    ');
+    $stmt->execute([
+        $txType,
+        $amount,
+        trim((string) ($b['payment_date'] ?? date('Y-m-d'))),
+        $mode,
+        trim((string) ($b['notes'] ?? '')),
+        $id,
+    ]);
+    mj_json(['success' => true]);
 }
 
 if ($method === 'DELETE' && $action === 'team_payment') {
@@ -403,6 +476,41 @@ if ($method === 'POST' && $action === 'transaction') {
     ');
     $stmt->execute([$wid, $type, $amount, $date, $mode, $notes]);
     mj_json(['success' => true, 'id' => (int) $pdo->lastInsertId()], 201);
+}
+
+if (($method === 'PUT' || $method === 'PATCH') && $action === 'transaction') {
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id <= 0) {
+        mj_json(['success' => false, 'error' => 'Transaction ID required.'], 422);
+    }
+    $b = mj_input();
+    $wid = (int) ($b['worker_id'] ?? 0);
+    $type = in_array($b['tx_type'] ?? '', ['advance', 'payout', 'bonus', 'deduction'], true) ? $b['tx_type'] : 'advance';
+    $amount = round((float) ($b['amount'] ?? 0), 2);
+    $date = trim((string) ($b['tx_date'] ?? date('Y-m-d')));
+    $mode = in_array($b['payment_mode'] ?? '', ['cash', 'upi', 'bank'], true) ? $b['payment_mode'] : 'cash';
+    $notes = trim((string) ($b['notes'] ?? ''));
+
+    if ($wid <= 0 || $amount <= 0) {
+        mj_json(['success' => false, 'error' => 'Worker and positive amount are required.'], 422);
+    }
+
+    $stmt = $pdo->prepare('
+        UPDATE worker_transactions SET
+          worker_id = ?, tx_type = ?, amount = ?, tx_date = ?, payment_mode = ?, notes = ?
+        WHERE id = ?
+    ');
+    $stmt->execute([$wid, $type, $amount, $date, $mode, $notes, $id]);
+    mj_json(['success' => true]);
+}
+
+if ($method === 'DELETE' && $action === 'transaction') {
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id <= 0) {
+        mj_json(['success' => false, 'error' => 'Transaction ID required.'], 422);
+    }
+    $pdo->prepare('DELETE FROM worker_transactions WHERE id = ?')->execute([$id]);
+    mj_json(['success' => true]);
 }
 
 if ($method === 'POST') {

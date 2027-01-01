@@ -849,6 +849,26 @@ export const workersApi = {
         body: JSON.stringify(payload),
       }
     ),
+  updateTeamJob: (
+    id: number,
+    payload: {
+      site_name: string;
+      work_date: string;
+      pricing_mode: TeamPricingMode;
+      qty: number;
+      members: number;
+      rate: number;
+      status?: "active" | "completed";
+      notes?: string;
+    }
+  ) =>
+    request<{ success: boolean; total_amount: number }>(
+      `/workers.php?action=team_job&id=${id}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    ),
   deleteTeamJob: (id: number) =>
     request<{ success: boolean }>(`/workers.php?action=team_job&id=${id}`, {
       method: "DELETE",
@@ -866,6 +886,23 @@ export const workersApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateTeamPayment: (
+    id: number,
+    payload: {
+      tx_type: "advance" | "payout";
+      amount: number;
+      payment_date: string;
+      payment_mode: "cash" | "upi" | "bank";
+      notes?: string;
+    }
+  ) =>
+    request<{ success: boolean }>(
+      `/workers.php?action=team_payment&id=${id}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    ),
   deleteTeamPayment: (id: number) =>
     request<{ success: boolean }>(`/workers.php?action=team_payment&id=${id}`, {
       method: "DELETE",
@@ -885,6 +922,25 @@ export const workersApi = {
     request<{ id: number }>("/workers.php?action=transaction", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+  updateTransaction: (
+    id: number,
+    payload: {
+      worker_id: number;
+      tx_type: "advance" | "payout" | "bonus" | "deduction";
+      amount: number;
+      tx_date: string;
+      payment_mode: "cash" | "upi" | "bank";
+      notes?: string;
+    }
+  ) =>
+    request<{ success: boolean }>(`/workers.php?action=transaction&id=${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deleteTransaction: (id: number) =>
+    request<{ success: boolean }>(`/workers.php?action=transaction&id=${id}`, {
+      method: "DELETE",
     }),
   create: (payload: Partial<WorkerRecord>) =>
     request<{ id: number }>("/workers.php", {

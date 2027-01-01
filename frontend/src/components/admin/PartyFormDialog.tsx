@@ -17,6 +17,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { INDIAN_STATES, type PartyRecord } from "@/api/phpClient";
+import { PhoneInput } from "@/components/admin/PhoneInput";
+import {
+  sanitizeEmailInput,
+  validateEmail,
+  validatePhone,
+} from "@/lib/contactValidation";
+import { toast } from "@/hooks/use-toast";
 
 export const emptyParty = (mode: "client" | "vendor"): Partial<PartyRecord> => ({
   party_type: mode,
@@ -59,6 +66,28 @@ export const PartyFormDialog = ({
     if (open) setEditTab("other");
   }, [open]);
 
+  const emailError = form.email ? validateEmail(form.email, false) : null;
+
+  const handleValidatedSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const mobileErr = validatePhone(form.phone, false);
+    if (mobileErr) {
+      toast({ title: "Invalid mobile number", description: mobileErr, variant: "destructive" });
+      return;
+    }
+    const workErr = validatePhone(form.phone_work, false);
+    if (workErr) {
+      toast({ title: "Invalid work phone", description: workErr, variant: "destructive" });
+      return;
+    }
+    const mailErr = validateEmail(form.email, false);
+    if (mailErr) {
+      toast({ title: "Invalid email address", description: mailErr, variant: "destructive" });
+      return;
+    }
+    onSubmit(e);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto p-0 gap-0 bg-white">
@@ -73,7 +102,7 @@ export const PartyFormDialog = ({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={onSubmit}>
+        <form onSubmit={handleValidatedSubmit}>
           <div className="px-6 py-5 space-y-3.5 text-sm">
             {/* Contact Type Radio */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
@@ -221,45 +250,55 @@ export const PartyFormDialog = ({
               />
             </div>
 
-            {/* Contact Phone (Mobile + Work) */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-              <Label className="sm:col-span-3 sm:text-right text-xs font-medium text-slate-600 pr-2">
+            {/* Contact Phone (Mobile + Work with flag & +91 selector, 10 digits) */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+              <Label className="sm:col-span-3 sm:text-right text-xs font-medium text-slate-600 pr-2 sm:pt-2">
                 Contact Phone
               </Label>
-              <div className="sm:col-span-7 grid grid-cols-2 gap-2.5">
-                <Input
-                  className="h-9 text-sm"
-                  placeholder="Mobile"
+              <div className="sm:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <PhoneInput
+                  placeholder="Mobile (10 digits)"
                   value={form.phone || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, phone: e.target.value }))
-                  }
+                  onChange={(val) => setForm((p) => ({ ...p, phone: val }))}
                 />
-                <Input
-                  className="h-9 text-sm"
-                  placeholder="Work"
+                <PhoneInput
+                  placeholder="Work (10 digits)"
                   value={form.phone_work || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, phone_work: e.target.value }))
-                  }
+                  onChange={(val) => setForm((p) => ({ ...p, phone_work: val }))}
                 />
               </div>
             </div>
 
             {/* Contact Email */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-              <Label className="sm:col-span-3 sm:text-right text-xs font-medium text-slate-600 pr-2">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+              <Label className="sm:col-span-3 sm:text-right text-xs font-medium text-slate-600 pr-2 sm:pt-2">
                 Contact Email
               </Label>
-              <Input
-                type="email"
-                className="sm:col-span-7 h-9 text-sm"
-                placeholder="name@company.com"
-                value={form.email || ""}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, email: e.target.value }))
-                }
-              />
+              <div className="sm:col-span-7">
+                <Input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  className={`h-9 text-sm ${
+                    emailError
+                      ? "border-[#DC2626] focus-visible:ring-[#DC2626]/20"
+                      : ""
+                  }`}
+                  placeholder="name@company.com"
+                  value={form.email || ""}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      email: sanitizeEmailInput(e.target.value),
+                    }))
+                  }
+                />
+                {emailError && (
+                  <p className="text-[11px] text-[#DC2626] mt-1 leading-tight">
+                    {emailError}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 

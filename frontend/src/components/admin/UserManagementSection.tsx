@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { authApi, type AdminUserRecord } from "@/api/phpClient";
+import { sanitizeEmailInput, validateEmail } from "@/lib/contactValidation";
 import { useUserStore } from "@/stores/user-store";
 import { toast } from "@/hooks/use-toast";
 
@@ -143,6 +144,15 @@ export const UserManagementSection = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const mailErr = validateEmail(form.email, false);
+    if (mailErr) {
+      toast({
+        title: "Invalid email address",
+        description: mailErr,
+        variant: "destructive",
+      });
+      return;
+    }
     setSaving(true);
     try {
       if (editing) {
@@ -398,12 +408,27 @@ export const UserManagementSection = () => {
               </Label>
               <Input
                 type="email"
+                inputMode="email"
+                autoComplete="email"
                 placeholder="e.g. accountant@example.com"
                 value={form.email}
                 onChange={(e) =>
-                  setForm((p) => ({ ...p, email: e.target.value }))
+                  setForm((p) => ({
+                    ...p,
+                    email: sanitizeEmailInput(e.target.value),
+                  }))
+                }
+                className={
+                  form.email && validateEmail(form.email, false)
+                    ? "border-[#DC2626] focus-visible:ring-[#DC2626]/20"
+                    : ""
                 }
               />
+              {form.email && validateEmail(form.email, false) && (
+                <p className="text-[11px] text-[#DC2626] mt-1">
+                  {validateEmail(form.email, false)}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">

@@ -58,6 +58,8 @@ import { TableRowsSkeleton } from "@/components/admin/LoadingState";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { DatePickerField } from "@/components/admin/DatePickerField";
 import { PaginationBar } from "@/components/admin/PaginationBar";
+import { PhoneInput } from "@/components/admin/PhoneInput";
+import { validatePhone } from "@/lib/contactValidation";
 
 const TAB_ITEMS = [
   { value: "directory", label: "Workers & Payroll" },
@@ -204,6 +206,15 @@ const WorkersPage = () => {
   const [deleteTeamTarget, setDeleteTeamTarget] = useState<TeamRecord | null>(
     null
   );
+  const [editingTxId, setEditingTxId] = useState<number | null>(null);
+  const [deleteTxTarget, setDeleteTxTarget] =
+    useState<WorkerTransaction | null>(null);
+  const [editingJobId, setEditingJobId] = useState<number | null>(null);
+  const [deleteJobTarget, setDeleteJobTarget] =
+    useState<TeamJobRecord | null>(null);
+  const [editingTeamPayId, setEditingTeamPayId] = useState<number | null>(null);
+  const [deleteTeamPayTarget, setDeleteTeamPayTarget] =
+    useState<TeamPaymentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const tabBodyRef = useRef<HTMLDivElement>(null);
@@ -435,6 +446,15 @@ const WorkersPage = () => {
   const handleSaveWorker = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name?.trim()) return;
+    const phoneErr = validatePhone(form.phone, false);
+    if (phoneErr) {
+      toast({
+        title: "Invalid phone number",
+        description: phoneErr,
+        variant: "destructive",
+      });
+      return;
+    }
     setSaving(true);
     try {
       if (form.id) {
@@ -487,21 +507,28 @@ const WorkersPage = () => {
     if (!txForm.worker_id || !Number(txForm.amount)) return;
     setSaving(true);
     try {
-      await workersApi.addTransaction({
+      const payload = {
         worker_id: Number(txForm.worker_id),
         tx_type: txForm.tx_type,
         amount: Number(txForm.amount),
         tx_date: txForm.tx_date,
         payment_mode: txForm.payment_mode,
         notes: txForm.notes,
-      });
-      toast({
-        title:
-          txForm.tx_type === "advance"
-            ? "Advance recorded — auto-deducted from salary"
-            : "Entry recorded",
-      });
+      };
+      if (editingTxId) {
+        await workersApi.updateTransaction(editingTxId, payload);
+        toast({ title: "Entry updated — salary totals refreshed" });
+      } else {
+        await workersApi.addTransaction(payload);
+        toast({
+          title:
+            txForm.tx_type === "advance"
+              ? "Advance recorded — auto-deducted from salary"
+              : "Entry recorded",
+        });
+      }
       setTxOpen(false);
+      setEditingTxId(null);
       setTxForm({
         worker_id: "",
         tx_type: "advance",
@@ -510,8 +537,10 @@ const WorkersPage = () => {
         payment_mode: "cash",
         notes: "",
       });
-      if (tab === "directory") loadDirectory(month);
-      if (tab === "transactions") loadTransactions();
+      await Promise.all([
+        tab === "directory" ? loadDirectory(month) : Promise.resolve(),
+        tab === "transactions" ? loadTransactions() : Promise.resolve(),
+      ]);
     } catch (err) {
       toast({
         title: "Failed to save entry",
@@ -526,6 +555,15 @@ const WorkersPage = () => {
   const handleSaveTeam = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!teamForm.team_name?.trim()) return;
+    const phoneErr = validatePhone(teamForm.phone, false);
+    if (phoneErr) {
+      toast({
+        title: "Invalid phone number",
+        description: phoneErr,
+        variant: "destructive",
+      });
+      return;
+    }
     setSaving(true);
     try {
       await workersApi.saveTeam(teamForm, teamForm.id);
@@ -548,8 +586,7 @@ const WorkersPage = () => {
     if (!activeTeam || !jobForm.site_name.trim()) return;
     setSaving(true);
     try {
-      const res = await workersApi.addTeamJob({
-        team_id: activeTeam.team.id,
+      const payload = {
         site_name: jobForm.site_name.trim(),
         work_date: jobForm.work_date,
         pricing_mode: jobForm.pricing_mode,
@@ -558,12 +595,25 @@ const WorkersPage = () => {
         rate: Number(jobForm.rate) || 0,
         status: jobForm.status,
         notes: jobForm.notes.trim(),
-      });
-      toast({
-        title: "Work assigned",
-        description: `Total agreed: ${formatINR(res.total_amount)}`,
-      });
+      };
+      if (editingJobId) {
+        const res = await workersApi.updateTeamJob(editingJobId, payload);
+        toast({
+          title: "Work order updated",
+          description: `Total agreed: ${formatINR(res.total_amount)}`,
+        });
+      } else {
+        const res = await workersApi.addTeamJob({
+          team_id: activeTeam.team.id,
+          ...payload,
+        });
+        toast({
+          title: "Work assigned",
+          description: `Total agreed: ${formatINR(res.total_amount)}`,
+        });
+      }
       setJobModalOpen(false);
+      setEditingJobId(null);
       setJobForm({
         site_name: "",
         work_date: todayISO(),
@@ -591,21 +641,30 @@ const WorkersPage = () => {
     if (!activeTeam || !Number(teamPayForm.amount)) return;
     setSaving(true);
     try {
-      await workersApi.addTeamPayment({
-        team_id: activeTeam.team.id,
+      const payload = {
         tx_type: teamPayForm.tx_type,
         amount: Number(teamPayForm.amount),
         payment_date: teamPayForm.payment_date,
         payment_mode: teamPayForm.payment_mode,
         notes: teamPayForm.notes.trim(),
-      });
-      toast({
-        title:
-          teamPayForm.tx_type === "advance"
-            ? "Team advance recorded"
-            : "Team payment recorded",
-      });
+      };
+      if (editingTeamPayId) {
+        await workersApi.updateTeamPayment(editingTeamPayId, payload);
+        toast({ title: "Team payment updated" });
+      } else {
+        await workersApi.addTeamPayment({
+          team_id: activeTeam.team.id,
+          ...payload,
+        });
+        toast({
+          title:
+            teamPayForm.tx_type === "advance"
+              ? "Team advance recorded"
+              : "Team payment recorded",
+        });
+      }
       setTeamPayModalOpen(false);
+      setEditingTeamPayId(null);
       setTeamPayForm({
         tx_type: "advance",
         amount: "",
@@ -1244,14 +1303,15 @@ const WorkersPage = () => {
                     <th className="text-left py-3 px-4 font-semibold">Mode</th>
                     <th className="text-left py-3 px-4 font-semibold">Notes</th>
                     <th className="text-right py-3 px-4 font-semibold">Amount</th>
+                    <th className="text-right py-3 px-4 font-semibold">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEF2F7]">
                   {loading ? (
-                    <TableRowsSkeleton rows={5} cols={6} />
+                    <TableRowsSkeleton rows={5} cols={7} />
                   ) : txRows.length === 0 ? (
                     <tr>
-                      <td colSpan={6}>
+                      <td colSpan={7}>
                         <EmptyState
                           icon={Wallet}
                           title="No advances or payouts recorded"
@@ -1279,6 +1339,41 @@ const WorkersPage = () => {
                         </td>
                         <td className="py-2.5 px-4 text-right font-bold tabular-nums">
                           {formatINR(tx.amount)}
+                        </td>
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              title="Edit entry"
+                              aria-label={`Edit ${tx.tx_type} for ${tx.worker_name}`}
+                              className="h-7 w-7 text-slate-500 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+                              onClick={() => {
+                                setEditingTxId(tx.id);
+                                setTxForm({
+                                  worker_id: String(tx.worker_id),
+                                  tx_type: tx.tx_type,
+                                  amount: String(tx.amount),
+                                  tx_date: tx.tx_date,
+                                  payment_mode: tx.payment_mode,
+                                  notes: tx.notes || "",
+                                });
+                                setTxOpen(true);
+                              }}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              title="Delete entry"
+                              aria-label={`Delete ${tx.tx_type} for ${tx.worker_name}`}
+                              className="h-7 w-7 text-slate-400 hover:bg-red-50 hover:text-[#DC2626]"
+                              onClick={() => setDeleteTxTarget(tx)}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -1557,18 +1652,40 @@ const WorkersPage = () => {
                               </p>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-bold text-sm tabular-nums text-[#0F172A]">
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="font-bold text-sm tabular-nums text-[#0F172A] mr-1">
                               {formatINR(j.total_amount)}
                             </span>
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-7 w-7 text-slate-400 hover:bg-red-50 hover:text-[#DC2626]"
-                              onClick={async () => {
-                                await workersApi.deleteTeamJob(j.id);
-                                openTeamDetail(activeTeam.team.id);
+                              title="Edit job"
+                              aria-label={`Edit job ${j.site_name}`}
+                              className="h-7 w-7 text-slate-500 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+                              onClick={() => {
+                                setEditingJobId(j.id);
+                                setJobForm({
+                                  site_name: j.site_name,
+                                  work_date: j.work_date,
+                                  pricing_mode: j.pricing_mode,
+                                  qty: String(j.qty ?? 1),
+                                  members: String(j.members ?? 1),
+                                  rate: String(j.rate ?? 0),
+                                  status: j.status,
+                                  notes: j.notes || "",
+                                });
+                                setJobModalOpen(true);
                               }}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              title="Delete job"
+                              aria-label={`Delete job ${j.site_name}`}
+                              className="h-7 w-7 text-slate-400 hover:bg-red-50 hover:text-[#DC2626]"
+                              onClick={() => setDeleteJobTarget(j)}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
@@ -1607,18 +1724,37 @@ const WorkersPage = () => {
                               {p.notes ? ` · ${p.notes}` : ""}
                             </p>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-bold text-sm tabular-nums text-emerald-700">
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="font-bold text-sm tabular-nums text-emerald-700 mr-1">
                               {formatINR(p.amount)}
                             </span>
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-7 w-7 text-slate-400 hover:bg-red-50 hover:text-[#DC2626]"
-                              onClick={async () => {
-                                await workersApi.deleteTeamPayment(p.id);
-                                openTeamDetail(activeTeam.team.id);
+                              title="Edit payment"
+                              aria-label="Edit team payment"
+                              className="h-7 w-7 text-slate-500 hover:bg-[#EAF2FD] hover:text-[#1558B0]"
+                              onClick={() => {
+                                setEditingTeamPayId(p.id);
+                                setTeamPayForm({
+                                  tx_type: p.tx_type,
+                                  amount: String(p.amount),
+                                  payment_date: p.payment_date,
+                                  payment_mode: p.payment_mode,
+                                  notes: p.notes || "",
+                                });
+                                setTeamPayModalOpen(true);
                               }}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              title="Delete payment"
+                              aria-label="Delete team payment"
+                              className="h-7 w-7 text-slate-400 hover:bg-red-50 hover:text-[#DC2626]"
+                              onClick={() => setDeleteTeamPayTarget(p)}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
@@ -1651,13 +1787,13 @@ const WorkersPage = () => {
                 }
               />
             </div>
-            <div className="grid grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold">Phone</Label>
-                <Input
+                <PhoneInput
                   value={form.phone || ""}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, phone: e.target.value }))
+                  onChange={(val) =>
+                    setForm((p) => ({ ...p, phone: val }))
                   }
                 />
               </div>
@@ -1726,10 +1862,20 @@ const WorkersPage = () => {
       </Dialog>
 
       {/* Advance / Payout Modal */}
-      <Dialog open={txOpen} onOpenChange={setTxOpen}>
+      <Dialog
+        open={txOpen}
+        onOpenChange={(o) => {
+          setTxOpen(o);
+          if (!o) setEditingTxId(null);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Record Advance / Salary Payout</DialogTitle>
+            <DialogTitle>
+              {editingTxId
+                ? "Edit Advance / Salary Entry"
+                : "Record Advance / Salary Payout"}
+            </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddTx} className="space-y-4">
             <div className="space-y-1.5">
@@ -1876,12 +2022,12 @@ const WorkersPage = () => {
                   }
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 col-span-2 sm:col-span-1">
                 <Label className="text-xs font-semibold">Phone</Label>
-                <Input
+                <PhoneInput
                   value={teamForm.phone || ""}
-                  onChange={(e) =>
-                    setTeamForm((p) => ({ ...p, phone: e.target.value }))
+                  onChange={(val) =>
+                    setTeamForm((p) => ({ ...p, phone: val }))
                   }
                 />
               </div>
@@ -1916,12 +2062,19 @@ const WorkersPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Assign Work Order to Hired Team Modal */}
-      <Dialog open={jobModalOpen} onOpenChange={setJobModalOpen}>
+      {/* Assign / Edit Work Order to Hired Team Modal */}
+      <Dialog
+        open={jobModalOpen}
+        onOpenChange={(o) => {
+          setJobModalOpen(o);
+          if (!o) setEditingJobId(null);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              Assign Work — {activeTeam?.team.team_name}
+              {editingJobId ? "Edit Work Order" : "Assign Work"} —{" "}
+              {activeTeam?.team.team_name}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddTeamJob} className="space-y-4">
@@ -2056,12 +2209,19 @@ const WorkersPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Record Team Payment / Advance Modal */}
-      <Dialog open={teamPayModalOpen} onOpenChange={setTeamPayModalOpen}>
+      {/* Record / Edit Team Payment / Advance Modal */}
+      <Dialog
+        open={teamPayModalOpen}
+        onOpenChange={(o) => {
+          setTeamPayModalOpen(o);
+          if (!o) setEditingTeamPayId(null);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              Record Payment — {activeTeam?.team.team_name}
+              {editingTeamPayId ? "Edit Payment" : "Record Payment"} —{" "}
+              {activeTeam?.team.team_name}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddTeamPayment} className="space-y-4">
@@ -2199,6 +2359,90 @@ const WorkersPage = () => {
             toast({ title: "Team removed" });
             setDeleteTeamTarget(null);
             await loadTeams();
+          } catch (err) {
+            toast({
+              title: "Delete failed",
+              description: (err as Error).message,
+              variant: "destructive",
+            });
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTxTarget}
+        onOpenChange={(o) => !o && setDeleteTxTarget(null)}
+        title={`Delete ${deleteTxTarget?.tx_type || "entry"} (${deleteTxTarget ? formatINR(deleteTxTarget.amount) : ""})?`}
+        description={`This removes the ${deleteTxTarget?.tx_type || "entry"} for ${deleteTxTarget?.worker_name || "worker"} on ${deleteTxTarget?.tx_date || ""} and recalculates salary totals automatically.`}
+        confirmLabel="Delete Entry"
+        loading={deleting}
+        onConfirm={async () => {
+          if (!deleteTxTarget) return;
+          setDeleting(true);
+          try {
+            await workersApi.deleteTransaction(deleteTxTarget.id);
+            toast({ title: "Entry deleted — salary totals refreshed" });
+            setDeleteTxTarget(null);
+            await Promise.all([
+              loadTransactions(),
+              loadDirectory(month),
+            ]);
+          } catch (err) {
+            toast({
+              title: "Delete failed",
+              description: (err as Error).message,
+              variant: "destructive",
+            });
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteJobTarget}
+        onOpenChange={(o) => !o && setDeleteJobTarget(null)}
+        title={`Delete job "${deleteJobTarget?.site_name || ""}"?`}
+        description="This work order and its agreed amount will be removed from this team."
+        confirmLabel="Delete Job"
+        loading={deleting}
+        onConfirm={async () => {
+          if (!deleteJobTarget || !activeTeam) return;
+          setDeleting(true);
+          try {
+            await workersApi.deleteTeamJob(deleteJobTarget.id);
+            toast({ title: "Work order deleted" });
+            setDeleteJobTarget(null);
+            await openTeamDetail(activeTeam.team.id);
+          } catch (err) {
+            toast({
+              title: "Delete failed",
+              description: (err as Error).message,
+              variant: "destructive",
+            });
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteTeamPayTarget}
+        onOpenChange={(o) => !o && setDeleteTeamPayTarget(null)}
+        title={`Delete team ${deleteTeamPayTarget?.tx_type || "payment"} (${deleteTeamPayTarget ? formatINR(deleteTeamPayTarget.amount) : ""})?`}
+        description="The team's balance due will be updated immediately."
+        confirmLabel="Delete Payment"
+        loading={deleting}
+        onConfirm={async () => {
+          if (!deleteTeamPayTarget || !activeTeam) return;
+          setDeleting(true);
+          try {
+            await workersApi.deleteTeamPayment(deleteTeamPayTarget.id);
+            toast({ title: "Team payment deleted" });
+            setDeleteTeamPayTarget(null);
+            await openTeamDetail(activeTeam.team.id);
           } catch (err) {
             toast({
               title: "Delete failed",

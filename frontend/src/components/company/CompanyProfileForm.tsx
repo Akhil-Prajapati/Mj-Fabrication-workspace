@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Building2, Upload, Save, Mail, Phone, MapPin, FileText } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { PhoneInput } from '@/components/admin/PhoneInput';
+import { sanitizeEmailInput, validateEmail } from '@/lib/contactValidation';
 
 interface CompanyProfile {
   companyName: string;
@@ -165,11 +167,11 @@ const CompanyProfileForm = ({ profile, onSave, onCancel }: CompanyProfileFormPro
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="phone">Phone Number</Label>
-              <Input
+              <PhoneInput
                 id="phone"
                 value={formData.phone}
-                onChange={(e) => handleInputChange('phone', e.target.value)}
-                placeholder="+91 9876543210"
+                onChange={(val) => handleInputChange('phone', val)}
+                placeholder="10-digit mobile"
               />
             </div>
             <div>
@@ -177,10 +179,22 @@ const CompanyProfileForm = ({ profile, onSave, onCancel }: CompanyProfileFormPro
               <Input
                 id="email"
                 type="email"
+                inputMode="email"
+                autoComplete="email"
                 value={formData.email}
-                onChange={(e) => handleInputChange('email', e.target.value)}
+                onChange={(e) => handleInputChange('email', sanitizeEmailInput(e.target.value))}
                 placeholder="contact@mjfabrication.com"
+                className={
+                  formData.email && validateEmail(formData.email, false)
+                    ? 'border-[#DC2626] focus-visible:ring-[#DC2626]/20'
+                    : ''
+                }
               />
+              {formData.email && validateEmail(formData.email, false) && (
+                <p className="text-[11px] text-[#DC2626] mt-1">
+                  {validateEmail(formData.email, false)}
+                </p>
+              )}
             </div>
             <div className="md:col-span-2">
               <Label htmlFor="website">Website</Label>

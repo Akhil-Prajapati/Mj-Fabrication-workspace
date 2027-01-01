@@ -6,6 +6,7 @@ import {
   useReducedMotion,
 } from "framer-motion";
 import { Bookmark, BookmarkCheck, MapPin } from "lucide-react";
+import { renderWithSvgFlags } from "@/components/ui/CountryFlag";
 import { cn } from "@/lib/utils";
 import { TACTILE_SPRING } from "@/components/motion/IndustrialMotion";
 
@@ -134,7 +135,7 @@ export const ChromaGrid: React.FC<ChromaGridProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 text-[11px] font-semibold">
                   <span className="inline-flex items-center gap-1.5 text-[#FDBA74]">
                     <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    {item.location}
+                    {renderWithSvgFlags(item.location)}
                   </span>
                   <span className="text-[#CBD5E1]">{item.clientType}</span>
                 </div>

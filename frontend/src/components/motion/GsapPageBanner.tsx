@@ -7,6 +7,7 @@ import {
   SplitText,
 } from "@/lib/gsapSetup";
 import { cn } from "@/lib/utils";
+import { renderWithSvgFlags } from "@/components/ui/CountryFlag";
 
 export type BannerPreset =
   | "shutter-vertical"
@@ -301,7 +302,7 @@ export const GsapPageBanner: React.FC<GsapPageBannerProps> = ({
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F172A]/65 border border-white/25 text-xs font-bold text-white backdrop-blur-sm"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#EA6A1A]" />
-            {badge}
+            {renderWithSvgFlags(badge)}
           </span>
           <h1
             ref={headingRef}

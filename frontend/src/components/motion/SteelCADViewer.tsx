@@ -122,7 +122,7 @@ const MODELS: ModelSpec[] = [
   },
   {
     id: "texas-export",
-    label: "🇺🇸 TX Export Kit",
+    label: "TX Export Kit",
     title: "Texas Export — SS 304 Flange & Crate",
     heightInfo: "Export unit · ISPM-15 pallet",
     workerActionLabel: "Checking industrial flange bolts · CAD → Fabricate → Export",

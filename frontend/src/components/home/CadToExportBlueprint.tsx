@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
+import { CountryFlag, renderWithSvgFlags } from "@/components/ui/CountryFlag";
 
 gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
 
@@ -207,8 +208,12 @@ const CadToExportBlueprint = () => {
         <div className="relative z-10 flex flex-wrap items-baseline justify-between gap-3 mb-4 sm:mb-6">
           <div className="flex items-center gap-3">
             <span className="h-px w-8 bg-[#EA6A1A]" aria-hidden="true" />
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#93C5FD]">
-              End-to-End Export Pipeline · 🇮🇳 AMD → 🇺🇸 TX, USA
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#93C5FD] inline-flex items-center gap-1.5 flex-wrap">
+              <span>End-to-End Export Pipeline ·</span>
+              <CountryFlag code="IN" className="w-[15px] h-[10px]" />
+              <span>AMD →</span>
+              <CountryFlag code="US" className="w-[15px] h-[10px]" />
+              <span>TX, USA</span>
             </span>
           </div>
           <span className="text-[11px] uppercase tracking-[0.16em] text-[#64748B]">
@@ -455,7 +460,7 @@ const CadToExportBlueprint = () => {
                   <text x="826" y="204" textAnchor="start" fill="#CBD5E1" fontWeight="700">AMD · Runway</text>
                   <text x="1074" y="204" textAnchor="end" fill="#FDBA74" fontWeight="700">IAH / DFW / AUS</text>
                   <text x="946" y="220" textAnchor="middle" fill="#FFFFFF" fontWeight="700" fontSize="10" fontFamily="sans-serif">
-                    🇮🇳 Ahmedabad → 🇺🇸 Texas, USA
+                    Ahmedabad (IN) → Texas, USA
                   </text>
                 </g>
               </g>
@@ -476,7 +481,7 @@ const CadToExportBlueprint = () => {
                 className={`${stage.cls} flex items-center gap-2 text-[#64748B] opacity-70`}
               >
                 <span className="font-mono text-[10px] text-[#EA6A1A]">{stage.num}</span>
-                <span>{stage.label}</span>
+                <span>{renderWithSvgFlags(stage.label)}</span>
               </div>
             ))}
           </div>
@@ -493,7 +498,10 @@ const CadToExportBlueprint = () => {
             <span className="mx-8 text-[#60A5FA]">·</span>
             <span>CAD TO EXPORT</span>
             <span className="mx-8 text-[#EA6A1A]">·</span>
-            <span>🇺🇸 TX, USA</span>
+            <span className="inline-flex items-center gap-3">
+              <CountryFlag code="US" className="w-[0.95em] h-[0.65em] rounded-[4px]" />
+              <span>TX, USA</span>
+            </span>
             <span className="mx-8 text-[#60A5FA]">·</span>
             <span>D &amp; K SCIENTIFIC</span>
             <span className="mx-8 text-[#EA6A1A]">·</span>
