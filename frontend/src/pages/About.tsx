@@ -103,7 +103,7 @@ const About = () => {
                 <div className="pt-4 flex flex-wrap items-center gap-5">
                   <MagneticButton>
                     <Link
-                      to="/contact"
+                      to="/contact#quote-form"
                       className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#1558B0] hover:bg-[#0F448B] text-white font-bold text-sm shadow-sm transition-colors"
                     >
                       Talk to Our Team <ArrowRight className="w-4 h-4" />

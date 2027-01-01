@@ -102,7 +102,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     description:
       "B2B structural steel components, industrial sheds, metal buildings, canopies & commercial steelwork for Houston and Dallas–Fort Worth, Texas buyers. Design & CAD by D&K Scientific → Manufacturing by MJ Fabrication in India.",
     primaryCta: "Get a Free Quote",
-    primaryLink: "/contact",
+    primaryLink: "/contact#quote-form",
     secondaryCta: "See Our Work",
     secondaryLink: "/gallery",
     contrast: {
@@ -124,7 +124,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     description:
       "Wide-span steel petrol pump shades, car & two-wheeler parking canopies, terrace pergolas, and custom farmhouse gazebos built for Gujarat sun and monsoon winds.",
     primaryCta: "Plan Your Shade",
-    primaryLink: "/contact?scope=Petrol%20Pump%20%2F%20Parking%20Shade",
+    primaryLink: "/contact?scope=Petrol%20Pump%20%2F%20Parking%20Shade#quote-form",
     secondaryCta: "View Projects",
     secondaryLink: "/gallery",
     contrast: {
@@ -146,7 +146,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     description:
       "Reliable fabrication partner for AMC, GMC & civic projects, schools, societies, and builders — walkway shades, safety grills, doors, staircases, railings & main gates.",
     primaryCta: "Request Site Visit",
-    primaryLink: "/contact?scope=AMC%2C%20GMC%20%26%20School%20Work",
+    primaryLink: "/contact?scope=AMC%2C%20GMC%20%26%20School%20Work#quote-form",
     secondaryCta: "Explore Services",
     secondaryLink: "/services",
     contrast: {
@@ -168,7 +168,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     description:
       "Built in our Nava Naroda workshop and supported by trusted local Ahmedabad partners for CNC cutting, bending, galvanizing, and powder coating — all under one bill.",
     primaryCta: "Send Your Requirement",
-    primaryLink: "/contact",
+    primaryLink: "/contact#quote-form",
     secondaryCta: "How We Deliver",
     secondaryLink: "/services",
     contrast: {

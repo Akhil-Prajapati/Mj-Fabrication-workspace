@@ -5,6 +5,7 @@ import { ChevronDown, Factory, Globe, Mail, MapPin, MessageCircle, Warehouse, Wr
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
 import { NewYear2027TopBar } from "./home/NewYear2027";
+import { scrollToQuoteForm } from "@/lib/scrollToQuoteForm";
 import {
   ExpandingActionButton,
   MorphMenuIcon,
@@ -223,7 +224,13 @@ const Header = () => {
               return (
                 <Link
                   key={item.path}
-                  to={item.path}
+                  to={item.path === "/contact" ? "/contact#quote-form" : item.path}
+                  onClick={(e) => {
+                    if (item.path === "/contact" && location.pathname === "/contact") {
+                      e.preventDefault();
+                      scrollToQuoteForm(true);
+                    }
+                  }}
                   className={`relative px-3 xl:px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
                     active
                       ? "text-[#1558B0]"
@@ -266,7 +273,13 @@ const Header = () => {
             />
             <motion.div whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
               <Link
-                to="/contact"
+                to="/contact#quote-form"
+                onClick={(e) => {
+                  if (location.pathname === "/contact") {
+                    e.preventDefault();
+                    scrollToQuoteForm(true);
+                  }
+                }}
                 className="inline-flex items-center h-10 px-5 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold whitespace-nowrap shadow-sm transition-colors"
               >
                 Get Free Quote
@@ -310,7 +323,14 @@ const Header = () => {
                   return (
                     <div key={item.path}>
                       <Link
-                        to={item.path}
+                        to={item.path === "/contact" ? "/contact#quote-form" : item.path}
+                        onClick={(e) => {
+                          if (item.path === "/contact" && location.pathname === "/contact") {
+                            e.preventDefault();
+                            setIsMenuOpen(false);
+                            window.setTimeout(() => scrollToQuoteForm(true), 120);
+                          }
+                        }}
                         className={`block px-4 py-3 rounded-xl text-base font-semibold transition-colors ${
                           active
                             ? "bg-[#EAF2FD] text-[#1558B0]"

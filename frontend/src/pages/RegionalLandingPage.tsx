@@ -130,7 +130,7 @@ const RegionalLandingPage = ({ market }: { market: Market }) => {
               <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">{content.h1}</h1>
               <p className="text-base sm:text-lg text-[#CBD5E1] leading-relaxed">{content.intro}</p>
               <div className="flex flex-wrap gap-3 pt-2">
-                <Link to="/contact" className="inline-flex items-center gap-2 rounded-full bg-[#1558B0] hover:bg-[#0F448B] px-6 py-3 text-sm font-bold text-white">Request a Quote <ArrowRight className="w-4 h-4" /></Link>
+                <Link to="/contact#quote-form" className="inline-flex items-center gap-2 rounded-full bg-[#1558B0] hover:bg-[#0F448B] px-6 py-3 text-sm font-bold text-white">Request a Quote <ArrowRight className="w-4 h-4" /></Link>
                 <Link to="/gallery" className="inline-flex items-center gap-2 rounded-full border border-white/25 hover:bg-white/10 px-6 py-3 text-sm font-semibold text-white">View Our Work</Link>
               </div>
             </div>
@@ -173,7 +173,7 @@ const RegionalLandingPage = ({ market }: { market: Market }) => {
         </section>
         <section className="bg-white border-y border-[#DDE5F0] py-14">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-8 items-start">
-            <div className="space-y-3"><div className="flex items-center gap-2 text-[#1558B0]"><Ruler className="w-5 h-5" /><h2 className="font-display text-xl font-bold text-[#0F172A]">How to request a quotation</h2></div><p className="text-sm leading-relaxed text-[#475569]">{content.faq}</p><Link to="/contact" className="inline-flex items-center gap-2 text-sm font-bold text-[#1558B0]">Share project details <ArrowRight className="w-4 h-4" /></Link></div>
+            <div className="space-y-3"><div className="flex items-center gap-2 text-[#1558B0]"><Ruler className="w-5 h-5" /><h2 className="font-display text-xl font-bold text-[#0F172A]">How to request a quotation</h2></div><p className="text-sm leading-relaxed text-[#475569]">{content.faq}</p><Link to="/contact#quote-form" className="inline-flex items-center gap-2 text-sm font-bold text-[#1558B0]">Share project details <ArrowRight className="w-4 h-4" /></Link></div>
             <div className="rounded-2xl bg-[#0F172A] p-6 text-white space-y-3"><div className="flex items-center gap-2 text-[#93C5FD]"><ShieldCheck className="w-5 h-5" /><h2 className="font-display text-lg font-bold">Clear manufacturing and engineering roles</h2></div><p className="text-sm text-[#CBD5E1] leading-relaxed">MJ Fabrication manufactures steelwork in Ahmedabad, Gujarat, India. D&amp;K Scientific is a separate sister firm supporting industrial design, CAD and technical development. Project-specific approvals, logistics and installation responsibilities are confirmed during quotation.</p></div>
           </div>
         </section>

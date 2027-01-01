@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Plus, Search } from "lucide-react";
+import { Check, ChevronDown, Pencil, Plus, Search } from "lucide-react";
 
 export interface ComboboxOption {
   value: string;
@@ -26,6 +26,8 @@ interface SearchableComboboxProps {
   allowCustomText?: boolean;
   onActionClick?: () => void;
   actionLabel?: string;
+  onEditSelected?: (value: string, option?: ComboboxOption) => void;
+  editSelectedLabel?: string;
   className?: string;
   buttonClassName?: string;
 }
@@ -47,6 +49,8 @@ export const SearchableCombobox = ({
   allowCustomText = false,
   onActionClick,
   actionLabel,
+  onEditSelected,
+  editSelectedLabel = "Edit",
   className = "",
   buttonClassName = "",
 }: SearchableComboboxProps) => {
@@ -63,16 +67,33 @@ export const SearchableCombobox = ({
     [options, value]
   );
 
+  const hasSelectedValue = value.trim() !== "";
+
+  // Pinned top entry: works for both catalog options and custom text values
+  const pinnedSelected = useMemo<ComboboxOption | null>(() => {
+    if (!hasSelectedValue) return null;
+    if (selected) return selected;
+    if (allowCustomText) {
+      return { value, label: value, sublabel: "Custom item" };
+    }
+    return null;
+  }, [allowCustomText, hasSelectedValue, selected, value]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return options.slice(0, 80);
-    return options
-      .filter((o) => {
-        const hay = `${o.label} ${o.sublabel || ""} ${o.keywords || ""}`.toLowerCase();
-        return hay.includes(q);
-      })
-      .slice(0, 80);
-  }, [options, query]);
+    const list = !q
+      ? options
+      : options.filter((o) => {
+          const hay = `${o.label} ${o.sublabel || ""} ${o.keywords || ""}`.toLowerCase();
+          return hay.includes(q);
+        });
+    // Hide duplicate of the pinned selected item when search is empty
+    const withoutPinned =
+      !q && pinnedSelected
+        ? list.filter((o) => o.value !== pinnedSelected.value)
+        : list;
+    return withoutPinned.slice(0, 80);
+  }, [options, pinnedSelected, query]);
 
   const updatePosition = useCallback(() => {
     const btn = triggerRef.current;
@@ -216,6 +237,60 @@ export const SearchableCombobox = ({
               style={{ maxHeight: pos.maxHeight }}
               className="overflow-y-auto p-1 overscroll-contain"
             >
+              {/* Pinned currently selected customer/item at the very top with direct Edit action */}
+              {query.trim() === "" && pinnedSelected && (
+                <div className="mb-1.5 pb-1.5 border-b border-[#EEF0F3]">
+                  <div className="w-full px-2.5 py-2 rounded-lg bg-[#EAF2FD] border border-[#1558B0]/25 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChange(
+                          pinnedSelected.value,
+                          selected ? selected : undefined
+                        );
+                        setOpen(false);
+                      }}
+                      className="flex-1 min-w-0 text-left flex items-start gap-2"
+                    >
+                      <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#1558B0]" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-[#1558B0]">
+                            Selected
+                          </span>
+                        </div>
+                        <div className="text-xs font-semibold text-[#0F172A] truncate">
+                          {pinnedSelected.label}
+                        </div>
+                        {pinnedSelected.sublabel && (
+                          <div className="text-[11px] text-[#475569] truncate">
+                            {pinnedSelected.sublabel}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                    {onEditSelected && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpen(false);
+                          onEditSelected(
+                            pinnedSelected.value,
+                            selected ? selected : undefined
+                          );
+                        }}
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white hover:bg-[#1558B0] text-[#1558B0] hover:text-white border border-[#1558B0]/30 text-[11px] font-semibold transition-colors shadow-sm"
+                        title={editSelectedLabel}
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>{editSelectedLabel}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {allowCustomText &&
                 query.trim() !== "" &&
                 !options.some(

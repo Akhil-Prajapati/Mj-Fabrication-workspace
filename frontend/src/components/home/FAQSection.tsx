@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, MessageCircle } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { scrollToQuoteForm } from "@/lib/scrollToQuoteForm";
 import { COMPANY, SEO_FAQS } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -13,6 +14,8 @@ import {
 
 export const FAQSection = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const { pathname } = useLocation();
+  const onContactPage = pathname === "/contact";
 
   return (
     <section className="py-20 lg:py-28 bg-white border-t border-[#DDE5F0]">
@@ -110,10 +113,17 @@ export const FAQSection = () => {
               </a>
             </MagneticButton>
             <Link
-              to="/contact"
+              to="/contact#quote-form"
+              onClick={(e) => {
+                if (onContactPage) {
+                  e.preventDefault();
+                  scrollToQuoteForm(true);
+                }
+              }}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white text-[#1558B0] hover:bg-[#EAF2FD] font-bold text-sm transition-colors"
             >
-              Contact Page <ArrowRight className="w-4 h-4" />
+              {onContactPage ? "Go to Quote Form" : "Contact Page"}{" "}
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

@@ -16,6 +16,8 @@ import { enquiriesApi } from "@/api/phpClient";
 import { MessageCircle, Mail, Send } from "lucide-react";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
+import { QUOTE_FORM_ID } from "@/lib/scrollToQuoteForm";
+import ThankYouCelebrationModal from "@/components/contact/ThankYouCelebrationModal";
 import {
   MagneticButton,
   TACTILE_SPRING,
@@ -39,6 +41,12 @@ const ContactForm = () => {
   });
   const [showCustomProjectType, setShowCustomProjectType] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [thankYouState, setThankYouState] = useState<{
+    open: boolean;
+    referenceId?: string;
+    preferredMethod?: string;
+    whatsappUrl?: string;
+  }>({ open: false });
   const lastAppliedScopeRef = useRef<string | null>(null);
   const campaignParam = searchParams.get("campaign") || "";
   const offerParam = searchParams.get("offer") || "";
@@ -129,7 +137,9 @@ const ContactForm = () => {
     return map[formData.projectType] || formData.projectType || "Fabrication Quote";
   };
 
-  const submitToBackend = async (showSuccessToast = true) => {
+  const submitToBackend = async (
+    showToastOnError = true
+  ): Promise<{ ok: boolean; id?: number }> => {
     try {
       const result = await enquiriesApi.submit({
         name: formData.name.trim(),
@@ -142,27 +152,23 @@ const ContactForm = () => {
         description: buildEnrichedDescription(),
         budget_range: formData.budgetRange,
       });
-      if (showSuccessToast) {
-        const saved = Boolean(result?.id);
-        trackEvent("form_submit_inquiry", {
-          project_type: formData.projectType || "unspecified",
-          contact_method: formData.contactMethod,
-          budget_range: formData.budgetRange || "unspecified",
-          backend_saved: saved,
-        });
-        toast({
-          title: "Request Received!",
-          description: "Our team will call or message you shortly.",
-        });
-      }
+      const savedId = result?.id;
+      trackEvent("form_submit_inquiry", {
+        project_type: formData.projectType || "unspecified",
+        contact_method: formData.contactMethod,
+        budget_range: formData.budgetRange || "unspecified",
+        backend_saved: Boolean(savedId),
+      });
+      return { ok: true, id: savedId };
     } catch {
-      if (showSuccessToast) {
+      if (showToastOnError) {
         toast({
           title: "Online Save Unavailable",
           description: "Please tap Send on WhatsApp or call +91 97129 29748 directly.",
           variant: "destructive",
         });
       }
+      return { ok: false };
     }
   };
 
@@ -241,13 +247,41 @@ const ContactForm = () => {
 
     setIsSubmitting(true);
     try {
-      await submitToBackend(true);
-      if (formData.contactMethod === "whatsapp") {
-        handleWhatsApp(true);
-      } else if (formData.contactMethod === "email") {
-        handleEmail(true);
+      const methodLabel =
+        formData.contactMethod === "phone"
+          ? "Phone Call"
+          : formData.contactMethod === "email"
+          ? "Email"
+          : "WhatsApp";
+      const summaryMessage =
+        `*Quote Request - MJ Fabrication*\n\n` +
+        `• *Name:* ${formData.name}\n` +
+        `• *Phone:* ${formData.phone}\n` +
+        `• *Email:* ${formData.email || "Not given"}\n` +
+        `• *Work Type:* ${getProjectLabel()}\n` +
+        `• *Details:* ${buildEnrichedDescription()}\n` +
+        `• *Budget:* ${formData.budgetRange || "To discuss"}`;
+
+      const res = await submitToBackend(true);
+      if (!res.ok) {
+        // Keep the user's entered details intact if online save failed
+        return;
       }
+
+      const refId = res.id ? `MJF-${res.id}` : undefined;
+      const waWithRef = refId
+        ? `${summaryMessage}\n• *Ref:* ${refId}`
+        : summaryMessage;
+
+      setThankYouState({
+        open: true,
+        referenceId: refId,
+        preferredMethod: methodLabel,
+        whatsappUrl: COMPANY.buildWhatsAppUrl(waWithRef),
+      });
+
       setCadFormats([]);
+      setShowCustomProjectType(false);
       setFormData({
         name: "",
         phone: "",
@@ -281,7 +315,10 @@ const ContactForm = () => {
   };
 
   return (
-    <div className="bg-white border border-[#DDE5F0] rounded-3xl overflow-hidden shadow-sm">
+    <div
+      id={QUOTE_FORM_ID}
+      className="scroll-mt-32 bg-white border border-[#DDE5F0] rounded-3xl overflow-hidden shadow-sm"
+    >
       <div className="bg-[#1558B0] text-white p-7 sm:p-9">
         {isNewYearCampaign && (
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F59E0B]/20 border border-[#FBBF24]/50 text-[#FEF3C7] text-[11px] font-bold uppercase tracking-wider mb-3">
@@ -559,6 +596,14 @@ const ContactForm = () => {
           </motion.button>
         </div>
       </form>
+
+      <ThankYouCelebrationModal
+        open={thankYouState.open}
+        onClose={() => setThankYouState((prev) => ({ ...prev, open: false }))}
+        referenceId={thankYouState.referenceId}
+        preferredMethod={thankYouState.preferredMethod}
+        whatsappUrl={thankYouState.whatsappUrl}
+      />
     </div>
   );
 };

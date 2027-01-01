@@ -136,13 +136,20 @@ export const NewYear2027TopBar = () => {
         </div>
 
         <Link
-          to="/contact?campaign=new-year-2027&offer=Early-2027-Booking"
-          onClick={() =>
+          to="/contact?campaign=new-year-2027&offer=Early-2027-Booking#quote-form"
+          onClick={() => {
             trackEvent("click_new_year_banner", {
               source: "header_top_bar",
               phase: countdown.phase,
-            })
-          }
+            });
+            if (window.location.pathname === "/contact") {
+              window.setTimeout(() => {
+                document
+                  .getElementById("quote-form")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }, 60);
+            }
+          }}
           className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EA6A1A] hover:bg-[#C2410C] text-white font-bold transition-colors whitespace-nowrap"
         >
           <span>Claim 2027 Offer</span>
@@ -286,13 +293,20 @@ export const NewYear2027Section = () => {
 
             <div className="pt-1 flex flex-wrap items-center gap-3">
               <Link
-                to="/contact?campaign=new-year-2027&offer=2027-Launch-Special"
-                onClick={() =>
+                to="/contact?campaign=new-year-2027&offer=2027-Launch-Special#quote-form"
+                onClick={() => {
                   trackEvent("click_offer_cta", {
                     source: "new_year_2027_hero_cta",
                     offer: "2027-Launch-Special",
-                  })
-                }
+                  });
+                  if (window.location.pathname === "/contact") {
+                    window.setTimeout(() => {
+                      document
+                        .getElementById("quote-form")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }, 60);
+                  }
+                }}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#EA6A1A] hover:bg-[#C2410C] text-white text-sm font-bold shadow-lg shadow-[#EA6A1A]/20 transition-colors"
               >
                 Book 2027 Slot Now

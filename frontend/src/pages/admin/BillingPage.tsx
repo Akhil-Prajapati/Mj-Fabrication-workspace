@@ -503,6 +503,169 @@ const BillingPage = () => {
   const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Quick-edit Customer / Vendor directly from invoice dropdown
+  const [quickEditParty, setQuickEditParty] = useState<PartyRecord | null>(null);
+  const [quickPartyForm, setQuickPartyForm] = useState({
+    name: "",
+    company_name: "",
+    phone: "",
+    email: "",
+    gstin: "",
+    state_code: "24",
+    address: "",
+  });
+  const [savingQuickParty, setSavingQuickParty] = useState(false);
+
+  // Quick-edit Item directly from invoice line dropdown
+  const [quickEditItemIdx, setQuickEditItemIdx] = useState<number | null>(null);
+  const [quickItemForm, setQuickItemForm] = useState({
+    item_name: "",
+    hsn_code: "",
+    unit: "nos",
+    rate: 0,
+    gst_rate: 18,
+    material_id: null as number | null,
+    updateCatalog: false,
+  });
+  const [savingQuickItem, setSavingQuickItem] = useState(false);
+
+  const openQuickEditParty = (party: PartyRecord | null) => {
+    if (!party) return;
+    setQuickEditParty(party);
+    setQuickPartyForm({
+      name: party.name || "",
+      company_name: party.company_name || "",
+      phone: party.phone || "",
+      email: party.email || "",
+      gstin: party.gstin || "",
+      state_code: party.state_code || "24",
+      address: party.address || "",
+    });
+  };
+
+  const handleSaveQuickParty = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickEditParty) return;
+    if (!quickPartyForm.name.trim()) {
+      toast({ title: "Name is required", variant: "destructive" });
+      return;
+    }
+    setSavingQuickParty(true);
+    try {
+      const updatedParty: PartyRecord = {
+        ...quickEditParty,
+        name: quickPartyForm.name.trim(),
+        company_name: quickPartyForm.company_name.trim(),
+        phone: quickPartyForm.phone.trim(),
+        email: quickPartyForm.email.trim(),
+        gstin: quickPartyForm.gstin.trim().toUpperCase(),
+        state_code: quickPartyForm.state_code || "24",
+        address: quickPartyForm.address.trim(),
+      };
+      await partiesApi.update(quickEditParty.id, updatedParty);
+      setParties((prev) =>
+        prev.map((p) => (p.id === updatedParty.id ? updatedParty : p))
+      );
+      if (String(updatedParty.id) === partyId) {
+        const addrBits = [updatedParty.address];
+        if (updatedParty.gstin) addrBits.push(`GSTN : ${updatedParty.gstin}`);
+        setBillingAddress(addrBits.filter(Boolean).join(", "));
+        if (updatedParty.state_code) setPlaceOfSupply(updatedParty.state_code);
+      }
+      toast({
+        title: `${docType === "vendor_bill" ? "Vendor" : "Customer"} updated`,
+        description: updatedParty.name,
+      });
+      setQuickEditParty(null);
+    } catch (err) {
+      toast({
+        title: "Could not update party",
+        description: (err as Error).message,
+        variant: "destructive",
+      });
+    } finally {
+      setSavingQuickParty(false);
+    }
+  };
+
+  const openQuickEditItem = (idx: number) => {
+    const row = items[idx];
+    if (!row) return;
+    setQuickEditItemIdx(idx);
+    setQuickItemForm({
+      item_name: row.item_name || "",
+      hsn_code: row.hsn_code || "",
+      unit: row.unit || "nos",
+      rate: Number(row.rate || 0),
+      gst_rate: Number(row.gst_rate ?? 18),
+      material_id: row.material_id ?? null,
+      updateCatalog: false,
+    });
+  };
+
+  const handleSaveQuickItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (quickEditItemIdx === null) return;
+    const cleanName = quickItemForm.item_name.trim();
+    if (!cleanName) {
+      toast({ title: "Item name is required", variant: "destructive" });
+      return;
+    }
+    setSavingQuickItem(true);
+    try {
+      updateItem(quickEditItemIdx, {
+        item_name: cleanName,
+        hsn_code: quickItemForm.hsn_code.trim(),
+        unit: quickItemForm.unit.trim() || "nos",
+        rate: Number(quickItemForm.rate || 0),
+        gst_rate: Number(quickItemForm.gst_rate ?? 18),
+      });
+
+      if (quickItemForm.updateCatalog && quickItemForm.material_id) {
+        const existingMat = materials.find(
+          (m) => m.id === quickItemForm.material_id
+        );
+        if (existingMat) {
+          const updatedMat: MaterialRecord = {
+            ...existingMat,
+            name: cleanName,
+            hsn_code: quickItemForm.hsn_code.trim(),
+            unit: quickItemForm.unit.trim() || "nos",
+            gst_rate: Number(quickItemForm.gst_rate ?? 18),
+            buy_rate:
+              docType === "vendor_bill"
+                ? Number(quickItemForm.rate || 0)
+                : existingMat.buy_rate,
+            sell_rate:
+              docType === "vendor_bill"
+                ? existingMat.sell_rate
+                : Number(quickItemForm.rate || 0),
+          };
+          await materialsApi.update(existingMat.id, updatedMat);
+          setMaterials((prev) =>
+            prev.map((m) => (m.id === updatedMat.id ? updatedMat : m))
+          );
+        }
+      }
+
+      toast({
+        title: "Item updated",
+        description: quickItemForm.updateCatalog && quickItemForm.material_id
+          ? `${cleanName} · updated on bill & catalog`
+          : cleanName,
+      });
+      setQuickEditItemIdx(null);
+    } catch (err) {
+      toast({
+        title: "Updated on bill, catalog save failed",
+        description: (err as Error).message,
+        variant: "destructive",
+      });
+    } finally {
+      setSavingQuickItem(false);
+    }
+  };
+
   // Sync URL ?tab= changes (e.g. from global search or sidebar)
   useEffect(() => {
     if (isAccountant) {
@@ -1256,6 +1419,12 @@ const BillingPage = () => {
                     options={partyOptions}
                     value={partyId}
                     onChange={(val) => handleSelectParty(val)}
+                    onEditSelected={
+                      canEdit && selectedParty
+                        ? () => openQuickEditParty(selectedParty)
+                        : undefined
+                    }
+                    editSelectedLabel="Edit"
                     placeholder={`Select ${
                       docType === "vendor_bill" ? "Vendor" : "Customer"
                     }`}
@@ -1542,6 +1711,8 @@ const BillingPage = () => {
                               searchPlaceholder="Type item name or HSN..."
                               emptyText="No match — press Enter to use custom name."
                               buttonClassName="h-9 text-xs border-input"
+                              onEditSelected={() => openQuickEditItem(idx)}
+                              editSelectedLabel="Edit"
                               onChange={(val, opt) => {
                                 if (opt) {
                                   pickMaterial(idx, val);
@@ -2222,6 +2393,256 @@ const BillingPage = () => {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* Quick-Edit Selected Customer / Vendor directly from dropdown */}
+        <Dialog
+          open={!!quickEditParty}
+          onOpenChange={(o) => !o && setQuickEditParty(null)}
+        >
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold">
+                Edit {docType === "vendor_bill" ? "Vendor" : "Customer"} Details
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSaveQuickParty} className="space-y-3.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2 space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Display Name *
+                  </Label>
+                  <Input
+                    required
+                    value={quickPartyForm.name}
+                    onChange={(e) =>
+                      setQuickPartyForm((p) => ({ ...p, name: e.target.value }))
+                    }
+                    className="h-9 text-sm"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Phone
+                  </Label>
+                  <Input
+                    value={quickPartyForm.phone}
+                    onChange={(e) =>
+                      setQuickPartyForm((p) => ({ ...p, phone: e.target.value }))
+                    }
+                    className="h-9 text-sm"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Email
+                  </Label>
+                  <Input
+                    type="email"
+                    value={quickPartyForm.email}
+                    onChange={(e) =>
+                      setQuickPartyForm((p) => ({ ...p, email: e.target.value }))
+                    }
+                    className="h-9 text-sm"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    GSTIN
+                  </Label>
+                  <Input
+                    value={quickPartyForm.gstin}
+                    onChange={(e) =>
+                      setQuickPartyForm((p) => ({
+                        ...p,
+                        gstin: e.target.value.toUpperCase(),
+                      }))
+                    }
+                    className="h-9 text-sm font-mono"
+                    maxLength={15}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    State
+                  </Label>
+                  <Select
+                    value={quickPartyForm.state_code}
+                    onValueChange={(v) =>
+                      setQuickPartyForm((p) => ({ ...p, state_code: v }))
+                    }
+                  >
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {INDIAN_STATES.map((s) => (
+                        <SelectItem key={s.code} value={s.code} className="text-xs">
+                          {s.name} ({s.code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="sm:col-span-2 space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Billing Address
+                  </Label>
+                  <Textarea
+                    value={quickPartyForm.address}
+                    onChange={(e) =>
+                      setQuickPartyForm((p) => ({ ...p, address: e.target.value }))
+                    }
+                    className="min-h-[68px] text-sm"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF0F3]">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setQuickEditParty(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={savingQuickParty}
+                  className="bg-[#1558B0] hover:bg-[#0F448B] text-white"
+                >
+                  {savingQuickParty ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Quick-Edit Selected Item directly from dropdown */}
+        <Dialog
+          open={quickEditItemIdx !== null}
+          onOpenChange={(o) => !o && setQuickEditItemIdx(null)}
+        >
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold">
+                Edit Line Item
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSaveQuickItem} className="space-y-3.5 pt-1">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-slate-700">
+                  Item Name *
+                </Label>
+                <Input
+                  required
+                  value={quickItemForm.item_name}
+                  onChange={(e) =>
+                    setQuickItemForm((p) => ({ ...p, item_name: e.target.value }))
+                  }
+                  className="h-9 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    HSN / SAC
+                  </Label>
+                  <Input
+                    value={quickItemForm.hsn_code}
+                    onChange={(e) =>
+                      setQuickItemForm((p) => ({ ...p, hsn_code: e.target.value }))
+                    }
+                    className="h-9 text-sm font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Unit
+                  </Label>
+                  <Input
+                    value={quickItemForm.unit}
+                    onChange={(e) =>
+                      setQuickItemForm((p) => ({ ...p, unit: e.target.value }))
+                    }
+                    className="h-9 text-sm"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Rate (₹)
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={quickItemForm.rate}
+                    onChange={(e) =>
+                      setQuickItemForm((p) => ({
+                        ...p,
+                        rate: Number(e.target.value),
+                      }))
+                    }
+                    className="h-9 text-sm tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    GST %
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="28"
+                    value={quickItemForm.gst_rate}
+                    onChange={(e) =>
+                      setQuickItemForm((p) => ({
+                        ...p,
+                        gst_rate: Number(e.target.value),
+                      }))
+                    }
+                    className="h-9 text-sm tabular-nums"
+                  />
+                </div>
+              </div>
+              {quickItemForm.material_id && canEdit && (
+                <label className="flex items-center gap-2 text-xs text-slate-700 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={quickItemForm.updateCatalog}
+                    onChange={(e) =>
+                      setQuickItemForm((p) => ({
+                        ...p,
+                        updateCatalog: e.target.checked,
+                      }))
+                    }
+                    className="rounded border-slate-300 text-[#1558B0]"
+                  />
+                  <span>Also update in Item Catalog (applies to future bills)</span>
+                </label>
+              )}
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#EEF0F3]">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setQuickEditItemIdx(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={savingQuickItem}
+                  className="bg-[#1558B0] hover:bg-[#0F448B] text-white"
+                >
+                  {savingQuickItem ? "Saving..." : "Apply Changes"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
@@ -2560,8 +2981,9 @@ const BillingPage = () => {
                 : "p-5 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.09)]"
             }`}
           >
-            {/* Screen-only diagonal status ribbon pinned to outer white paper corner */}
+            {/* Screen-only diagonal status ribbon (skip green Paid ribbon on invoice paper) */}
             {!hideChrome &&
+              viewDoc.status !== "paid" &&
               (() => {
                 const isOverdue =
                   ["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
@@ -3196,23 +3618,17 @@ const BillingPage = () => {
                       <span>Total :</span>
                       <span>{formatINR(viewDoc.grand_total)}</span>
                     </div>
-                    {["invoice", "vendor_bill"].includes(viewDoc.doc_type) &&
-                      Number(viewDoc.paid_amount) > 0 && (
-                        <div className="flex justify-between px-2.5 pt-1 text-[#067647] font-semibold print:text-black">
-                          <span>Paid:</span>
-                          <span>{formatINR(viewDoc.paid_amount)}</span>
-                        </div>
-                      )}
                   </div>
 
                   {tpl.showSignature && (
-                    <div className="px-3 py-4 text-center space-y-11">
-                      <p>
+                    <div className="px-3 pt-4 pb-3 text-center flex flex-col justify-between min-h-[168px]">
+                      <p className="font-medium">
                         {tpl.signatureHeading.trim()
                           ? tpl.signatureHeading
                           : `For, ${company?.business_name || "MJ FABRICATION"}`}
                       </p>
-                      <p className="font-bold">
+                      <div aria-hidden="true" className="flex-1 min-h-[104px]" />
+                      <p className="font-bold pt-2">
                         {tpl.signatureLabel || "Authorized signature"}
                       </p>
                     </div>

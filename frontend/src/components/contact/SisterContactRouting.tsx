@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUp, ArrowUpRight, Hammer, Compass } from "lucide-react";
+import { scrollToQuoteForm } from "@/lib/scrollToQuoteForm";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -63,8 +64,7 @@ const SisterContactRouting = () => {
   }, []);
 
   const scrollToForm = () => {
-    const form = document.getElementById("projectType") || document.querySelector("form");
-    form?.scrollIntoView({ behavior: "smooth", block: "center" });
+    scrollToQuoteForm(true);
   };
 
   return (

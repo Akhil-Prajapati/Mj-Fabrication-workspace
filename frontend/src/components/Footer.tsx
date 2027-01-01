@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { COMPANY } from "@/data/companyData";
 import { trackEvent } from "@/lib/analytics";
+import { scrollToQuoteForm } from "@/lib/scrollToQuoteForm";
 import { TACTILE_SPRING } from "./motion/IndustrialMotion";
 
 const Footer = () => {
@@ -136,12 +137,21 @@ const Footer = () => {
                 { label: "Our Work", to: "/gallery" },
                 { label: "Blog & Updates", to: "/blog" },
                 { label: "About Us", to: "/about" },
-                { label: "Contact", to: "/contact" },
+                { label: "Contact", to: "/contact#quote-form" },
                 { label: "Terms & Privacy", to: "/terms" },
               ].map((l) => (
                 <li key={l.to}>
                   <Link
                     to={l.to}
+                    onClick={(e) => {
+                      if (
+                        l.to === "/contact#quote-form" &&
+                        window.location.pathname === "/contact"
+                      ) {
+                        e.preventDefault();
+                        scrollToQuoteForm(true);
+                      }
+                    }}
                     className="hover:text-[#60A5FA] transition-colors"
                   >
                     {l.label}

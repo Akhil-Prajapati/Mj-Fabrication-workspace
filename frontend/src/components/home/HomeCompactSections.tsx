@@ -675,7 +675,7 @@ export const HomeFinalCTA = () => {
 
           <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
             <Link
-              to="/contact"
+              to="/contact#quote-form"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-[#1558B0] hover:bg-[#EAF2FD] font-bold text-sm transition-colors"
             >
               Request a Quote <ArrowRight className="w-4 h-4" />

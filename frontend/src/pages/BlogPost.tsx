@@ -246,7 +246,7 @@ const BlogPost = () => {
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
-                    to="/contact?unit=imperial"
+                    to="/contact?unit=imperial#quote-form"
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-bold transition-colors"
                   >
                     Request a Quote

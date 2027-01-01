@@ -127,7 +127,7 @@ function mj_zybra_sheet_html(array $doc, array $items, array $company): string
         . '<div><div class="sum-row"><b>Subtotal:</b><span>₹' . $fmt($doc['taxable_total']) . '</span></div>'
         . $taxHtml
         . '<div class="sum-row blue bold by"><span>Total :</span><span>₹' . $fmt($doc['grand_total']) . '</span></div></div>'
-        . '<div class="sig">For, ' . $esc($company['business_name'] ?? 'MJ FABRICATION') . '<br><br><br><b>Authorized signature</b></div>'
+        . '<div class="sig"><span>For, ' . $esc($company['business_name'] ?? 'MJ FABRICATION') . '</span><div class="sig-gap"></div><b>Authorized signature</b></div>'
         . '</div></div></div><div class="foot">*This is a computer generated receipt</div>';
 }
 
@@ -152,7 +152,7 @@ function mj_zybra_wrap_doc(string $title, string $body, int $docCount = 1): stri
         . '.pad td{height:30px;}.tc{text-align:center;}.tr{text-align:right;}.px{padding:5px 7px;}.u{font-size:8.5px;}.sub{font-size:9.5px;color:#333;}'
         . '.btm{display:grid;grid-template-columns:7fr 5fr;}.left{padding:8px 9px;line-height:1.42;}.blk{margin-top:8px;}'
         . '.right{display:flex;flex-direction:column;justify-content:space-between;}.sum-row{display:flex;justify-content:space-between;padding:3px 10px;}'
-        . '.sig{text-align:center;padding:18px 10px;}.foot{margin:5px 0 0;font-size:9.5px;color:#111;}'
+        . '.sig{text-align:center;padding:14px 10px 12px;min-height:168px;display:flex;flex-direction:column;justify-content:space-between;}.sig-gap{flex:1;min-height:104px;}.foot{margin:5px 0 0;font-size:9.5px;color:#111;}'
         . '.pb{page-break-after:always;}'
         . '@media print{body{background:#fff;padding:0;margin:0;}.topbar{display:none!important;}.paper{max-width:none;padding:0;margin:0;box-shadow:none;border-radius:0;}@page{size:A4 portrait;margin:8mm;}}';
     $label = $docCount > 1 ? "MJ Fabrication · {$docCount} Documents Ready to Print" : "MJ Fabrication · {$title}";
