@@ -30,9 +30,9 @@ const ROUTES = [
   {
     out: "houston-texas-steel-fabrication/index.html",
     canonical: "https://mjfabrication.in/houston-texas-steel-fabrication/",
-    title: "Custom Steel Fabrication for Houston, Texas Buyers (2027) | MJ Fabrication",
+    title: "Steel Fabrication for Houston, TX | MJ Fabrication",
     description:
-      "Industrial steel & metal fabrication, structural steel components, metal buildings & custom weldments for Houston, Texas buyers. Q1 2027 CAD-to-fabrication slots open — design by D&K Scientific, manufactured in India by MJ Fabrication.",
+      "Custom steel components, metal buildings and weldments for Houston B2B buyers. CAD by D&K Scientific; manufactured in Ahmedabad, India.",
     ogImage: "https://mjfabrication.in/assets/hero/mj-houston-industrial.webp",
     h1: "Custom Steel Fabrication for Houston, Texas Projects",
     body: "Serving industrial, warehouse, commercial, and equipment buyers across Greater Houston through our two-company workflow: engineering design and CAD by D&K Scientific, steel fabrication and finishing by MJ Fabrication in Ahmedabad, Gujarat, India (founded 2003). We do not operate a Houston office, warehouse, or local erection crew — quotes and scope coordination are handled directly with your team and local US engineer or contractor.",
@@ -83,9 +83,9 @@ const ROUTES = [
   {
     out: "dallas-fort-worth-steel-fabrication/index.html",
     canonical: "https://mjfabrication.in/dallas-fort-worth-steel-fabrication/",
-    title: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth (2027) | MJ Fabrication",
+    title: "Steel Fabrication for Dallas–Fort Worth | MJ Fabrication",
     description:
-      "Commercial steel & metal fabrication, metal building components, storage racks & custom steelwork for Dallas–Fort Worth (DFW), Texas. Q1 2027 slots open — design & CAD by D&K Scientific, manufactured in India by MJ Fabrication.",
+      "Commercial steelwork, metal building components and custom weldments for Dallas–Fort Worth buyers. CAD support by D&K Scientific; made in India.",
     ogImage: "https://mjfabrication.in/assets/hero/mj-dfw-commercial.webp",
     h1: "Structural Steel & Commercial Fabrication for Dallas–Fort Worth",
     body: "Supporting commercial contractors, warehouse operators, and OEM buyers across Dallas, Fort Worth, Arlington, and Irving — designed in CAD by D&K Scientific and manufactured in India by MJ Fabrication in Ahmedabad, Gujarat (est. 2003). We do not maintain a DFW office, warehouse, or local installation crew. Send your project drawings to evaluate offshore fabrication from India.",
@@ -145,9 +145,9 @@ const ROUTES = [
   {
     out: "services/index.html",
     canonical: "https://mjfabrication.in/services/",
-    title: "Steel Fabrication Services 2027 | Houston, DFW & India | MJ Fabrication",
+    title: "Steel Fabrication Services | MJ Fabrication",
     description:
-      "2027 structural steel & metal fabrication, industrial sheds, metal buildings, canopies, storage racks, railings, doors, gates & custom weldments. Q1 2027 booking offers open — CAD by D&K Scientific; manufactured in India by MJ Fabrication.",
+      "Industrial sheds, metal buildings, canopies, racks, railings, doors and custom weldments. CAD support by D&K Scientific; made in Ahmedabad, India.",
     h1: "Industrial & Commercial Steel Fabrication Services",
     body: "From wide-span industrial sheds and metal building frames to commercial canopies, warehouse storage racks, railings, staircases, doors, gates, and custom weldments — engineered in CAD by D&K Scientific and manufactured in Ahmedabad, Gujarat, India by MJ Fabrication for Houston, Dallas–Fort Worth, and domestic buyers.",
     schema: {
@@ -163,9 +163,9 @@ const ROUTES = [
   {
     out: "gallery/index.html",
     canonical: "https://mjfabrication.in/gallery/",
-    title: "Completed Work & Interactive 3D Studio | MJ Fabrication",
+    title: "Steel Fabrication Projects & 3D Studio | MJ Fabrication",
     description:
-      "Browse MJ Fabrication steelwork across industrial sheds, canopies, staircases, gates, storage racks & our interactive 3D studio — manufactured in India with CAD & engineering by D&K Scientific.",
+      "Explore MJ Fabrication steelwork, including sheds, canopies, staircases, gates and racks, plus our interactive 3D studio.",
     h1: "Our Completed Work & 3D Structure Preview",
     body: "Review steel fabrication categories spanning industrial sheds, commercial canopies, institutional walkway shades, exterior steel staircases, sliding compound gates, pressed-steel safety doors, and custom components manufactured in India by MJ Fabrication.",
     schema: {
@@ -181,9 +181,9 @@ const ROUTES = [
   {
     out: "about/index.html",
     canonical: "https://mjfabrication.in/about/",
-    title: "About MJ Fabrication | India Manufacturing & D&K Scientific CAD",
+    title: "About MJ Fabrication | Ahmedabad Steelwork",
     description:
-      "Established in 2003 in Ahmedabad, Gujarat, India, MJ Fabrication partners with sister firm D&K Scientific (industrial design, engineering & CAD) to manufacture steel and metal structures and custom weldments for Houston, Dallas–Fort Worth & India.",
+      "Learn about MJ Fabrication, established in Ahmedabad in 2003, and our steel manufacturing workflow with engineering support from D&K Scientific.",
     h1: "20+ Years of Steel Fabrication — Manufactured in India",
     body: "Operating since 2003 in Nava Naroda, Ahmedabad, Gujarat, India, MJ Fabrication works in a clear two-company pipeline with sister firm D&K Scientific (engineering design, 2D/3D CAD, and technical development) to serve B2B fabrication inquiries across Houston, Dallas–Fort Worth, and India. We do not claim a US office or warehouse.",
     schema: {
@@ -199,9 +199,9 @@ const ROUTES = [
   {
     out: "contact/index.html",
     canonical: "https://mjfabrication.in/contact/",
-    title: "Get 2027 Steel Fabrication Quote & Year-End Offers | MJ Fabrication",
+    title: "Contact MJ Fabrication | Steel Fabrication Quotes",
     description:
-      "Claim New Year 2027 early-booking offers! Request a B2B steel fabrication quote from MJ Fabrication (Ahmedabad, India). Share CAD drawings or specs for Houston, Dallas–Fort Worth, or India projects.",
+      "Request a steel fabrication quote from MJ Fabrication in Ahmedabad, India. Share drawings or specifications for domestic and international B2B projects.",
     h1: "Request a Steel Fabrication Quote",
     body: "Share drawings, CAD files, photos, or rough dimensions via email (mjfabworld62@gmail.com), WhatsApp (+91 97129 29748), or our online quote form. D&K Scientific handles design and CAD; MJ Fabrication manufactures in Nava Naroda, Ahmedabad, Gujarat, India. Open Monday to Sunday, 9:00 AM – 7:00 PM IST.",
     schema: {
@@ -217,9 +217,9 @@ const ROUTES = [
   {
     out: "blog/index.html",
     canonical: "https://mjfabrication.in/blog/",
-    title: "Blog & Workshop Updates 2027 | Steel Fabrication & Industrial Design | MJ Fabrication",
+    title: "Steel Fabrication Blog & Workshop Updates | MJ Fabrication",
     description:
-      "Read 2027 workshop updates, steel & metal fabrication notes, coating guides, and industrial design & CAD insights from MJ Fabrication (India) and D&K Scientific for Houston, DFW & India buyers.",
+      "Read steel fabrication guides, workshop updates, coating notes and CAD-to-manufacturing insights from MJ Fabrication in Ahmedabad, India.",
     h1: "Blog & Fabrication Insights",
     body: "Practical workshop updates from our Ahmedabad, India steel fabrication facility alongside industrial design, CAD, and B2B export fabrication guides for Houston, Dallas–Fort Worth, and India buyers.",
     schema: [
@@ -244,8 +244,8 @@ const ROUTES = [
   {
     out: "india/index.html",
     canonical: "https://mjfabrication.in/india/",
-    title: "Steel Fabrication Manufacturer in India | MJ Fabrication",
-    description: "Explore steel fabrication and manufacturing services from MJ Fabrication in Ahmedabad, Gujarat, India. Industrial sheds, canopies, racks, railings, gates and custom welded assemblies for domestic and export buyers.",
+    title: "Steel Fabrication in India | MJ Fabrication",
+    description: "Steel fabrication in Ahmedabad, Gujarat, India: industrial sheds, canopies, racks, railings, gates and custom welded assemblies for domestic and export buyers.",
     h1: "Steel Fabrication & Manufacturing in India",
     body: "MJ Fabrication is an Ahmedabad-based steel and metal fabrication workshop established in 2003. We manufacture industrial sheds, structural steel components, commercial canopies, storage racks, railings, doors, gates and custom welded assemblies for projects across Gujarat and qualified international inquiries.",
     schema: { "@context": "https://schema.org", "@type": "WebPage", "@id": "https://mjfabrication.in/india/#webpage", url: "https://mjfabrication.in/india/", name: "Steel Fabrication Manufacturer in India | MJ Fabrication", about: { "@id": "https://mjfabrication.in/#business" }, isPartOf: { "@id": "https://mjfabrication.in/#website" } }
@@ -262,8 +262,8 @@ const ROUTES = [
   {
     out: "usa/index.html",
     canonical: "https://mjfabrication.in/usa/",
-    title: "Steel Fabrication Export Inquiries for US Buyers | MJ Fabrication",
-    description: "MJ Fabrication in Ahmedabad, India supports qualified US B2B buyers with custom steel components, welded assemblies, industrial structures, canopies and storage racks. Engineering CAD support by D&K Scientific.",
+    title: "Steel Fabrication Exports for US Buyers | MJ Fabrication",
+    description: "Custom steel components, welded assemblies, industrial structures and storage racks for US B2B buyers, manufactured in Ahmedabad, India with CAD support.",
     h1: "Steel Fabrication Support for US B2B Buyers",
     body: "MJ Fabrication manufactures steel and metal products at its workshop in Ahmedabad, Gujarat, India. We welcome qualified US B2B inquiries for custom structural components, welded assemblies, industrial shed components, commercial canopies and storage racks. D&K Scientific can support the workflow with industrial design, 2D/3D CAD and technical development. We do not claim a US office, warehouse or local installation crew.",
     schema: { "@context": "https://schema.org", "@type": "WebPage", "@id": "https://mjfabrication.in/usa/#webpage", url: "https://mjfabrication.in/usa/", name: "Steel Fabrication Export Inquiries for US Buyers | MJ Fabrication", about: { "@id": "https://mjfabrication.in/#business" }, isPartOf: { "@id": "https://mjfabrication.in/#website" } }
