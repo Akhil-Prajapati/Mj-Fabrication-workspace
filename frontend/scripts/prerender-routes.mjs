@@ -433,6 +433,56 @@ for (const route of ROUTES) {
   console.log(`Prerendered ${route.out} (1 <h1>, ${jsonScripts.length} valid JSON-LD)`);
 }
 
+// Pre-render published blog posts for unique crawlable HTML and internal links.
+try {
+  const response = await fetch("https://mjfabrication.in/api/blog.php", {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error("Blog API returned HTTP " + response.status);
+  const payload = await response.json();
+  const posts = Array.isArray(payload.data) ? payload.data : [];
+  const published = posts.filter((post) => post && post.slug && post.title && post.status !== "draft");
+  const links = published.map((post) => '<li><a href="/blog/' + encodeURIComponent(post.slug) + '/">' + escapeHtml(post.title) + '</a></li>').join("\n");
+  const blogIndex = path.join(distDir, "blog/index.html");
+  if (fs.existsSync(blogIndex) && links) {
+    let blogHtml = fs.readFileSync(blogIndex, "utf8");
+    blogHtml = blogHtml.replace("</main>", '<section class="mj-static-main"><h2>Latest Fabrication Articles</h2><ul>' + links + '</ul></section></main>');
+    fs.writeFileSync(blogIndex, blogHtml, "utf8");
+  }
+  for (const post of published) {
+    const canonical = "https://mjfabrication.in/blog/" + post.slug + "/";
+    const title = String(post.title).slice(0, 48).trimEnd() + " | MJ Fabrication";
+    const excerpt = String(post.excerpt || "Steel fabrication insights from MJ Fabrication in Ahmedabad, India.");
+    const description = excerpt.length > 157 ? excerpt.slice(0, 154).trimEnd() + "…" : excerpt;
+    const paragraphs = String(post.content || "").split(/\n{2,}/).map((block) => {
+      const value = block.trim();
+      if (!value) return "";
+      if (value.startsWith("### ")) return "<h3>" + escapeHtml(value.slice(4)) + "</h3>";
+      if (value.startsWith("## ")) return "<h2>" + escapeHtml(value.slice(3)) + "</h2>";
+      return "<p>" + escapeHtml(value.replace(/\n/g, " ")) + "</p>";
+    }).filter(Boolean).join("\n");
+    const image = post.image_url ? (String(post.image_url).startsWith("http") ? post.image_url : "https://mjfabrication.in" + post.image_url) : "https://mjfabrication.in/images/mj-fabrication-og.jpg";
+    let html = template;
+    html = html.replace(/<title>[\s\S]*?<\/title>/, "<title>" + escapeHtml(title) + "</title>");
+    html = html.replace(/<meta\b(?=[^>]*\bname="description")[^>]*>/i, '<meta name="description" content="' + escapeHtml(description) + '" />');
+    html = html.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/, '<link rel="canonical" href="' + canonical + '" />');
+    html = html.replace(/<meta\b(?=[^>]*\bproperty="og:type")[^>]*>/i, '<meta property="og:type" content="article" />');
+    html = html.replace(/<meta\b(?=[^>]*\bproperty="og:title")[^>]*>/i, '<meta property="og:title" content="' + escapeHtml(title) + '" />');
+    html = html.replace(/<meta\b(?=[^>]*\bproperty="og:description")[^>]*>/i, '<meta property="og:description" content="' + escapeHtml(description) + '" />');
+    const schema = { "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, description: excerpt, image: image, datePublished: String(post.published_at || post.created_at || "").replace(" ", "T"), dateModified: String(post.updated_at || post.published_at || post.created_at || "").replace(" ", "T"), author: { "@type": "Organization", name: post.author || "MJ Fabrication" }, publisher: { "@id": "https://mjfabrication.in/#business" }, mainEntityOfPage: canonical, articleSection: post.category };
+    const root = '<div id="root"><div class="mj-static-shell">' + NAV_HTML + '<main class="mj-static-main"><p><a href="/blog/">← Back to Blog</a></p><h1>' + escapeHtml(post.title) + '</h1><p>' + escapeHtml(excerpt) + '</p><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(post.title) + '" style="max-width:100%;height:auto" /><article>' + paragraphs + '</article><p><a href="/contact/">Request a fabrication quote</a></p></main></div></div>';
+    html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*<script type="module"/, root + '\n    <script type="module"');
+    html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(schema) + '</script>\n</head>');
+    const output = path.join(distDir, "blog", post.slug, "index.html");
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.writeFileSync(output, html, "utf8");
+  }
+  console.log("Pre-rendered " + published.length + " published blog articles.");
+} catch (error) {
+  console.warn("Blog pre-render skipped; verify build-time API access:", error.message);
+}
+
 // Validate homepage as well
 const homeH1 = template.match(/<h1[\s>]/g) || [];
 if (homeH1.length !== 1) {
