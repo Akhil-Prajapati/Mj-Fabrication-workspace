@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MJ Fabrication — Local Ahmedabad &amp; Gujarat Banner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root { --navy:#0B1B2E; --navy-mid:#132842; --blue:#1558B0; --amber:#D96218; --amber-soft:#FDBA74; --line:#233C5B; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"Lato",sans-serif; background:#E3E9F2; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:18px; gap:14px; }
+    .bar { display:flex; gap:10px; flex-wrap:wrap; }
+    .btn { background:var(--navy); color:#fff; text-decoration:none; border:none; padding:8px 14px; border-radius:5px; font-size:12px; font-weight:700; cursor:pointer; }
+    .btn.amber { background:var(--amber); }
+
+    .banner { width:540px; max-width:100%; min-height:960px; background:var(--navy); color:#fff; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 48px rgba(11,27,46,0.22); }
+    .accent { display:flex; height:6px; }
+    .accent .a { width:32%; background:var(--amber); }
+    .accent .b { flex:1; background:var(--blue); }
+    .body { flex:1; padding:22px 28px 15px; display:flex; flex-direction:column; justify-content:space-between; gap:14px; }
+    .head { display:flex; justify-content:space-between; align-items:center; }
+    .logo-pill { background:#fff; padding:5px 9px; border-radius:4px; display:inline-flex; }
+    .logo-pill img { height:16px; }
+    .gst { border:1px solid #2C4669; background:var(--navy-mid); padding:4px 8px; border-radius:3px; font-size:7.5px; font-weight:900; letter-spacing:0.1em; color:#93C5FD; }
+    .eyebrow { display:flex; align-items:center; gap:7px; font-size:8.4px; font-weight:900; letter-spacing:0.15em; color:var(--amber-soft); margin-bottom:7px; }
+    .eyebrow::before { content:""; width:20px; height:2.5px; background:var(--amber); }
+    h1 { font-size:30.5px; font-weight:900; line-height:1.09; letter-spacing:-0.02em; }
+    p.desc { font-size:10.3px; color:#CBD5E1; line-height:1.48; margin-top:8px; }
+    .photos { display:flex; flex-direction:column; gap:8px; }
+    .tile { position:relative; border-radius:6px; overflow:hidden; border:1px solid #284467; background:var(--navy-mid); }
+    .tile img { width:100%; height:100%; object-fit:cover; display:block; }
+    .tile.hero { height:178px; }
+    .tile.sm { height:122px; }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .cap { position:absolute; bottom:0; left:0; right:0; background:rgba(11,27,46,0.86); padding:5px 8px; display:flex; justify-content:space-between; align-items:center; }
+    .cap strong { font-size:8.5px; }
+    .cap span { font-size:6.6px; font-weight:900; color:var(--amber-soft); letter-spacing:0.07em; }
+    .pill-rows { display:flex; flex-direction:column; gap:6px; align-items:center; }
+    .pills { display:flex; gap:6px; justify-content:center; }
+    .pill { border:1px solid #2B4668; background:rgba(255,255,255,0.06); color:#E2E8F0; border-radius:4px; padding:4.5px 8px; font-size:7.3px; font-weight:900; letter-spacing:0.06em; }
+    .pill.a { border-color:var(--amber); background:rgba(217,98,24,0.22); color:var(--amber-soft); }
+    .stats { background:var(--navy-mid); border:1px solid var(--line); border-radius:6px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .stats small { display:block; font-size:6.5px; font-weight:900; letter-spacing:0.1em; color:var(--amber-soft); }
+    .stats strong { font-size:8.8px; color:#fff; }
+    .sep { width:1px; height:22px; background:var(--line); }
+    .foot { background:#071321; border-top:1px solid var(--line); padding:15px 28px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .foot small { display:block; font-size:6.8px; font-weight:900; letter-spacing:0.12em; color:var(--amber-soft); }
+    .foot .phone { font-size:15px; font-weight:900; color:#fff; text-decoration:none; display:block; margin-top:2px; }
+    .foot .mail { font-size:9.2px; color:#CBD5E1; text-decoration:none; display:block; margin-top:3px; }
+    .foot .addr { font-size:6.8px; color:#94A3B8; margin-top:3.5px; }
+    .foot .meta { font-size:6.6px; color:#93C5FD; margin-top:2px; }
+    .qrs { display:flex; gap:8px; }
+    .qr { background:#fff; color:var(--navy); border-radius:4px; padding:4px; text-align:center; }
+    .qr img { width:56px; height:56px; display:block; }
+    .qr b { font-size:6px; display:block; margin-top:2px; }
+    @media print { body { background:#fff; padding:0; } .bar { display:none; } .banner { box-shadow:none; border-radius:0; } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a class="btn" href="MJ-Fabrication-Banner-Local.png" download>Download Local PNG (1080×1920)</a>
+    <a class="btn" href="MJ-Fabrication-Banner-Local.pdf" target="_blank">Open Vector PDF</a>
+    <button class="btn amber" onclick="window.print()">Print Local Banner</button>
+  </div>
+
+  <div class="banner">
+    <div class="accent"><div class="a"></div><div class="b"></div></div>
+    <div class="body">
+      <div class="head">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="logo-pill"><img src="assets/mj-logo.png" alt="MJ Fabrication" /></span>
+          <div>
+            <div style="font-size:14.5px;font-weight:900;letter-spacing:0.15em;">MJ FABRICATION</div>
+            <div style="font-size:7.2px;color:#94A3B8;letter-spacing:0.12em;margin-top:1px;">NAVA NARODA, AHMEDABAD · EST. 2003</div>
+          </div>
+        </div>
+        <span class="gst">GST VERIFIED</span>
+      </div>
+
+      <div>
+        <div class="eyebrow">AHMEDABAD · GANDHINAGAR · ALL GUJARAT</div>
+        <h1>Heavy Sheds, Canopies,<br />Racks &amp; Complete Site<br />Steel Fabrication</h1>
+        <p class="desc">Genuine gauge MS &amp; SS work with in-house welding plus local GIDC powder coating &amp; CNC laser cutting — delivered under one clear GST bill.</p>
+      </div>
+
+      <div class="photos">
+        <div class="tile hero"><img src="assets/real-shed.jpg" alt="Industrial and government sheds" /><div class="cap"><strong>Industrial &amp; Government Steel Sheds</strong><span>GIDC / DEPOT</span></div></div>
+        <div class="two">
+          <div class="tile sm"><img src="assets/real-petrol-canopy.jpg" alt="Petrol pump canopy" /><div class="cap"><strong>Petrol Pump &amp; Parking</strong><span>CANOPY</span></div></div>
+          <div class="tile sm"><img src="assets/real-campus.jpg" alt="School and civic work" /><div class="cap"><strong>School &amp; Civic Work</strong><span>AMC / GMC</span></div></div>
+        </div>
+        <div class="two">
+          <div class="tile sm"><img src="assets/real-racks.jpg" alt="Warehouse racks" /><div class="cap"><strong>Warehouse Racks</strong><span>STORAGE</span></div></div>
+          <div class="tile sm"><img src="assets/real-gate.jpg" alt="Compound gates and railings" /><div class="cap"><strong>Gates, Grills &amp; Stairs</strong><span>SITE WORK</span></div></div>
+        </div>
+      </div>
+
+      <div class="pill-rows">
+        <div class="pills">
+          <span class="pill a">FACTORY SHEDS</span>
+          <span class="pill">PETROL PUMP SHADES</span>
+          <span class="pill">AMC / GMC / SCHOOL</span>
+        </div>
+        <div class="pills">
+          <span class="pill">STORAGE RACKS</span>
+          <span class="pill">GATES &amp; RAILINGS</span>
+          <span class="pill a">FARMHOUSE GAZEBOS</span>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div style="flex:1.6;"><small>SERVICE AREAS</small><strong>Naroda · Odhav · Vatva · Gandhinagar · Sanand</strong></div>
+        <div class="sep"></div>
+        <div style="text-align:center;"><small style="color:#93C5FD;">EXPERIENCE</small><strong>20+ Yrs</strong></div>
+        <div class="sep"></div>
+        <div style="text-align:center;"><small style="color:#93C5FD;">JUSTDIAL</small><strong>4.7 / 5</strong></div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div>
+        <small>FREE SITE CHECK &amp; QUOTE (24 HRS)</small>
+        <a class="phone" href="tel:+919712929748">+91 97129 29748</a>
+        <a class="mail" href="mailto:mjfabworld62@gmail.com">mjfabworld62@gmail.com · mjfabrication.in</a>
+        <div class="addr">31, Maheshwari Park, Vasant Vihar 2, Nava Naroda, Ahmedabad</div>
+        <div class="meta">Open Mon–Sun · 9 AM – 7 PM · GST: 24AFZPP4386C1ZY</div>
+      </div>
+      <div class="qrs">
+        <div class="qr"><img src="assets/qr-whatsapp.png" alt="WhatsApp QR" /><b>WHATSAPP</b></div>
+        <div class="qr"><img src="assets/qr-google-maps.png" alt="Location QR" /><b>LOCATION</b></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

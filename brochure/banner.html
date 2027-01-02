@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MJ Fabrication — Horizontal Industrial &amp; Export Banner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0B1B2E;
+      --navy-mid: #132842;
+      --blue: #1558B0;
+      --amber: #D96218;
+      --amber-soft: #FDBA74;
+      --line-dark: #233C5B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Lato", sans-serif; background: #E3E9F2; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; gap: 16px; }
+    .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn { background: var(--navy); color: #fff; text-decoration: none; border: none; padding: 8px 14px; border-radius: 5px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn.amber { background: var(--amber); }
+
+    .banner {
+      width: 1200px; max-width: 100%; background: var(--navy); color: #fff;
+      border-radius: 8px; overflow: hidden; box-shadow: 0 20px 48px rgba(11,27,46,0.22);
+    }
+    .accent { display: flex; height: 6px; }
+    .accent .a { width: 27%; background: var(--amber); }
+    .accent .b { flex: 1; background: var(--blue); }
+    .main { display: grid; grid-template-columns: 1.18fr 0.94fr; gap: 28px; padding: 26px 38px 20px; }
+    .left { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .brand-row { display: flex; justify-content: space-between; align-items: center; }
+    .logo-pill { background: #fff; padding: 6px 10px; border-radius: 5px; display: inline-flex; }
+    .logo-pill img { height: 19px; }
+    .gst { border: 1px solid #2C4669; background: var(--navy-mid); padding: 5px 10px; border-radius: 4px; font-size: 9px; font-weight: 900; letter-spacing: 0.1em; color: #93C5FD; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; font-size: 10px; font-weight: 900; letter-spacing: 0.18em; color: var(--amber-soft); margin-bottom: 8px; }
+    .eyebrow::before { content: ""; width: 24px; height: 3px; background: var(--amber); }
+    h1 { font-size: 38px; font-weight: 900; line-height: 1.08; letter-spacing: -0.025em; }
+    p.desc { font-size: 12.2px; color: #CBD5E1; line-height: 1.5; margin-top: 10px; max-width: 600px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pill { border: 1px solid #2B4668; background: rgba(255,255,255,0.06); color: #E2E8F0; border-radius: 4px; padding: 5px 9px; font-size: 8.8px; font-weight: 900; letter-spacing: 0.08em; }
+    .pill.a { border-color: var(--amber); background: rgba(217,98,24,0.2); color: var(--amber-soft); }
+    .meta-strip { display: flex; align-items: center; gap: 20px; border-top: 1px solid var(--line-dark); padding-top: 12px; flex-wrap: wrap; }
+    .meta-item small { display: block; font-size: 7.8px; font-weight: 900; letter-spacing: 0.12em; color: var(--amber-soft); }
+    .meta-item strong { font-size: 11.2px; color: #fff; }
+    .sep { width: 1px; height: 24px; background: var(--line-dark); }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; min-height: 310px; }
+    .tile { position: relative; border-radius: 6px; overflow: hidden; border: 1px solid #284467; background: var(--navy-mid); }
+    .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tile-cap { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(11,27,46,0.86); padding: 6px 9px; display: flex; justify-content: space-between; align-items: center; }
+    .tile-cap strong { font-size: 9px; }
+    .tile-cap span { font-size: 7.5px; font-weight: 900; color: var(--amber-soft); letter-spacing: 0.08em; }
+
+    .foot { background: #071321; border-top: 1px solid var(--line-dark); padding: 12px 38px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .contacts { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .c-item small { display: block; font-size: 7.5px; font-weight: 900; letter-spacing: 0.12em; color: var(--amber-soft); }
+    .c-item a, .c-item strong { font-size: 13px; color: #fff; text-decoration: none; font-weight: 900; }
+    .qrs { display: flex; gap: 10px; }
+    .qr-chip { background: #fff; color: var(--navy); border-radius: 4px; padding: 4px 8px 4px 4px; display: flex; align-items: center; gap: 7px; }
+    .qr-chip img { width: 40px; height: 40px; display: block; }
+    .qr-chip b { font-size: 7.6px; display: block; }
+    .qr-chip span { font-size: 6.8px; color: #475569; }
+    @media print { body { background: #fff; padding: 0; } .bar { display: none; } .banner { box-shadow: none; border-radius: 0; } }
+    @media (max-width: 960px) { .main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a class="btn" href="MJ-Fabrication-Banner.png" download>Download PNG Banner</a>
+    <a class="btn" href="MJ-Fabrication-Banner.pdf" target="_blank">Open Vector PDF</a>
+    <button class="btn amber" onclick="window.print()">Print Banner</button>
+  </div>
+
+  <div class="banner">
+    <div class="accent"><div class="a"></div><div class="b"></div></div>
+    <div class="main">
+      <div class="left">
+        <div class="brand-row">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="logo-pill"><img src="assets/mj-logo.png" alt="MJ Fabrication" /></span>
+            <div>
+              <div style="font-size:18px;font-weight:900;letter-spacing:0.16em;">MJ FABRICATION</div>
+              <div style="font-size:8.6px;color:#94A3B8;letter-spacing:0.15em;margin-top:1px;">AHMEDABAD, INDIA · EST. 2003</div>
+            </div>
+          </div>
+          <span class="gst">GST: 24AFZPP4386C1ZY</span>
+        </div>
+
+        <div>
+          <div class="eyebrow">BUILD-TO-PRINT INDUSTRIAL &amp; EXPORT STEEL FABRICATION</div>
+          <h1>Structural Steel, Valve Skids<br />&amp; Export-Ready Assemblies</h1>
+          <p class="desc">Manufacturing heavy steel buildings, refinery valve-mounting skids, manifold frames, warehouse cantilever racking, embed plates, access platforms &amp; bolted steel kits directly to client drawings (mm / in) — finished &amp; ISPM-15 crated for global dispatch.</p>
+        </div>
+
+        <div class="pills">
+          <span class="pill">STRUCTURAL SHEDS</span>
+          <span class="pill a">VALVE SKIDS &amp; MANIFOLDS</span>
+          <span class="pill">EMBED PLATES &amp; CHANNELS</span>
+          <span class="pill">HEAVY RACKING</span>
+          <span class="pill">PLATFORMS &amp; LADDERS</span>
+          <span class="pill a">ISPM-15 EXPORT CRATING</span>
+        </div>
+
+        <div class="meta-strip">
+          <div class="meta-item"><small>EXPORT MARKETS</small><strong>Gulf (UAE · Saudi · Oman · Qatar) · Texas, USA · Europe</strong></div>
+          <div class="sep"></div>
+          <div class="meta-item"><small style="color:#93C5FD;">EXPERIENCE</small><strong>20+ Years</strong></div>
+          <div class="sep"></div>
+          <div class="meta-item"><small style="color:#93C5FD;">RATING</small><strong>4.7 / 5 Justdial</strong></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="tile"><img src="assets/export-valve-skid.jpg" alt="Valve skids" /><div class="tile-cap"><strong>Valve Skids &amp; Manifolds</strong><span>GULF</span></div></div>
+        <div class="tile"><img src="assets/export-texas-crate.jpg" alt="Embed plates crate" /><div class="tile-cap"><strong>ISPM-15 Embed Plates</strong><span>TEXAS / USA</span></div></div>
+        <div class="tile"><img src="assets/export-platform-ladder.jpg" alt="Platforms and ladders" /><div class="tile-cap"><strong>Platforms &amp; Ladders</strong><span>INDUSTRIAL</span></div></div>
+        <div class="tile"><img src="assets/export-dispatch.jpg" alt="Container dispatch" /><div class="tile-cap"><strong>Container Dispatch</strong><span>SEAPORT</span></div></div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="contacts">
+        <div class="c-item"><small>CALL / WHATSAPP RFQ</small><a href="tel:+919712929748">+91 97129 29748</a></div>
+        <div class="sep"></div>
+        <div class="c-item"><small>EMAIL DRAWINGS</small><a href="mailto:mjfabworld62@gmail.com">mjfabworld62@gmail.com</a></div>
+        <div class="sep"></div>
+        <div class="c-item"><small>WEBSITE</small><a href="https://mjfabrication.in/" target="_blank">mjfabrication.in</a></div>
+        <div class="sep"></div>
+        <div class="c-item"><small style="color:#93C5FD;">FILES &amp; PORTS</small><strong style="font-size:10.4px;color:#CBD5E1;">PDF / DWG / DXF / STEP · Mundra / Nhava Sheva</strong></div>
+      </div>
+      <div class="qrs">
+        <div class="qr-chip"><img src="assets/qr-whatsapp.png" alt="WhatsApp QR" /><div><b>WHATSAPP</b><span>Quick Quote</span></div></div>
+        <div class="qr-chip"><img src="assets/qr-google-maps.png" alt="Google Maps QR" /><div><b>REVIEWS</b><span>Google Maps</span></div></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

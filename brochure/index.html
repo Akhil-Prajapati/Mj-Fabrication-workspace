@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MJ Fabrication — International B2B Steel Fabrication Profile</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0B1B2E;
+      --navy-mid: #142942;
+      --blue: #1558B0;
+      --blue-tint: #EEF4FC;
+      --amber: #D96218;
+      --ink: #111827;
+      --body: #374151;
+      --muted: #64748B;
+      --line: #D7E0EC;
+      --line-dark: #243A59;
+      --surface: #F5F7FB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Lato", -apple-system, BlinkMacSystemFont, sans-serif; background: #E3E9F2; color: var(--ink); }
+
+    .toolbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(11,27,46,0.97); color: #fff;
+      padding: 10px 20px; border-bottom: 2px solid var(--amber);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .toolbar-title { font-size: 13px; font-weight: 900; }
+    .toolbar-title span { color: #FDBA74; font-weight: 400; font-size: 12px; margin-left: 8px; }
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      appearance: none; border: 1px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.08);
+      color: #fff; font-size: 12px; font-weight: 700; padding: 7px 13px; border-radius: 5px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: rgba(255,255,255,0.16); }
+    .btn-primary { background: var(--amber); border-color: var(--amber); }
+
+    .pages { display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 26px 14px 48px; }
+    .page {
+      width: 210mm; height: 297mm; background: #fff;
+      box-shadow: 0 18px 48px rgba(11,27,46,0.16);
+      position: relative; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .page-dark { background: var(--navy); color: #fff; }
+    .amber-bar { height: 6px; background: var(--amber); flex-shrink: 0; }
+
+    .topbar {
+      height: 44px; padding: 0 40px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .brand-row { display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 900; letter-spacing: 0.14em; color: var(--navy); }
+    .brand-row img { height: 13px; }
+    .brand-row small { font-weight: 400; font-size: 8.5px; color: var(--muted); letter-spacing: 0.04em; margin-left: 4px; }
+    .top-label { font-size: 8.8px; font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
+
+    .content { padding: 22px 40px 42px; flex: 1; }
+    .footer {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 32px; padding: 0 40px;
+      background: var(--surface); border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; font-size: 8.2px; color: var(--muted);
+    }
+    .footer strong { color: var(--navy); letter-spacing: 0.08em; }
+
+    .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 9px; font-weight: 900; letter-spacing: 0.18em; color: var(--amber); margin-bottom: 5px; }
+    .eyebrow::before { content: ""; width: 22px; height: 3px; background: var(--amber); }
+    h1 { font-size: 24px; font-weight: 900; color: var(--navy); line-height: 1.15; letter-spacing: -0.02em; }
+    .lead { font-size: 10.6px; color: var(--body); line-height: 1.5; margin-top: 5px; }
+
+    .card { border: 1px solid var(--line); border-radius: 7px; background: #fff; overflow: hidden; }
+    .tag-blue { display: inline-block; background: var(--blue-tint); color: var(--blue); font-size: 7.4px; font-weight: 900; letter-spacing: 0.09em; padding: 3px 7px; border-radius: 3px; }
+    .tag-amber { display: inline-block; background: var(--amber); color: #fff; font-size: 7.4px; font-weight: 900; letter-spacing: 0.09em; padding: 3px 7px; border-radius: 3px; }
+
+    .swap-img { position: relative; cursor: pointer; display: block; overflow: hidden; }
+    .swap-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .swap-img input { display: none; }
+    .swap-img:hover::after {
+      content: "Click to replace photo";
+      position: absolute; inset: 0; background: rgba(11,27,46,0.58); color: #fff;
+      font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+
+    .cover-top { background: var(--navy); color: #fff; padding: 34px 42px 26px; position: relative; }
+    .cover-head { display: flex; justify-content: space-between; align-items: center; }
+    .logo-pill { background: #fff; padding: 6px 10px; border-radius: 5px; display: inline-flex; }
+    .logo-pill img { height: 19px; }
+    .edition { border: 1px solid #2C4669; padding: 5px 11px; border-radius: 4px; font-size: 8.2px; font-weight: 900; letter-spacing: 0.14em; color: #CBD5E1; }
+    .cover-title { font-size: 38px; font-weight: 900; line-height: 1.09; margin-top: 10px; letter-spacing: -0.025em; }
+    .cover-sub { font-size: 11.8px; color: #CBD5E1; line-height: 1.54; margin-top: 12px; max-width: 590px; }
+    .cover-hero-img { height: 342px; position: relative; }
+    .hero-caption { position: absolute; bottom: 12px; left: 42px; background: rgba(11,27,46,0.9); color: #fff; font-size: 8px; font-weight: 700; letter-spacing: 0.08em; padding: 5px 10px; border-radius: 3px; }
+    .accent-split { display: flex; height: 5px; }
+    .accent-split .a { width: 150px; background: var(--amber); }
+    .accent-split .b { flex: 1; background: var(--blue); }
+    .cover-bottom { flex: 1; padding: 24px 42px 26px; display: flex; flex-direction: column; justify-content: space-between; }
+    .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .trio .swap-img { height: 96px; }
+    .trio-cap { padding: 8px 9px; }
+    .trio-cap small { font-size: 7.4px; font-weight: 900; letter-spacing: 0.1em; color: var(--amber); display: block; }
+    .trio-cap strong { font-size: 9.6px; color: var(--navy); display: block; margin-top: 2px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 15px 0; }
+    .kpi { padding-left: 16px; border-left: 1px solid var(--line); }
+    .kpi:first-child { padding-left: 0; border-left: none; }
+    .kpi strong { font-size: 19px; font-weight: 900; color: var(--navy); display: block; }
+    .kpi span { font-size: 7.8px; font-weight: 700; letter-spacing: 0.09em; color: var(--muted); }
+    .cover-foot { display: flex; justify-content: space-between; align-items: center; font-size: 9.8px; }
+
+    .split-about { display: grid; grid-template-columns: 1.15fr 0.95fr; gap: 18px; margin-top: 6px; }
+    .about-p { font-size: 10px; color: var(--body); line-height: 1.56; margin-bottom: 8px; }
+    .cred-box { background: var(--navy); color: #fff; border-radius: 7px; padding: 15px; }
+    .cred-box h4 { font-size: 8px; letter-spacing: 0.14em; color: #FDBA74; margin-bottom: 8px; }
+    .cred-row { display: flex; justify-content: space-between; padding: 5.5px 0; border-bottom: 1px solid var(--line-dark); font-size: 8.8px; }
+    .cred-row:last-child { border-bottom: none; }
+    .cred-row span { color: #94A3B8; }
+
+    .photo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+    .photo-pair .swap-img { height: 195px; }
+    .photo-pair-body { padding: 11px; }
+    .photo-pair-body h4 { font-size: 11.4px; color: var(--navy); margin: 5px 0 3px; }
+    .photo-pair-body p { font-size: 9px; color: var(--muted); line-height: 1.42; }
+
+    .pillars { margin-top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .pillar b { font-size: 15px; color: var(--amber); }
+    .pillar h5 { font-size: 10.2px; color: var(--navy); margin: 2px 0 3px; }
+    .pillar p { font-size: 8.5px; color: var(--body); line-height: 1.4; }
+
+    table.svc { width: 100%; border-collapse: collapse; border-top: 2px solid var(--navy); margin-top: 6px; }
+    table.svc th { background: var(--surface); font-size: 7.8px; font-weight: 900; letter-spacing: 0.08em; color: var(--muted); padding: 9px; text-align: left; border-bottom: 1px solid var(--line); }
+    table.svc td { padding: 13px 9px; border-bottom: 1px solid var(--line); font-size: 9.2px; color: var(--body); }
+    table.svc tr:nth-child(even) td { background: #FAFBFD; }
+    table.svc .no { color: var(--amber); font-weight: 900; }
+    table.svc .nm { color: var(--navy); font-weight: 900; font-size: 10.2px; }
+    table.svc .tm { color: var(--blue); font-weight: 900; text-align: right; white-space: nowrap; }
+
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; margin-top: 10px; }
+    .step { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 13px; }
+    .step.dark { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .step .pill { display: inline-block; background: var(--blue); color: #fff; font-size: 7.2px; font-weight: 900; padding: 2px 6px; border-radius: 3px; margin-bottom: 6px; }
+    .step.dark .pill { background: var(--amber); }
+    .step h4 { font-size: 10.4px; margin-bottom: 4px; color: var(--navy); }
+    .step.dark h4 { color: #fff; }
+    .step p { font-size: 8.6px; line-height: 1.42; color: var(--body); }
+    .step.dark p { color: #CBD5E1; }
+
+    .dark-strip { margin-top: 22px; background: var(--navy); color: #fff; border-radius: 7px; padding: 16px; }
+    .dark-strip-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+    .dark-col { border-left: 2px solid var(--amber); padding-left: 9px; }
+    .dark-col:nth-child(even) { border-left-color: #3B82F6; }
+    .dark-col h5 { font-size: 8px; letter-spacing: 0.08em; }
+    .dark-col p { font-size: 8.4px; color: #CBD5E1; line-height: 1.42; margin-top: 3px; }
+
+    .blue-note { margin-top: 16px; background: var(--blue-tint); border-left: 4px solid var(--blue); border-radius: 4px; padding: 10px 14px; font-size: 9px; color: var(--navy); line-height: 1.44; }
+
+    .hero-proj { margin-bottom: 13px; }
+    .hero-proj .swap-img { height: 226px; }
+    .hero-proj-body { padding: 13px; }
+    .hero-proj-body h2 { font-size: 14.5px; font-weight: 900; color: var(--navy); }
+    .hero-proj-body p { font-size: 9.2px; color: var(--body); line-height: 1.45; margin-top: 4px; }
+    .spec-bar { display: flex; gap: 10px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); }
+    .spec-cell { flex: 1; }
+    .spec-cell small { font-size: 6.8px; font-weight: 900; letter-spacing: 0.08em; color: var(--muted); display: block; }
+    .spec-cell strong { font-size: 8.8px; color: var(--navy); display: block; margin-top: 2px; }
+
+    .proj-h { display: grid; grid-template-columns: 270px 1fr; margin-bottom: 12px; }
+    .proj-h.rev { grid-template-columns: 1fr 270px; }
+    .proj-h .swap-img { height: 194px; }
+    .proj-h-body { padding: 13px; display: flex; flex-direction: column; justify-content: space-between; }
+    .proj-h-body h3 { font-size: 12.6px; font-weight: 900; color: var(--navy); margin: 5px 0 4px; }
+    .proj-h-body p { font-size: 8.8px; color: var(--body); line-height: 1.42; margin-bottom: 5px; }
+    .proj-h-body ul { list-style: none; }
+    .proj-h-body li { font-size: 8.4px; color: var(--body); padding-left: 11px; position: relative; margin-bottom: 2.5px; line-height: 1.36; }
+    .proj-h-body li::before { content: ""; width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--blue); position: absolute; left: 0; top: 5px; }
+    .proj-h.amber-bullets li::before { background: var(--amber); }
+
+    .bp-box { background: #0B1D33; position: relative; display: flex; align-items: center; justify-content: center; padding: 18px 12px; }
+    .bp-top { position: absolute; top: 7px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 6.4px; font-weight: 900; letter-spacing: 0.1em; }
+    .bp-bot { position: absolute; bottom: 6px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 6px; }
+
+    .contact-wrap { padding: 52px 46px 36px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .contact-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; }
+    .info-row { margin-bottom: 14px; }
+    .info-row small { display: block; font-size: 8px; font-weight: 900; letter-spacing: 0.14em; color: #FDBA74; }
+    .info-row a { color: #fff; font-size: 14px; font-weight: 900; text-decoration: none; display: inline-block; margin-top: 2px; }
+    .info-row div { color: #E2E8F0; font-size: 11.4px; line-height: 1.48; margin-top: 3px; }
+    .qr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .qr-card { background: #fff; color: var(--navy); border-radius: 7px; padding: 11px; text-align: center; }
+    .qr-card img { width: 106px; height: 106px; margin: 0 auto; display: block; }
+    .qr-card strong { display: block; font-size: 9px; margin-top: 6px; }
+    .qr-card span { font-size: 7.6px; color: var(--muted); }
+    .rfq-box { margin-top: 26px; background: var(--navy-mid); border: 1px solid var(--line-dark); border-radius: 7px; padding: 16px; }
+    .rfq-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 9px; }
+    .rfq-grid b { color: var(--amber); font-size: 14px; }
+    .rfq-grid h5 { font-size: 9.5px; color: #fff; margin: 2px 0; }
+    .rfq-grid p { font-size: 8.2px; color: #CBD5E1; line-height: 1.4; }
+
+    @page { size: A4; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none !important; }
+      .pages { padding: 0; gap: 0; }
+      .page { box-shadow: none; page-break-after: always; break-after: page; }
+      .page:last-child { page-break-after: auto; break-after: auto; }
+      .swap-img:hover::after { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-title">MJ Fabrication — 6-Page International B2B Brochure <span>Hover &amp; click any photo to replace it with your own shop photo</span></div>
+  <div class="toolbar-actions">
+    <a class="btn" href="MJ-Fabrication-Industrial-Brochure.pdf" target="_blank">Open PDF</a>
+    <a class="btn" href="https://maps.app.goo.gl/5dkkmdQPEuxXic9H9" target="_blank">Google Maps Reviews</a>
+    <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+</div>
+
+<div class="pages">
+
+  <!-- PAGE 1: COVER -->
+  <section class="page">
+    <div class="cover-top">
+      <div class="amber-bar" style="position:absolute;top:0;left:0;right:0;"></div>
+      <div class="cover-head">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="logo-pill"><img src="assets/mj-logo.png" alt="MJ Fabrication" /></span>
+          <div>
+            <div style="font-size:15px;font-weight:900;letter-spacing:0.15em;">MJ FABRICATION</div>
+            <div style="font-size:8.4px;color:#94A3B8;letter-spacing:0.14em;margin-top:2px;">AHMEDABAD, INDIA · EXPORT BASE</div>
+          </div>
+        </div>
+        <span class="edition">EST. 2003 · B2B PROFILE</span>
+      </div>
+      <div style="margin-top:34px;">
+        <div class="eyebrow" style="color:#FDBA74;">BUILD-TO-PRINT INDUSTRIAL STEEL FABRICATION</div>
+        <div class="cover-title">Structural Steel, Skids &amp;<br />Custom Export Assemblies</div>
+        <p class="cover-sub">Indian steel fabrication partner for global industrial buyers, EPC contractors, and OEMs — manufacturing structural steel buildings, valve skids, manifold frames, heavy racking, embedded plates, bolted kits, and access platforms with ISPM-15 export crating.</p>
+      </div>
+    </div>
+    <label class="swap-img cover-hero-img">
+      <input type="file" accept="image/*" onchange="replaceImg(this)" />
+      <img src="assets/export-valve-skid.jpg" alt="Heavy valve-mounting skid and manifold frame beside ISPM-15 crate" />
+      <span class="hero-caption">HEAVY VALVE-MOUNTING SKID &amp; MANIFOLD FRAME · ISPM-15 EXPORT CRATING</span>
+    </label>
+    <div class="accent-split"><div class="a"></div><div class="b"></div></div>
+    <div class="cover-bottom">
+      <div class="trio">
+        <div class="card"><label class="swap-img"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/real-shed.jpg" alt="Steel buildings" /></label><div class="trio-cap"><small>STEEL BUILDINGS</small><strong>Open-Span Industrial Sheds</strong></div></div>
+        <div class="card"><label class="swap-img"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/export-texas-crate.jpg" alt="ISPM-15 export crate" /></label><div class="trio-cap"><small>ISPM-15 CRATING</small><strong>Embed Plates &amp; Channels</strong></div></div>
+        <div class="card"><label class="swap-img"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/export-dispatch.jpg" alt="Container dispatch" /></label><div class="trio-cap"><small>CONTAINER DISPATCH</small><strong>Mundra / Nhava Sheva</strong></div></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><strong>2003</strong><span>ESTABLISHED</span></div>
+        <div class="kpi"><strong>20+ YRS</strong><span>FABRICATION EXPERIENCE</span></div>
+        <div class="kpi"><strong>MS / SS</strong><span>IS-GRADE · 304 / 316</span></div>
+        <div class="kpi"><strong>GST VERIFIED</strong><span>24AFZPP4386C1ZY</span></div>
+      </div>
+      <div class="cover-foot">
+        <div><strong style="color:var(--navy);">+91 97129 29748 &nbsp;·&nbsp; mjfabworld62@gmail.com &nbsp;·&nbsp; mjfabrication.in</strong><div style="font-size:8.2px;color:var(--muted);margin-top:2px;">Nava Naroda, Ahmedabad, Gujarat 382330, India · Ports: Mundra / Nhava Sheva</div></div>
+        <div style="text-align:right;"><small style="font-size:7.2px;font-weight:900;color:var(--blue);letter-spacing:0.1em;display:block;">EXPORT FOCUS</small><strong style="color:var(--navy);font-size:9.2px;">Gulf · Texas, USA · Europe</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: MANUFACTURING BASE -->
+  <section class="page">
+    <div class="topbar">
+      <div class="brand-row"><img src="assets/mj-logo.png" alt="MJ" /> MJ FABRICATION <small>| INDUSTRIAL &amp; EXPORT STEELWORK</small></div>
+      <div class="top-label">01 / MANUFACTURING BASE</div>
+    </div>
+    <div class="content">
+      <div class="eyebrow">01 / COMPANY PROFILE</div>
+      <h1>Reliable Steel Fabrication Partner in Gujarat, India</h1>
+      <p class="lead">Established in 2003 in Ahmedabad's engineering corridor, MJ Fabrication manufactures structural steelwork, heavy industrial frames, storage racking, and build-to-print export components with direct highway access to Mundra and Nhava Sheva seaports.</p>
+      <div class="split-about">
+        <div>
+          <h4 style="font-size:11.5px;color:var(--navy);margin-bottom:7px;">In-House Welding + Vetted GIDC Processing</h4>
+          <p class="about-p">Core manufacturing — material cutting, fit-up, MIG / Arc / TIG welding, grinding, surface prep, priming, and dimensional inspection — is executed directly at our Nava Naroda facility. Raw MS and SS stock is sourced from verified Ahmedabad distributors with wall-thickness and weight checks prior to fabrication.</p>
+          <p class="about-p">For specialized operations including CNC laser cutting, hydraulic press-brake bending, heavy plate rolling, oven powder coating, and hot-dip galvanizing, we coordinate vetted Naroda, Odhav, and Vatva GIDC partner units under one single accountable invoice.</p>
+          <p class="about-p">We accept Metric (mm) and Imperial (in) drawings in PDF, DWG, DXF, or STEP formats — providing inspection photos prior to ISPM-15 export crating.</p>
+        </div>
+        <div class="cred-box">
+          <h4>EXPORT &amp; COMPANY CREDENTIALS</h4>
+          <div class="cred-row"><span>Entity Name</span><strong>MJ Fabrication</strong></div>
+          <div class="cred-row"><span>Established</span><strong>2003 (20+ Years)</strong></div>
+          <div class="cred-row"><span>Tax ID (GSTIN)</span><strong>24AFZPP4386C1ZY</strong></div>
+          <div class="cred-row"><span>Facility Base</span><strong>Ahmedabad, Gujarat, India</strong></div>
+          <div class="cred-row"><span>Nearest Ports</span><strong>Mundra · Nhava Sheva</strong></div>
+          <div class="cred-row"><span>Drawing Units</span><strong>Metric (mm) &amp; Imperial (in)</strong></div>
+          <div class="cred-row"><span>File Formats</span><strong>PDF · DWG · DXF · STEP</strong></div>
+          <div class="cred-row"><span>Direct Phone</span><strong>+91 97129 29748</strong></div>
+          <div class="cred-row"><span>RFQ Email</span><strong>mjfabworld62@gmail.com</strong></div>
+        </div>
+      </div>
+      <div class="photo-pair">
+        <div class="card"><label class="swap-img"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/real-welding.jpg" alt="Welding bay" /></label><div class="photo-pair-body"><span class="tag-blue">IN-HOUSE FABRICATION</span><h4>Active MIG / Arc / TIG Welding Bay</h4><p>Structural I-beams, box-section trusses, gusset plates, skids, and bolted sub-assemblies welded to drawing tolerances.</p></div></div>
+        <div class="card"><label class="swap-img"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/real-qc.jpg" alt="Quality verification" /></label><div class="photo-pair-body"><span class="tag-blue">QUALITY VERIFICATION</span><h4>Squareness, Gauge &amp; Weld-Bead Inspection</h4><p>Gusseted base plates, hole centers, flatness, and weld joints verified with steel squares &amp; calipers before coating.</p></div></div>
+      </div>
+      <div class="pillars">
+        <div class="pillar"><b>01</b><h5>Direct Cost Advantage</h5><p>Competitive Gujarat workshop rates paired with verified IS-standard raw steel sourcing.</p></div>
+        <div class="pillar"><b>02</b><h5>Single-Invoice Execution</h5><p>Welding, CNC laser, bending, coating &amp; export packing managed under one clear GST entity.</p></div>
+        <div class="pillar"><b>03</b><h5>Build-to-Print Focus</h5><p>Clear tolerance checks, pre-dispatch QC photos, and honest scope confirmation prior to build.</p></div>
+        <div class="pillar"><b>04</b><h5>Port-Ready Packing</h5><p>Moisture-protected ISPM-15 timber crates built for sea container or air-freight dispatch.</p></div>
+      </div>
+      <div style="margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;text-align:center;">
+        <div style="font-size:7.6px;font-weight:900;letter-spacing:0.15em;color:var(--muted);margin-bottom:5px;">TARGET INDUSTRIAL SECTORS</div>
+        <div style="font-size:9.4px;font-weight:700;color:var(--navy);">Oil, Gas &amp; Refinery Support · EPC &amp; Structural Contractors · Warehousing &amp; Logistics · Chemical &amp; Power Plants · Heavy Machinery OEMs</div>
+      </div>
+    </div>
+    <div class="footer"><span>MJ Fabrication · Ahmedabad, India · GSTIN: 24AFZPP4386C1ZY · +91 97129 29748 · mjfabworld62@gmail.com · mjfabrication.in</span><strong>02 / 06</strong></div>
+  </section>
+
+  <!-- PAGE 3: SCOPE & WORKFLOW -->
+  <section class="page">
+    <div class="topbar">
+      <div class="brand-row"><img src="assets/mj-logo.png" alt="MJ" /> MJ FABRICATION <small>| INDUSTRIAL &amp; EXPORT STEELWORK</small></div>
+      <div class="top-label">02 / SCOPE &amp; WORKFLOW</div>
+    </div>
+    <div class="content">
+      <div class="eyebrow">02 / INDUSTRIAL &amp; EXPORT SCOPE</div>
+      <h1>Build-to-Print Steelwork, Coatings &amp; Execution Flow</h1>
+      <p class="lead">Clear capability reference for procurement managers, EPC estimators, and OEM engineers evaluating Indian steel fabrication sourcing.</p>
+      <table class="svc">
+        <thead><tr><th>#</th><th>ASSEMBLY / SCOPE</th><th>TYPICAL MATERIAL &amp; SPEC</th><th>SURFACE FINISH</th><th style="text-align:right;">LEAD TIME</th></tr></thead>
+        <tbody>
+          <tr><td class="no">01</td><td class="nm">Valve Skids &amp; Manifold Frames</td><td>Heavy MS / SS 304 / SS 316, flanges, saddle supports</td><td>Zinc-rich / epoxy / HDG</td><td class="tm">Per BOM</td></tr>
+          <tr><td class="no">02</td><td class="nm">Structural Steel Buildings</td><td>H-columns, trusses, purlins, wind bracing &amp; roofing</td><td>Primer + industrial enamel</td><td class="tm">10–30 days</td></tr>
+          <tr><td class="no">03</td><td class="nm">Embedded Plates &amp; Bolted Kits</td><td>Gusseted base plates, anchor plates, slotted C-channels</td><td>Raw, primed, or galvanized</td><td class="tm">5–18 days</td></tr>
+          <tr><td class="no">04</td><td class="nm">Heavy Warehouse Racking</td><td>ISMC channels, cantilever arms, uprights &amp; cross-bracing</td><td>Industrial enamel / powder coat</td><td class="tm">4–14 days</td></tr>
+          <tr><td class="no">05</td><td class="nm">Platforms, Stairs &amp; Ladders</td><td>Checkered-plate decks, SHS columns, caged safety ladders</td><td>Anti-rust primer / epoxy / HDG</td><td class="tm">7–20 days</td></tr>
+          <tr><td class="no">06</td><td class="nm">Custom Skids &amp; Machine Guards</td><td>Pump/motor base frames, safety guards, brackets &amp; frames</td><td>Primed, painted, powder coat</td><td class="tm">3–14 days</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:26px;">
+        <div class="eyebrow">INTERNATIONAL ORDER PROCESS</div>
+        <h2 style="font-size:17px;color:var(--navy);margin-bottom:4px;">4-Step RFQ to Export Dispatch Pipeline</h2>
+        <div class="steps">
+          <div class="step"><span class="pill">STEP 01</span><h4>Submit RFQ &amp; Drawings</h4><p>Email PDF, DWG, DXF, or STEP drawings with grade, thickness, quantity &amp; destination port.</p></div>
+          <div class="step"><span class="pill">STEP 02</span><h4>Scope Review &amp; Quote</h4><p>We confirm practical fabrication specs, finish options, packing &amp; unit pricing promptly.</p></div>
+          <div class="step"><span class="pill">STEP 03</span><h4>Fabricate &amp; Coat</h4><p>In-house welding &amp; assembly plus vetted GIDC CNC laser cutting, bending, or galvanizing.</p></div>
+          <div class="step dark"><span class="pill">STEP 04</span><h4>QC Photos &amp; Ship</h4><p>Dimensional check photos shared prior to moisture-protected ISPM-15 export crating.</p></div>
+        </div>
+      </div>
+      <div class="dark-strip">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:9px;letter-spacing:0.14em;color:#FDBA74;">MATERIALS, PROCESSES &amp; CORROSION PROTECTION</strong><small style="font-size:8px;color:#94A3B8;">In-House + Vetted GIDC Partner Network</small></div>
+        <div class="dark-strip-grid">
+          <div class="dark-col"><h5>STRUCTURAL STEEL</h5><p>IS-grade MS H-beams, I-beams, ISMC channels, SHS/RHS box pipes, angles &amp; heavy plates.</p></div>
+          <div class="dark-col"><h5>STAINLESS STEEL</h5><p>SS 202 / 304 / 316 sheet, pipe &amp; plate fabrications matched to buyer chemical/coastal specs.</p></div>
+          <div class="dark-col"><h5>WELDING &amp; FORMING</h5><p>MIG, Arc &amp; TIG welding · CNC laser cutting · hydraulic press-brake bending &amp; plate rolling.</p></div>
+          <div class="dark-col"><h5>PROTECTIVE COATINGS</h5><p>Zinc-rich &amp; industrial epoxy primer · oven powder coating · hot-dip galvanizing (HDG).</p></div>
+        </div>
+      </div>
+      <div class="blue-note"><strong>COMPLIANCE &amp; TRANSPARENCY:</strong> All fabrication is performed in Ahmedabad, India against buyer-approved shop drawings. No overseas local office or US PE stamp is claimed — final local engineering stamps and on-site installation remain with the buyer's licensed engineer and contractor.</div>
+    </div>
+    <div class="footer"><span>MJ Fabrication · Ahmedabad, India · GSTIN: 24AFZPP4386C1ZY · +91 97129 29748 · mjfabworld62@gmail.com · mjfabrication.in</span><strong>03 / 06</strong></div>
+  </section>
+
+  <!-- PAGE 4: INDUSTRIAL & STRUCTURAL SHOWCASE -->
+  <section class="page">
+    <div class="topbar">
+      <div class="brand-row"><img src="assets/mj-logo.png" alt="MJ" /> MJ FABRICATION <small>| INDUSTRIAL &amp; EXPORT STEELWORK</small></div>
+      <div class="top-label">03 / INDUSTRIAL &amp; STRUCTURAL SHOWCASE</div>
+    </div>
+    <div class="content">
+      <div class="eyebrow">03 / HEAVY STRUCTURAL CAPABILITY</div>
+      <h1>Steel Buildings, Warehouse Racking &amp; Industrial Access</h1>
+      <p class="lead">Representative industrial-scale fabrication suited for manufacturing plants, logistics depots, EPC yards, and flat-pack modular supply.</p>
+      <div class="card hero-proj" style="margin-top:12px;">
+        <label class="swap-img"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/real-shed.jpg" alt="Industrial steel shed" /><span class="tag-amber" style="position:absolute;bottom:10px;left:12px;">01 · STRUCTURAL STEEL BUILDINGS</span></label>
+        <div class="hero-proj-body">
+          <h2>Open-Span Industrial Steel Truss Shed &amp; Depot Framing</h2>
+          <p>Clear-span steel truss structure with wide-flange columns bolted to concrete pedestals, diagonal rod wind bracing, Z-purlins, corrugated roofing sheets, and rainwater downspouts — suitable for factory bays, warehouses, and bolted kit exports.</p>
+          <div class="spec-bar">
+            <div class="spec-cell"><small>FRAME TYPE</small><strong>MS Truss · H-Columns</strong></div>
+            <div class="spec-cell"><small>CONNECTIONS</small><strong>Welded / Bolted Base</strong></div>
+            <div class="spec-cell"><small>COATING</small><strong>Zinc / Epoxy / Enamel</strong></div>
+            <div class="spec-cell"><small>SUPPLY MODE</small><strong>Turnkey or Bolted Kit</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="card proj-h">
+        <label class="swap-img"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/real-racks.jpg" alt="Warehouse racks" /></label>
+        <div class="proj-h-body">
+          <div><span class="tag-blue">02 · HEAVY STORAGE SYSTEMS</span><h3>Cantilever Pipe, Bar &amp; Steel Stock Racks</h3><p>Double-sided bolted industrial racks engineered for round MS pipes, SHS/RHS box bundles, and structural steel stock inside forklift-operated warehouses.</p><ul><li>ISMC upright columns, heavy cantilever arms &amp; cross-bracing</li><li>Floor-bolted base plates for safe daily dynamic loading</li></ul></div>
+          <div class="spec-bar"><div class="spec-cell"><small>STRUCTURE</small><strong>ISMC Channel &amp; Plate</strong></div><div class="spec-cell"><small>FINISH</small><strong>Enamel / Powder Coat</strong></div><div class="spec-cell"><small>LEAD TIME</small><strong>4–14 Days</strong></div></div>
+        </div>
+      </div>
+      <div class="card proj-h rev">
+        <div class="proj-h-body">
+          <div><span class="tag-blue">03 · INDUSTRIAL ACCESS &amp; EGRESS</span><h3>External MS Multi-Flight Fire-Exit Staircase</h3><p>Self-supporting dog-leg access staircase built on vertical SHS steel columns with gusseted anchor base plates, ISMC channel stringers, and continuous safety handrails.</p><ul><li>Grounded steel columns bolted onto concrete footing pedestals</li><li>Anti-slip checkered-plate steps &amp; weather-sealed coating</li></ul></div>
+          <div class="spec-bar"><div class="spec-cell"><small>BEST FOR</small><strong>Plants &amp; Warehouses</strong></div><div class="spec-cell"><small>MATERIAL</small><strong>SHS Columns + ISMC</strong></div><div class="spec-cell"><small>LEAD TIME</small><strong>7–18 Days</strong></div></div>
+        </div>
+        <label class="swap-img"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/real-staircase.jpg" alt="Industrial egress staircase" /></label>
+      </div>
+    </div>
+    <div class="footer"><span>MJ Fabrication · Ahmedabad, India · GSTIN: 24AFZPP4386C1ZY · +91 97129 29748 · mjfabworld62@gmail.com · mjfabrication.in</span><strong>04 / 06</strong></div>
+  </section>
+
+  <!-- PAGE 5: GULF, TEXAS & EXPORT FOCUS -->
+  <section class="page">
+    <div class="topbar">
+      <div class="brand-row"><img src="assets/mj-logo.png" alt="MJ" /> MJ FABRICATION <small>| INDUSTRIAL &amp; EXPORT STEELWORK</small></div>
+      <div class="top-label">04 / GULF, TEXAS &amp; EXPORT FOCUS</div>
+    </div>
+    <div class="content">
+      <div class="eyebrow">04 / INTERNATIONAL EXPORT CAPABILITIES</div>
+      <h1>Build-to-Print Assemblies for Gulf, Texas &amp; Global Buyers</h1>
+      <p class="lead">Manufactured in Ahmedabad, India strictly against buyer drawings, material grades, and BOM tolerances — finished and crated for international sea or air dispatch.</p>
+      <div class="blue-note" style="margin:9px 0 12px;"><strong>Scope Note:</strong> Assemblies below represent MJ Fabrication's build-to-print export capabilities and typical industrial scopes quoted against client-supplied drawings and material specifications.</div>
+
+      <div class="card proj-h amber-bullets" style="border-color:var(--amber);border-width:1.4px;margin-bottom:10px;">
+        <label class="swap-img" style="height:178px;"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/export-valve-skid.jpg" alt="Gulf oil refinery valve skid and manifold frame" /></label>
+        <div class="proj-h-body" style="padding:11px 13px;">
+          <div><span class="tag-amber">EXPORT FOCUS · GULF · OIL, GAS &amp; REFINERY</span><h3 style="font-size:12px;">Valve-Mounting Skids &amp; Manifold Frames</h3><p style="font-size:8.4px;">Epoxy-primed I-beam skid bases with welded lifting lugs, bolted-flange pipe spools, and valve saddle supports staged beside ISPM-15 export crates.</p><ul><li>Valve-mounting skids, spool supports &amp; pipe-rack frames</li><li>Zinc-rich / epoxy primer or hot-dip galvanized finish</li></ul></div>
+          <div class="spec-bar"><div class="spec-cell"><small>MARKETS</small><strong>UAE · Saudi · Oman · Qatar</strong></div><div class="spec-cell"><small>MATERIALS</small><strong>MS / SS 304 / 316</strong></div><div class="spec-cell"><small>PACKING</small><strong>ISPM-15 Crate</strong></div></div>
+        </div>
+      </div>
+
+      <div class="card proj-h rev" style="border-color:var(--blue);border-width:1.4px;margin-bottom:10px;">
+        <div class="proj-h-body" style="padding:11px 13px;">
+          <div><span class="tag-blue">EXPORT FOCUS · TEXAS, USA &amp; NORTH AMERICA</span><h3 style="font-size:12px;">Embed Plates, Base Plates &amp; Slotted Channels</h3><p style="font-size:8.4px;">Build-to-print flat-pack steel kits steel-strapped with timber dunnage &amp; VCI anti-corrosion film inside stamped ISPM-15 crates for sea freight.</p><ul><li>Gusseted anchor / embed plates &amp; galvanized brackets (in/mm)</li><li>No US PE stamp claimed — final local stamps stay with buyer</li></ul></div>
+          <div class="spec-bar"><div class="spec-cell"><small>MARKETS</small><strong>Houston · DFW · USA</strong></div><div class="spec-cell"><small>UNITS</small><strong>in &amp; mm Drawings</strong></div><div class="spec-cell"><small>PORTS</small><strong>Mundra / JNPT</strong></div></div>
+        </div>
+        <label class="swap-img" style="height:178px;"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/export-texas-crate.jpg" alt="Texas export ISPM-15 crate with embed plates and channels" /></label>
+      </div>
+
+      <div class="card proj-h" style="margin-bottom:10px;">
+        <label class="swap-img" style="height:178px;"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/export-platform-ladder.jpg" alt="Industrial maintenance platform and caged ladder" /></label>
+        <div class="proj-h-body" style="padding:11px 13px;">
+          <div><span class="tag-blue">INDUSTRIAL SECTOR · CHEMICAL, POWER &amp; OEM</span><h3 style="font-size:12px;">Plant Platforms &amp; Caged Safety Ladders</h3><p style="font-size:8.4px;">Grounded SHS-column mezzanine walkways with gusseted anchor base plates, checkered-plate decking, safety toe-boards, guardrails &amp; caged vertical ladders.</p><ul><li>Mezzanine catwalks, yellow toe-boards &amp; continuous pipe rails</li><li>Bolted knock-down sections ready for export crating</li></ul></div>
+          <div class="spec-bar"><div class="spec-cell"><small>MATERIALS</small><strong>MS / SS 304 / Checkered</strong></div><div class="spec-cell"><small>ORDER TYPE</small><strong>Prototype / Batch</strong></div><div class="spec-cell"><small>TURNAROUND</small><strong>Per BOM</strong></div></div>
+        </div>
+      </div>
+
+      <div class="card proj-h rev amber-bullets" style="margin-bottom:0;">
+        <div class="proj-h-body" style="padding:11px 13px;">
+          <div><span class="tag-amber">DISPATCH &amp; LOGISTICS · EXPORT READY</span><h3 style="font-size:12px;">Skid Base Frames &amp; Container Loading</h3><p style="font-size:8.4px;">Heavy welded I-beam equipment bases and heat-treated, steel-strapped wooden export crates loaded by forklift directly into 20ft / 40ft ocean containers.</p><ul><li>Pre-dispatch caliper QC photos shared before sealing crates</li><li>Direct highway freight to Mundra &amp; Nhava Sheva seaports</li></ul></div>
+          <div class="spec-bar"><div class="spec-cell"><small>CONTAINERS</small><strong>20ft / 40ft / Flat Rack</strong></div><div class="spec-cell"><small>CRATING</small><strong>Heat-Treated ISPM-15</strong></div><div class="spec-cell"><small>ORIGIN</small><strong>Ahmedabad, India</strong></div></div>
+        </div>
+        <label class="swap-img" style="height:178px;"><input type="file" accept="image/*" onchange="replaceImg(this)" /><img src="assets/export-dispatch.jpg" alt="Forklift loading ISPM-15 wooden export crates into sea container" /></label>
+      </div>
+    </div>
+    <div class="footer"><span>MJ Fabrication · Ahmedabad, India · GSTIN: 24AFZPP4386C1ZY · +91 97129 29748 · mjfabworld62@gmail.com · mjfabrication.in</span><strong>05 / 06</strong></div>
+  </section>
+
+  <!-- PAGE 6: INTERNATIONAL CONTACT -->
+  <section class="page page-dark">
+    <div class="amber-bar"></div>
+    <div class="contact-wrap">
+      <div>
+        <div class="eyebrow" style="color:#FDBA74;">GLOBAL RFQ &amp; INQUIRIES</div>
+        <div style="font-size:36px;font-weight:900;line-height:1.1;margin-top:6px;">Request a Build-to-Print<br />Export Fabrication Quote</div>
+        <p style="font-size:11.8px;color:#CBD5E1;line-height:1.54;margin-top:12px;max-width:520px;">Send your PDF, DWG, DXF, or STEP drawings directly to our Ahmedabad export desk. We review material grades, tolerances, surface coatings, and export packing requirements before issuing a clear quote.</p>
+        <div style="height:1px;background:var(--line-dark);margin:26px 0;"></div>
+        <div class="contact-grid">
+          <div>
+            <div class="info-row"><small>DIRECT PHONE &amp; WHATSAPP</small><a href="tel:+919712929748">+91 97129 29748</a></div>
+            <div class="info-row"><small>EXPORT &amp; RFQ EMAIL</small><a href="mailto:mjfabworld62@gmail.com">mjfabworld62@gmail.com</a></div>
+            <div class="info-row"><small>WEBSITE</small><a href="https://mjfabrication.in/" target="_blank">https://mjfabrication.in</a></div>
+            <div class="info-row"><small>MANUFACTURING BASE (INDIA)</small><div>31, Maheshwari Park Society, Amarpark RCC Road,<br />Vasant Vihar 2, Nava Naroda,<br />Ahmedabad, Gujarat 382330, India</div></div>
+            <div style="display:flex;gap:26px;margin-top:8px;">
+              <div class="info-row" style="margin:0;"><small>TAX ID (GSTIN)</small><div style="font-weight:900;color:#fff;">24AFZPP4386C1ZY</div></div>
+              <div class="info-row" style="margin:0;"><small>HOURS (IST)</small><div style="font-weight:700;color:#fff;">Mon – Sun · 9 AM – 7 PM</div></div>
+            </div>
+          </div>
+          <div>
+            <div class="qr-pair">
+              <div class="qr-card"><img src="assets/qr-whatsapp.png" alt="WhatsApp RFQ QR" /><strong>WHATSAPP RFQ</strong><span>Direct workshop chat</span></div>
+              <div class="qr-card"><img src="assets/qr-google-maps.png" alt="Google Maps QR" /><strong>GOOGLE MAPS</strong><span>Verify location &amp; reviews</span></div>
+            </div>
+            <div style="margin-top:16px;background:var(--navy-mid);border:1px solid var(--line-dark);border-left:3px solid #3B82F6;border-radius:6px;padding:13px;">
+              <small style="font-size:7.6px;font-weight:900;letter-spacing:0.12em;color:#93C5FD;display:block;">VERIFIED BUSINESS PROFILES</small>
+              <strong style="font-size:11.2px;display:block;margin:2px 0;">4.7 / 5.0 Justdial Rating</strong>
+              <p style="font-size:8.6px;color:#CBD5E1;line-height:1.4;">Listed on Google Business Profile, Justdial &amp; IndiaMART. Scan Maps QR above for live customer reviews.</p>
+            </div>
+          </div>
+        </div>
+        <div class="rfq-box">
+          <small style="font-size:8px;font-weight:900;letter-spacing:0.14em;color:#FDBA74;display:block;">INTERNATIONAL RFQ CHECKLIST (FOR FASTEST QUOTING)</small>
+          <div class="rfq-grid">
+            <div><b>01</b><h5>Drawing Package</h5><p>PDF, DWG, DXF, or STEP files with mm or inch dimensions.</p></div>
+            <div><b>02</b><h5>Material &amp; Grade</h5><p>MS structural grade, SS 304 / 316, thickness &amp; BOM list.</p></div>
+            <div><b>03</b><h5>Finish &amp; Quantity</h5><p>Zinc/epoxy primer, powder coat, or hot-dip galvanizing.</p></div>
+            <div><b>04</b><h5>Port &amp; Schedule</h5><p>Destination port (e.g., Jebel Ali, Houston) &amp; target date.</p></div>
+          </div>
+        </div>
+        <div style="margin-top:20px;border-top:1px solid var(--line-dark);border-bottom:1px solid var(--line-dark);padding:13px 0;">
+          <small style="font-size:7.5px;font-weight:900;letter-spacing:0.14em;color:#93C5FD;display:block;margin-bottom:4px;">EXPORT CORRIDORS &amp; SEAPORT DISPATCH</small>
+          <p style="font-size:9.6px;color:#CBD5E1;line-height:1.55;">Gulf (UAE · Saudi Arabia · Oman · Qatar) · USA (Houston · Dallas–Fort Worth) · Europe · Pan-India<br />Manufacturing Base: Ahmedabad, India · ISPM-15 Packing · Ports: Mundra / Nhava Sheva</p>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;align-items:center;gap:11px;">
+          <span class="logo-pill" style="padding:5px 9px;"><img src="assets/mj-logo.png" alt="MJ" style="height:15px;" /></span>
+          <div><div style="font-size:11.5px;font-weight:900;letter-spacing:0.15em;">MJ FABRICATION</div><div style="font-size:8px;color:#94A3B8;margin-top:1px;">Industrial &amp; Structural Steel Fabrication · Est. 2003</div></div>
+        </div>
+        <div style="text-align:right;font-size:8.2px;color:#94A3B8;"><div>© 2027 MJ Fabrication, Ahmedabad, Gujarat, India</div><strong style="color:#CBD5E1;font-size:9px;">06 / 06</strong></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  function replaceImg(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const img = input.closest('.swap-img').querySelector('img');
+    if (img) img.src = URL.createObjectURL(file);
+  }
+</script>
+</body>
+</html>
