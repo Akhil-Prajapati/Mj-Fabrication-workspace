@@ -406,7 +406,7 @@ for (const route of ROUTES) {
         </footer>
       </div>
     </div>`;
-  html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*<script type="module"/, `${rootReplacement}\n    <script type="module"`);
+  html = html.replace(/<div id="root">[\s\S]*?(<script type="module")/, `${rootReplacement}\n    $1`);
 
   // Replace/append route schema script(s) cleanly if specified
   if (route.schema) {
@@ -472,7 +472,7 @@ try {
     html = html.replace(/<meta\b(?=[^>]*\bproperty="og:description")[^>]*>/i, '<meta property="og:description" content="' + escapeHtml(description) + '" />');
     const schema = { "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, description: excerpt, image: image, datePublished: String(post.published_at || post.created_at || "").replace(" ", "T"), dateModified: String(post.updated_at || post.published_at || post.created_at || "").replace(" ", "T"), author: { "@type": "Organization", name: post.author || "MJ Fabrication" }, publisher: { "@id": "https://mjfabrication.in/#business" }, mainEntityOfPage: canonical, articleSection: post.category };
     const root = '<div id="root"><div class="mj-static-shell">' + NAV_HTML + '<main class="mj-static-main"><p><a href="/blog/">← Back to Blog</a></p><h1>' + escapeHtml(post.title) + '</h1><p>' + escapeHtml(excerpt) + '</p><img src="' + escapeHtml(image) + '" alt="' + escapeHtml(post.title) + '" style="max-width:100%;height:auto" /><article>' + paragraphs + '</article><p><a href="/contact/">Request a fabrication quote</a></p></main></div></div>';
-    html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*<script type="module"/, root + '\n    <script type="module"');
+    html = html.replace(/<div id="root">[\s\S]*?(<script type="module")/, root + '\n    $1');
     html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(schema) + '</script>\n</head>');
     const output = path.join(distDir, "blog", post.slug, "index.html");
     fs.mkdirSync(path.dirname(output), { recursive: true });
